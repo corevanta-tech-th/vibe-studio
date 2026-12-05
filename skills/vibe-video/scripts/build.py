@@ -2,7 +2,7 @@
 
 Usage: python3 build.py page.src.html out.html [--voices voices.js]
 Markers in the page:
-  /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit)
+  /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit); its /*@MODELS*/ gets assets/models/*.glb
   /*@VOICES*/ inside build() (optional) — replaced by the kit.voice(...) calls in --voices (scripts/voices.py), else nothing
   /*@FONTS*/  inside <style> (optional) — replaced by @font-face rules for Kanit 800 (Thai + Latin)
               embedded as data URIs, so captions and signs render the same offline and in MP4 renders.
@@ -16,6 +16,9 @@ src = pathlib.Path(args[0]).read_text()
 if '/*@KIT*/' not in src:
     sys.exit('no /*@KIT*/ marker in ' + args[0])
 out = src.replace('/*@KIT*/', (root / 'kit.js').read_text()).replace('/*@VOICES*/', voices)
+# skinned GLB base meshes for rig 'psx' (assets/models/<name>.glb), embedded as base64 so the page works offline
+models = {f.stem: base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'models').glob('*.glb'))}
+out = out.replace('/*@MODELS*/{}', '{' + ','.join(f'"{k}":"{v}"' for k, v in models.items()) + '}')
 if '/*@FONTS*/' in out:
     def face(file, rng):
         b64 = base64.b64encode((root / 'fonts' / file).read_bytes()).decode()

@@ -47,14 +47,15 @@ const LOOKS = [
   { top: 'vest', topColor: '#1fa89a', hat: 'hard' },
   { top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e' },
   { top: 'suit', topColor: '#2c3440', sleeve: '#2c3440', pants: '#2c3440', hat: 'none', hair: '#1c1c1c', skin: '#c68863', shoes: '#111' },
-  { top: 'hoodie', topColor: '#e85d75', sleeve: '#e85d75', pants: '#3a5a8a', hat: 'cap', hatColor: '#2e86de', skin: '#f0c8a0' }
+  { top: 'hoodie', topColor: '#e85d75', sleeve: '#e85d75', pants: '#3a5a8a', hat: 'cap', hatColor: '#2e86de', skin: '#f0c8a0' },
+  { body: 'female', topColor: '#c0392b', sleeve: '#c0392b', pants: '#2c2c34', hair: '#2a1a12', skin: '#e8b896' }
 ];
 let chars = [], t0 = performance.now();
 const $ = id => document.getElementById(id);
 function cast() {
   kit.clearCast(); chars = [];
-  if (S.lineup) kit.RIGS.forEach((rig, i) => chars.push(kit.makeCharacter({ rig, ...LOOKS[i] }).at(-3 + i * 2, 0)));
-  else chars.push(kit.makeCharacter({ rig: S.rig, ...LOOKS[0] }).at(0, 0));
+  if (S.lineup) kit.RIGS.forEach((rig, i) => chars.push(kit.makeCharacter({ rig, ...LOOKS[i] }).at((i - (kit.RIGS.length - 1) / 2) * 2, 0)));
+  else chars.push(kit.makeCharacter({ rig: S.rig, ...LOOKS[0], body: Q.get('body') || 'male' }).at(0, 0));
   t0 = performance.now();
 }
 function refresh() {

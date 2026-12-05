@@ -13,7 +13,7 @@ Run the vibe-studio pipeline in order. Keep the person informed with a task list
 4. **Build** with the `vibe-video` skill: copy the closest example (`example-story`, `example-soi`, `example-office`, `example-spell`, `example-weight`, `example-rain`), edit `build()`, `SHOTS` and `frameAt`, then `build.py` and `check.py`. Fix every `errors` line and every `framing` warning (30°, 180°, eyeline, stairs) before rendering, or mark a deliberate break (`jump`, `cross`, `match: false`, `scene`).
 5. **Look at the contact sheet** (`out/sheet.png`): subject framed, captions clear of faces, nothing black or blocked by a car or wall. Fix once, re-check.
 6. **Sound**: `render.py … --sfx` by default; voices with `scripts/voices.py` when characters speak; the `audio` skill for a mixed, loudness-checked soundtrack.
-7. **Render** the final MP4 at the chosen aspect.
+7. **Render** the final MP4 at the chosen aspect through Remotion on the GPU (vibe-video "Final master": `prepare.py --audio <mix> --ss 2`, check one full-size still, then `npx remotion render`). Confirm the log says the WebGL renderer is the GPU, not SwiftShader.
 8. **Review**: have the `clip-reviewer` agent review the page and the MP4 (give it the paths, the shot list and the aspect). Fix every critical and major finding, re-render, and re-review once. Then deliver the MP4 with the file tool, plus the credits file when it lists third-party music. Offer the playable page as an artifact if the user wants to tweak it.
 
 Finish with the clip, one line on what it shows, and one concrete next step (for example another aspect ratio, a different style, or a voice-over).

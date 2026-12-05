@@ -1,0 +1,12 @@
+psx-male.glb
+  "[PS1/PSX] Character Basemesh Male" by Firewarden (https://sketchfab.com/Firewarden)
+  https://sketchfab.com/3d-models/ps1psx-character-basemesh-male-1ba360e125774c13a7e5fcd0adeeaea9
+  Licence: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+psx-female.glb
+  "[PS1/PSX] Character Basemesh Female" by Firewarden (https://sketchfab.com/Firewarden)
+  https://sketchfab.com/3d-models/ps1psx-character-basemesh-female-3de795203708403587e39fa10d688d57
+  Licence: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Files renamed only; the kit cuts the mesh into pieces and recolours it at load time.
+Credit line for clips: 3D base meshes by Firewarden (Sketchfab), CC BY 4.0.

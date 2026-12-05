@@ -1,0 +1,6 @@
+.test/
+node_modules/
+skills/vibe-video/assets/remotion-addon/out/
+skills/vibe-video/assets/remotion-addon/public/*
+!skills/vibe-video/assets/remotion-addon/public/README.txt
+.remotion/

@@ -49,7 +49,7 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 
 1. **Pick** (ask only what the request leaves open; otherwise choose and say so in one line):
    style — retro (`ps1` `n64` `gameboy` `vhs`) or modern (`soft` `clean` `pastel` `clay` `anime` `toon` `real` `noir`) · set (`soi` `canyon` `city` `office` `forest` `site`, variant `day` `golden` `night` `rain` `snow`) — or a custom set (`kit.buildScene(fn, variant)`, references/scenes.md "Custom sets"; in the vibe-studio plugin the `set-builder` agent builds and tests one)
-   For the bright "Thai 3D story Shorts" look (sunset street, soft shadows, 2D characters): `soft` + `golden` + `paper` rig. · rig (`human` `chibi` `block` `paper`) · cast looks · story beats.
+   For the bright "Thai 3D story Shorts" look (sunset street, soft shadows, 2D characters): `soft` + `golden` + `paper` rig. · rig (`human` `chibi` `block` `paper` `psx` = low-poly GLB body, `body: 'male'|'female'`) · cast looks · story beats.
 2. **Direct, then write the shot list.** In the vibe-studio plugin, the `director` skill plans the clip (subtext, beats, staging, shot list, optional director style) and ends with "Translate to vibe-video", which maps every row to the parameters below; use it for anything longer than a single gag, or whenever the user names a director, a genre or a mood. Shot list (scenes.md format): 4–8 shots, 2–4 s each, every shot = camera from/to + look from/to + caption words + what each character does. Prefer composed shots: `{ t, shot: { size: 'mcu', on: 'hero', angle: 'low', side: 35 }, caps }`. The kit frames the rig live by film rules (references/camera.md). Use raw `cam`/`look` only for shots with no character.
 3. **Copy** `assets/example-story.src.html` to the working dir and edit only:
    - `build()` → `kit.buildScene(set, variant)`, props, `kit.makeCharacter({...}).at(x, z)`
@@ -65,7 +65,7 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 6. **MP4 with sound**
    - Preview: `python3 scripts/render.py page.html prev.mp4 --fps 12 --size 540x960 --sfx` (MP4 stays 540×960; a 20 s clip took ~35 s).
    - Other ratios: add `--aspect 4:5 | 1:1 | 16:9` (1080×1350, 1080×1080, 1920×1080). For one page that serves both 16:9 and 9:16, compose with `?protect=9:16` (references/camera.md "Aspect ratios").
-   - Final: `python3 scripts/render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "…"]` (1080×1920, 30 fps, ≈0.1–0.5 s per frame). Retro styles: add `--filter neighbor`.
+   - Final (master): render through **Remotion on the GPU** (section "Final master" below): the preview's `<prev>.mix.wav` (or `.sfx.wav`) becomes `prepare.py --audio`, `--ss 2` supersampling, PNG frames, x264 CRF 14 `slow`, bt709. Use `render.py` for the final only where there is no GPU: `python3 scripts/render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "…"]` (1080×1920, 30 fps). Retro styles: add `--filter neighbor`.
    - `--sfx` adds music, ambience, cut swishes, whip whooshes, footsteps, fall impacts and a closing sting, synced to the page (references/audio.md). Better sounds: `scripts/setup_audio.sh`. Music: `scripts/openverse.py`.
    - Send the MP4 with the file tool, plus `<out>.credits.txt` when it lists third-party music.
 7. **Voice and lip-sync** (only when characters speak)
@@ -91,12 +91,17 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 - Thai text: captions in HTML (Kanit embedded); shop signs in `soi` render Thai too (Kanit, wait for `document.fonts.load` before `build()`).
 - Keep ≤ ~3k meshes; reuse geometry/material inside loops.
 
-## Optional add-on: Remotion (`assets/remotion-addon/`)
-Not needed for MP4 (render.py does that). Use it when you want Remotion Studio's timeline preview, `<Audio>` / `@remotion/captions` layers, or Remotion Lambda rendering. It loads the built page in an iframe and drives `window.vibe.setTime(frame / fps)` frame by frame.
+## Final master: Remotion + GPU (`assets/remotion-addon/`)
+The page runs in Remotion's Chrome on the GPU (WebGL through ANGLE / Direct3D 11) and Remotion steps `window.vibe.setTime(frame / fps)` frame by frame. Defaults in `remotion.config.ts` are for a master: PNG frames, H.264 CRF 14 `slow`, yuv420p, bt709, concurrency 2.
 ```
-cd assets/remotion-addon && npm install
-python3 prepare.py ../../out/page.html [--audio out/clip.sfx.wav]     # writes public/: page + three.js + vibe.json (build output, not part of the skill)
-npx remotion studio src/index.ts                                       # preview
-npx remotion render src/index.ts Vibe out/video.mp4 [--browser-executable=<chrome>] [--gl=swiftshader]
+cd assets/remotion-addon && npm install                     # once (the lockfile lists the encoder binaries for Windows, macOS and Linux)
+python3 prepare.py ../../out/page.html --audio ../../out/prev.mix.wav --ss 2 [--fps 60] [--aspect 16:9] [--query "style=soft&rig=psx"]
+npx remotion still src/index.ts Vibe out/check.png --frame=150   # one full-quality frame: look at it before the long render
+npx remotion render src/index.ts Vibe out/clip.mp4               # master (config defaults)
+npx remotion render src/index.ts Vibe out/draft.mp4 --crf=23 --x264-preset=veryfast --image-format=jpeg   # quick full-size draft
+npx remotion studio src/index.ts                                 # timeline preview
 ```
-Tested: renders the whole 20 s soi example with its soundtrack through Remotion 4 (12 fps, scale 0.4, about 1 min) using Playwright's Chromium and SwiftShader; every shot checked.
+- **Check the GPU** in the log: the first frames print `[vibe] WebGL renderer: …`. `SwiftShader` / `Basic Render Driver` means CPU rendering. On a laptop with two GPUs Windows hands Remotion's `chrome-headless-shell.exe` to the integrated one: in Settings › System › Display › Graphics add that exe (under `node_modules/.remotion/chrome-headless-shell/…`) and set *High performance* (ask the user first: it is a Windows setting). Linux with a GPU: `--gl=angle-egl`. No GPU: `--gl=swangle`, `--ss 1` and expect it to be slow.
+- **Sharpness**: `--ss 2` renders smooth styles at 2× each way and averages 2×2 texels per pixel (clean edges, no shimmer on thin lines). Pixel styles (`ps1`, `n64`, `gameboy`, `vhs`) keep their low resolution on purpose. `--ss 3` costs 2.25× more for little gain; `--ss 1` is for drafts.
+- **What makes it look professional, not generated**: one style per clip, held; motion with weight (`kit.keys`, references/animation.md), not constant-speed slides; cuts on action and film-grammar framing (`framing: ok`); captions short and timed to the voice; a real mix (the `audio` skill, loudness-checked); 30 fps for talk, 60 fps only for fast action; check one still at full size before every long render.
+- Resolution: Remotion renders at 1× device pixels, so `--ss` is the only supersampling; don't raise `scale` instead (it also scales captions and the canvas size).

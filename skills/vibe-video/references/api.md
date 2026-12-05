@@ -37,7 +37,8 @@ Sets keep a walkable lane along z at x≈0 (z −60..60). Office is a 22×34 roo
 
 | option | values (default) |
 |---|---|
-| `rig` | `human` `chibi` `block` `paper` (human) |
+| `rig` | `human` `chibi` `block` `paper` `psx` (human) |
+| `body` | `psx` only: `male` `female` (male) |
 | `skin` `hair` | colours (`#dca47c`, `#3a2618`) |
 | `top` / `topColor` | `vest` `shirt` `suit` `hoodie` / colour (`vest`, `#1fa89a`) |
 | `sleeve` `pants` `shoes` | colours |

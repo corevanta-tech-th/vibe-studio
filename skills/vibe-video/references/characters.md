@@ -9,7 +9,12 @@ All rigs are built by `kit.makeCharacter({rig})` and share joint names, so every
 | block | boxes for head/torso/limbs, one joint per limb (no elbows/knees) | Minecraft-ish, fastest |
 | chibi | sphere head (10×8), egg body = sphere scaled (1, 1.25, 0.82), 6-sided cylinder limbs, sphere hands/feet; hips at 0.95, head ≈ 40% of height | cute mascots, matches "round-head story" clips |
 | human | template: pelvis, chest (cyl 0.23→0.165, depth 0.62), neck, oval head, shoulder→elbow→hand, hip→knee→boot; ~7.5 heads; `hero.scale 1.35` | PS1 survival-horror / MGS look, realistic stories |
+| psx | low-poly skinned GLB base mesh (`body: 'male'` or `'female'`, from `assets/models/psx-*.glb`) re-posed with its limbs down and skinned to the kit joints with the model's own weights (one mesh that bends at shoulders, elbows, hips and knees; skinning runs in the kit shader, so every style, shadow and reflection works; no `outline` in toon/anime); parts coloured from `skin` `hair` `topColor` `sleeve` `pants` `shoes` (no texture), kit face on a card on the front of the head; `hat` defaults to `none` | PS1 / PSX look with real body shapes, male and female |
 | paper | flat cut-out puppet: disc head with black rim, egg body disc, stick limbs; unlit; turns to camera every frame; forward swings become in-plane | exact cartoon look of 2D-in-3D Shorts |
+
+## Adding another GLB base mesh (rig `psx`)
+
+Drop `<name>.glb` into `assets/models/`; `build.py` embeds every model there, and `makeCharacter({ rig: 'psx', body: '<suffix>' })` loads `psx-<suffix>`. The cutter expects one skin with bones named like `pelvis spine_01 spine_02 neck head clavicle_l upper_arm_l lower_arm_l hand_l thigh_l calf_l foot_l` (+ `_r`, a trailing `_NN` is ignored), any T- or A-pose and any unit: it stands the model on y = 0, scales it to 1.8, turns it to face +z, swings the limbs straight down and moves each bone's weights to the kit joint it maps to. Other skeletons (Mixamo names) need a name map added to `KEY` in `meshModel()`. Credit CC-BY models in `assets/models/LICENSE.txt` and in the clip's credits.
 
 ## Human proportions (units before auto-scale)
 

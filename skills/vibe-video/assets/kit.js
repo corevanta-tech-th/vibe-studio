@@ -52,7 +52,15 @@ function createKit(THREE, renderer) {
   };
   const VS = `uniform vec2 uRes; uniform float uSnap, uFogNear, uFogFar, uTime, uWind, sway; attribute vec3 normalS;
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld;
-  void main(){ vec4 wp = modelMatrix*vec4(position,1.0);
+  #include <skinning_pars_vertex>
+  void main(){ vec3 transformed = position, objectNormal = normal, objNS = normalS;
+    #ifdef USE_SKINNING
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    objNS = (skinMatrix * vec4(objNS, 0.0)).xyz;
+    #include <skinning_vertex>
+    #endif
+    vec4 wp = modelMatrix*vec4(transformed,1.0);
     if(sway > 0.){ float h = max(wp.y - .4, 0.), ph = wp.x*.31 + wp.z*.23;              // wind: tops bend more, neighbours out of phase, gusts from uWind
       float b = (sin(uTime*1.7 + ph) + .45*sin(uTime*3.9 + ph*2.3) + .25*sin(uTime*7.1 + wp.y*1.7)) * sway * uWind * h * .045;
       wp.xz += vec2(1., .35) * (b + sway * uWind * h * .03); }
@@ -60,7 +68,7 @@ function createKit(THREE, renderer) {
     vec4 mv = viewMatrix*wp; vec4 p = projectionMatrix*mv;
     if(uSnap>0.5){ vec2 g=uRes*0.5; p.xy=floor(p.xy/p.w*g+0.5)/g*p.w; }
     gl_Position=p; vUv=uv; vUvA=uv*p.w; vW=p.w;
-    vN=normalize(mat3(modelMatrix)*normal); vNS = dot(normalS,normalS)>0.01 ? normalize(mat3(modelMatrix)*normalS) : vN;
+    vN=normalize(mat3(modelMatrix)*objectNormal); vNS = dot(objNS,objNS)>0.01 ? normalize(mat3(modelMatrix)*objNS) : vN;
     vFog=smoothstep(uFogNear,uFogFar,-mv.z); }`;
   const FS = `uniform sampler2D map, uShadowMap; uniform mat4 uShadowMat;
   uniform float useMap, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
@@ -92,7 +100,7 @@ function createKit(THREE, renderer) {
     return g*.35; }
   void main(){ if(uReflPass > .5 && vWorld.y < .012) discard;            // reflection pass: the mirror plane and anything under it stay out
     vec2 uv=mix(vUv,vUvA/vW,uAffine); uv.x += scroll*uTime;
-    vec3 t = useMap>0.5 ? texture2D(map,uv).rgb : vec3(1.0); vec3 base=color*t;
+    vec4 tx = useMap>0.5 ? texture2D(map,uv) : vec4(1.0); if(tx.a < .5) discard; vec3 t = tx.rgb; vec3 base=color*t;   // alpha < .5 = hole (face decals)
     vec3 N = normalize(uSmoothN>0.5 ? vNS : vN);
     // wet ground: floor-facing surfaces near street level get darker, glossier, puddled and reflective
     float floorK = smoothstep(.85, .97, N.y) * (1. - smoothstep(.06, .4, vWorld.y)), wet = uWet*floorK;
@@ -459,7 +467,7 @@ function createKit(THREE, renderer) {
           if (o.hair) { g.fillStyle = o.hair; g.fillRect(0, 0, 64, 9); g.fillRect(34, 0, 28, 20); }
           g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(4, 9, 3, 12); g.fillRect(25, 9, 3, 12);
           g.translate(8, 9); drawFace(g, kind, fo); if (o.moustache) { g.fillStyle = o.hair || '#333'; g.fillRect(4, 10, 8, 2); } })
-        : tex(16, 16, g => { g.fillStyle = skin; g.fillRect(0, 0, 16, 16); if (o.hair && !o.noHairBand) { g.fillStyle = o.hair; g.fillRect(0, 0, 16, 2); }
+        : tex(16, 16, g => { if (!o.faceDecal) { g.fillStyle = skin; g.fillRect(0, 0, 16, 16); } if (o.hair && !o.noHairBand) { g.fillStyle = o.hair; g.fillRect(0, 0, 16, 2); }
           drawFace(g, kind, fo); if (o.moustache) { g.fillStyle = o.hair || '#333'; g.fillRect(4, 10, 8, 2); } });
       t.userData.crisp = true; cache.set(key, t); return t;   // faces stay pixel-sharp in every style
     };
@@ -486,22 +494,85 @@ function createKit(THREE, renderer) {
 
   // ---------------- characters ----------------
   // every rig exposes: root, hips, torso, headPivot, L/R.arm.{sh,el}, L/R.leg.{hp,kn}, hipY, sitY, faceMat, faces
-  const RIGS = ['human', 'chibi', 'block', 'paper'];
+  const RIGS = ['human', 'chibi', 'block', 'paper', 'psx'];
   const billboards = [], rigs = [];
   // soft contact shadow under every character (keeps feet grounded, crisp in every style)
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     const gr = g.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.6, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  // ---------------- mesh rigs from skinned GLB base meshes (rig: 'psx') ----------------
+  // assets/models/*.glb are inlined by scripts/build.py into MODELS. The model is re-posed to the kit's rest pose (limbs down) and
+  // skinned to the kit's own joints with the GLB's weights, so it bends smoothly at shoulders, elbows, hips and knees and every pose works.
+  const MODELS = /*@MODELS*/{};
+  const meshCache = {};
+  function meshModel(name) {
+    if (meshCache[name]) return meshCache[name];
+    if (!MODELS[name]) throw new Error(`model '${name}' is not in this page: build it with scripts/build.py (models: ${Object.keys(MODELS).join(', ') || 'none'})`);
+    const bin = Uint8Array.from(atob(MODELS[name]), c => c.charCodeAt(0)), jl = new DataView(bin.buffer).getUint32(12, true);
+    const G = JSON.parse(new TextDecoder().decode(bin.subarray(20, 20 + jl))), B = 28 + jl;
+    const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, TA = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+    const acc = i => { const a = G.accessors[i], v = G.bufferViews[a.bufferView], C = TA[a.componentType], n = N[a.type], es = C.BYTES_PER_ELEMENT;
+      const st = (v.byteStride || n * es) / es, s0 = B + (v.byteOffset || 0) + (a.byteOffset || 0);
+      const src = new C(bin.buffer.slice(s0, s0 + ((a.count - 1) * st + n) * es)), out = new Float32Array(a.count * n), k = a.normalized ? 2 ** (8 * es) - 1 : 1;
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) out[i * n + c] = src[i * st + c] / k;
+      return out; };
+    const W = [], local = n => n.matrix ? new THREE.Matrix4().fromArray(n.matrix) : new THREE.Matrix4().compose(
+      new THREE.Vector3(...(n.translation || [0, 0, 0])), new THREE.Quaternion(...(n.rotation || [0, 0, 0, 1])), new THREE.Vector3(...(n.scale || [1, 1, 1])));
+    const walk = (i, pm) => { W[i] = pm.clone().multiply(local(G.nodes[i])); (G.nodes[i].children || []).forEach(c => walk(c, W[i])); };
+    G.scenes[G.scene || 0].nodes.forEach(i => walk(i, new THREE.Matrix4()));
+    const sn = G.nodes.find(n => n.mesh != null && n.skin != null), skin = G.skins[sn.skin], ibm = acc(skin.inverseBindMatrices);
+    const JM = skin.joints.map((j, k) => W[j].clone().multiply(new THREE.Matrix4().fromArray(ibm, k * 16)));
+    // bone name → kit joint: '<side>.sh' etc. Side is decided by where the bone sits (kit L = −x), not by its name
+    const bone = skin.joints.map(j => { const b = (G.nodes[j].name || '').replace(/_\d+$/, ''), p = new THREE.Vector3().setFromMatrixPosition(W[j]);
+      return { base: b.replace(/_[lr]$/, ''), p }; });
+    const P = [], Wt = [], Jn = [], I = [], v = new THREE.Vector3(), t = new THREE.Vector3();
+    sn.mesh != null && G.meshes[sn.mesh].primitives.forEach(pr => {
+      const pos = acc(pr.attributes.POSITION), jo = acc(pr.attributes.JOINTS_0), we = acc(pr.attributes.WEIGHTS_0), off = P.length / 3;
+      for (let i = 0; i < pos.length / 3; i++) { t.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) { const w = we[i * 4 + k]; if (w > 0) t.addScaledVector(v.fromArray(pos, i * 3).applyMatrix4(JM[jo[i * 4 + k]]), w); }
+        P.push(t.x, t.y, t.z); for (let k = 0; k < 4; k++) { Jn.push(jo[i * 4 + k]); Wt.push(we[i * 4 + k]); } }
+      const ix = pr.indices != null ? acc(pr.indices) : Float32Array.from({ length: pos.length / 3 }, (_, i) => i);
+      ix.forEach(i => I.push(i + off)); });
+    // stand it up: feet on y = 0, 1.8 units tall, pelvis over the origin, facing +z (toes point forward)
+    let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < P.length; i += 3) { y0 = Math.min(y0, P[i]); y1 = Math.max(y1, P[i]); }
+    const S = 1.8 / (y1 - y0), pel = bone.find(b => b.base === 'pelvis').p.clone(), toFeet = new THREE.Vector3();
+    const fix = q => q.set((q.x - pel.x) * S, (q.y - y0) * S, (q.z - pel.z) * S);
+    for (let i = 0; i < P.length; i += 3) { fix(v.fromArray(P, i)).toArray(P, i); }
+    bone.forEach(b => fix(b.p));
+    bone.forEach((b, k) => { if (b.base !== 'foot') return; for (let i = 0; i < P.length / 3; i++) if (Jn[i * 4] === k && Wt[i * 4] > .5) toFeet.add(v.fromArray(P, i * 3).sub(b.p)); });
+    if (toFeet.z < 0) { for (let i = 0; i < P.length; i += 3) { P[i] = -P[i]; P[i + 2] = -P[i + 2]; } bone.forEach(b => { b.p.x = -b.p.x; b.p.z = -b.p.z; }); }
+    const KEY = { pelvis: 'hips', spine_01: 'torso', spine_02: 'torso', neck: 'torso', clavicle: 'torso', head: 'head',
+      upper_arm: 'sh', lower_arm: 'el', hand: 'el', thigh: 'hp', calf: 'kn', foot: 'ank' };
+    bone.forEach(b => { const k = KEY[b.base] || 'torso'; b.key = ['sh', 'el', 'hp', 'kn', 'ank'].includes(k) ? (b.p.x < 0 ? 'L.' : 'R.') + k : k; });
+    const at = (base, side) => bone.find(b => b.base === base && (!side || b.key[0] === side)).p;
+    // T-pose → kit rest pose (limbs hanging straight down): turn each limb about its root, blended by how much each vertex follows that limb
+    const down = new THREE.Vector3(0, -1, 0), q = new THREE.Quaternion(), I4 = new THREE.Quaternion();
+    for (const [side, root, tip, keys] of [['L', 'upper_arm', 'hand', ['sh', 'el']], ['R', 'upper_arm', 'hand', ['sh', 'el']], ['L', 'thigh', 'foot', ['hp', 'kn', 'ank']], ['R', 'thigh', 'foot', ['hp', 'kn', 'ank']]]) {
+      const o0 = at(root, side).clone(), rot = new THREE.Quaternion().setFromUnitVectors(at(tip, side).clone().sub(o0).normalize(), down), ks = keys.map(k => side + '.' + k);
+      for (let i = 0; i < P.length / 3; i++) { let w = 0; for (let k = 0; k < 4; k++) if (ks.includes(bone[Jn[i * 4 + k]].key)) w += Wt[i * 4 + k];
+        if (w > 0) v.fromArray(P, i * 3).sub(o0).applyQuaternion(q.slerpQuaternions(I4, rot, Math.min(1, w))).add(o0).toArray(P, i * 3); }
+      bone.forEach(b => { if (ks.includes(b.key)) b.p.sub(o0).applyQuaternion(rot).add(o0); });
+    }
+    // every triangle goes to the bone that pulls hardest on its three corners
+    const tris = []; for (let i = 0; i < I.length; i += 3) { const sum = new Map();
+      for (let c = 0; c < 3; c++) for (let k = 0; k < 4; k++) { const j = Jn[I[i + c] * 4 + k]; sum.set(j, (sum.get(j) || 0) + Wt[I[i + c] * 4 + k]); }
+      let best = 0, bw = -1; sum.forEach((w, j) => { if (w > bw) { bw = w; best = j; } }); tris.push({ i, bone: bone[best] }); }
+    const J = { hips: at('pelvis'), torso: at('spine_01'), head: at('head') };
+    for (const s of ['L', 'R']) Object.assign(J, { [s + '.sh']: at('upper_arm', s), [s + '.el']: at('lower_arm', s), [s + '.hp']: at('thigh', s), [s + '.kn']: at('calf', s), [s + '.ank']: at('foot', s) });
+    return (meshCache[name] = { P, I, tris, J, Jn, Wt, bone });
+  }
+
   function makeCharacter(o = {}) {
-    o = Object.assign({ rig: 'human', skin: '#dca47c', hair: '#3a2618', top: 'vest', topColor: '#1fa89a', sleeve: '#f2efe8', pants: '#3b4552', shoes: '#4a3020', hat: 'hard', hatColor: '#ffcf2e', scale: 1 }, o);
+    o = Object.assign({ rig: 'human', skin: '#dca47c', hair: '#3a2618', top: 'vest', topColor: '#1fa89a', sleeve: '#f2efe8', pants: '#3b4552', shoes: '#4a3020', hat: 'hard', hatColor: '#ffcf2e', scale: 1 }, o.rig === 'psx' ? { hat: 'none', noHairBand: true, faceDecal: true } : {}, o);
     const R = { opts: o, root: new THREE.Group() }; cast.add(R.root);
     const flatRig = o.rig === 'paper', P = flatRig ? { unlit: true } : {};
     const skin = mat(o.skin, null, P), shirt = mat(o.sleeve, null, P), pants = mat(o.pants, null, P), shoe = mat(o.shoes, null, P), hatM = mat(o.hatColor, null, P),
       top = mat('#ffffff', topTex(o.top, o.topColor), P), black = mat('#141414', null, P);
     R.faces = faceSet(o, o.rig === 'human' || o.rig === 'chibi'); R.faceMat = mat('#ffffff', R.faces('idle|||'), P);
     R.id = rigs.length; R.name = o.name; R.expr = 'idle'; R.talking = false; R.lookDir = undefined; rigs.push(R);
-    const D = { human: { hipY: .96, sitY: .5 }, chibi: { hipY: .56, sitY: .3 }, block: { hipY: .72, sitY: .38 }, paper: { hipY: .7, sitY: .36 } }[o.rig];
+    const M = o.rig === 'psx' ? meshModel('psx-' + (o.body || 'male')) : null;
+    const D = M ? { hipY: M.J.hips.y, sitY: M.J.hips.y * .52 } : { human: { hipY: .96, sitY: .5 }, chibi: { hipY: .56, sitY: .3 }, block: { hipY: .72, sitY: .38 }, paper: { hipY: .7, sitY: .36 } }[o.rig];
     Object.assign(R, D);
     R.hips = joint(0, R.hipY, 0, R.root);
     const limbs = (sh, len1, len2, r, m1, m2, hand, flatL) => {
@@ -563,6 +634,53 @@ function createKit(THREE, renderer) {
       R.L = { arm: mkArm(-1, .33, .55, .3, .26, .07, shirt, shirt, hand) }; R.R = { arm: mkArm(1, .33, .55, .3, .26, .07, shirt, shirt, hand) };
       const foot = (el, l) => part(new THREE.BoxGeometry(.18, .08, .26), shoe, 0, -l - .03, .04, el);
       R.L.leg = mkLeg(-1, .13, .36, .33, .085, pants, foot); R.R.leg = mkLeg(1, .13, .36, .33, .085, pants, foot);
+    }
+    if (M) {   // 'psx': low-poly GLB base mesh cut into rigid pieces, coloured by body part (no texture needed)
+      const J = M.J, jp = {}, put = (k, parentKey, parent) => { const p = J[k].clone().sub(J[parentKey]); return (jp[k] = joint(p.x, p.y, p.z, parent)); };
+      jp.hips = R.hips; R.torso = put('torso', 'hips', R.hips); R.headPivot = put('head', 'torso', R.torso);
+      R.L = {}; R.R = {};
+      for (const s of ['L', 'R']) {
+        R[s].arm = { sh: put(s + '.sh', 'torso', R.torso) }; R[s].arm.el = put(s + '.el', s + '.sh', R[s].arm.sh);
+        const hp = put(s + '.hp', 'hips', R.hips), kn = put(s + '.kn', s + '.hp', hp), ank = put(s + '.ank', s + '.kn', kn);
+        R[s].leg = { hp, kn, ank, l1: J[s + '.kn'].distanceTo(J[s + '.hp']), l2: J[s + '.ank'].distanceTo(J[s + '.kn']), side: s === 'L' ? -1 : 1 };
+      }
+      // head box (head-local) decides hair vs face; triangles are grouped by material into one skinned mesh
+      const hb = new THREE.Box3(), v = new THREE.Vector3(), tops = mat(o.topColor, null, P), hairM = o.hair ? mat(o.hair, null, P) : skin;
+      M.tris.forEach(t => { if (t.bone.key === 'head') for (let c = 0; c < 3; c++) hb.expandByPoint(v.fromArray(M.P, M.I[t.i + c] * 3).sub(J.head)); });
+      const hs = hb.getSize(new THREE.Vector3()), REG = { pelvis: pants, thigh: pants, calf: pants, foot: shoe, spine_01: tops, spine_02: tops, clavicle: tops, upper_arm: shirt, neck: skin, lower_arm: skin, hand: skin };
+      const mats = [], byMat = new Map();
+      M.tris.forEach(t => { const k = t.bone.key, c = new THREE.Vector3();
+        for (let n = 0; n < 3; n++) c.add(v.fromArray(M.P, M.I[t.i + n] * 3)); c.divideScalar(3).sub(J[k]);
+        let m = REG[t.bone.base] || tops;
+        if (k === 'head') { const fy = (c.y - hb.min.y) / hs.y, fz = (c.z - hb.min.z) / hs.z; m = fy > .74 || (fz < .4 && fy > .3) ? hairM : skin; }
+        if (!byMat.has(m)) { byMat.set(m, []); mats.push(m); } byMat.get(m).push(t.i); });
+      // bones = the kit joints; each GLB bone's weight goes to the kit joint it maps to (best 4 per vertex, renormalised)
+      const KEYS = ['hips', 'torso', 'head', 'L.sh', 'L.el', 'L.hp', 'L.kn', 'L.ank', 'R.sh', 'R.el', 'R.hp', 'R.kn', 'R.ank'];
+      const bones = KEYS.map(k => k === 'head' ? R.headPivot : jp[k] || R[k]), nV = M.P.length / 3, si = new Uint16Array(nV * 4), sw = new Float32Array(nV * 4);
+      for (let i = 0; i < nV; i++) { const acc = new Map();
+        for (let k = 0; k < 4; k++) { const w = M.Wt[i * 4 + k]; if (w > 0) { const b = KEYS.indexOf(M.bone[M.Jn[i * 4 + k]].key); acc.set(b, (acc.get(b) || 0) + w); } }
+        const top = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((q, x) => q + x[1], 0) || 1;
+        top.forEach(([b, w], k) => { si[i * 4 + k] = b; sw[i * 4 + k] = w / tot; }); }
+      const idx = []; let geo = new THREE.BufferGeometry();
+      mats.forEach((m, mi) => { const l = byMat.get(m); geo.addGroup(idx.length, l.length * 3, mi); l.forEach(i => idx.push(M.I[i], M.I[i + 1], M.I[i + 2])); });
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(M.P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(nV * 2), 2));
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(idx);
+      geo = flat(geo);   // faceted 'normal' + smooth 'normalS', like every kit part
+      const body = new THREE.SkinnedMesh(geo, mats); body.frustumCulled = false; R.root.add(body);
+      R.root.updateMatrixWorld(true); body.bind(new THREE.Skeleton(bones));   // bound in the rest pose: all joints unrotated
+      R.body = body;
+      // face: the kit's 16×16 face drawn as a decal (transparent background, only brows, eyes and mouth) just in front of the
+      // cheeks at eye height, so the model's own head shows through and expressions, blinks and lip-sync all work
+      // the card sits just in front of the head surface where the eyes and mouth land (found by casting rays from the front)
+      const cx = hb.getCenter(new THREE.Vector3()).x, cy = hb.min.y + hs.y * .5, fw = hs.x * .74, ray = new THREE.Ray(), a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3(), hit = new THREE.Vector3();
+      let fz = -Infinity;
+      for (const [u, w] of [[4.5, 7], [11.5, 7], [8, 12]]) {          // eye and mouth texels of the 16×16 face
+        ray.set(new THREE.Vector3(cx + (u / 16 - .5) * fw, cy + (.5 - w / 16) * fw, hb.max.z + 1), new THREE.Vector3(0, 0, -1));
+        M.tris.forEach(t => { if (t.bone.key !== 'head') return; const g = n => v.fromArray(M.P, M.I[t.i + n] * 3).sub(J.head);
+          a.copy(g(0)); b.copy(g(1)); c3.copy(g(2)); if (ray.intersectTriangle(a, b, c3, false, hit)) fz = Math.max(fz, hit.z); });
+      }
+      part(new THREE.PlaneGeometry(fw, fw), R.faceMat, cx, cy, (isFinite(fz) ? fz : hb.max.z) + hs.z * .03, R.headPivot, { noOutline: true });
+      addHat(hb.min.y + hs.y * .78, hs.x * .56);
     }
     if (o.rig === 'paper') {   // flat cut-out puppet that always faces the camera (the "2D in 3D" Shorts look)
       const NO = { noOutline: true };
@@ -1333,9 +1451,12 @@ function createKit(THREE, renderer) {
       gl_FragColor=vec4(c,1.); }`
   }));
   const postScene = new THREE.Scene(); postScene.add(post); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  // ?ss=2 supersamples smooth styles (renders 2× each way, the post pass averages 2×2 texels per pixel): clean edges for final renders.
+  // Pixel styles (lowRes) keep their deliberate low resolution.
+  const SS = Math.min(3, Math.max(1, +new URLSearchParams(location.search).get('ss') || 1));
   function resize(w = innerWidth, h = innerHeight) {
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-    const st = STYLES[state.style], k = st.lowRes ? st.lowRes / Math.min(w, h) : renderer.getPixelRatio();
+    const st = STYLES[state.style], k = st.lowRes ? st.lowRes / Math.min(w, h) : renderer.getPixelRatio() * SS;
     const lw = Math.round(w * k), lh = Math.round(h * k); rt.setSize(lw, lh); glowRT.setSize(Math.max(1, lw >> 1), Math.max(1, lh >> 1)); post.material.uniforms.uLow.value.set(lw, lh); U.uRes.value.set(lw, lh);
   }
   function applyStyle(name) {
