@@ -1,0 +1,40 @@
+# Sound
+
+`render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "..."]` makes the whole soundtrack.
+
+## What goes where (all synced from the page itself)
+
+| layer | source | trigger |
+|---|---|---|
+| music | `--music` file (Openverse) or procedural lo-fi loop, chords/tempo by `kit.run({mood})`: light · tense · sad | whole clip, follows fades |
+| ambience | by set: soi/city traffic, forest birds, office air-con, canyon/site wind; quieter at night | whole clip |
+| swish | earshot `swish/soft` | every plain cut, peak on the cut frame |
+| whoosh | earshot `whoosh_fast/whip` (apex 0.3 s) | shots with `whip`, apex on the cut |
+| hit | earshot `cut_hit/punch` | shots with `shake` |
+| pop | earshot `ui_pop/soft` | narration captions (no `who`) |
+| footsteps | sfxwright `footstep` recipe, surface by set (stone · wood · grass · gravel · snow), walk/run | every step a rig takes in `walk`/`run` (logged by kit while rendering) |
+| impact | earshot `impact/punch` | a rig's `fall` pose reaching the floor |
+| sting | earshot `mallet/flourish` | under the last caption |
+| voices | your recordings / TTS, one file per speaker | `--audio`; music and SFX duck under them; mouths via `kit.voice()` |
+
+Measured: cut swishes and whip whooshes land within 10 ms of the cut; footsteps peak 50–100 ms after foot-down (heel → ball).
+
+## Engines
+- **earshot** (code-made SFX bank, 252 sounds, offline): `scripts/setup_audio.sh` or `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`. Browse: `earshot sfx list`. Change a role in `EAR` inside soundtrack.py.
+- **sfxwright** (procedural footsteps, sync check): clone to `~/sfxwright` or set `SFXWRIGHT=/path/to/sfx.py`. Check a finished video: `python3 ~/sfxwright/skills/sfxwright/scripts/sfx.py avsync --video out.mp4` (heuristic: a music bed hides onsets; trust the measured offsets above).
+- **builtin**: numpy synthesis inside soundtrack.py, always available. `--engine builtin` forces it.
+Without earshot/sfxwright the clip still gets every layer, just simpler sounds. `<out>.credits.txt` lists what was used.
+
+## Openverse music / SFX (needs internet to api.openverse.org)
+```
+python3 scripts/openverse.py search "lofi chill" --category music --length medium        # commercial-safe licences by default
+python3 scripts/openverse.py get <id> audio/                                              # file + .credit.txt + .json
+python3 scripts/render.py page.html out.mp4 --sfx --music "audio/<file>.mp3" --music-credit "$(cat 'audio/<file>.mp3.credit.txt')"
+```
+NC/ND licences are refused unless `--allow-nc/--allow-nd`. For CC BY / BY-SA put the credit line in the video description or end card.
+
+
+## Separate audio skill (optional)
+The `audio` skill does the same job outside vibe-video (for games, podcasts and apps too), and does more: loudness targets per platform, stems, denoise, QC with sync offsets, and credits from licences.
+`render.py page.html out.mp4 --sfx --audio-skill <path to the audio skill> [--lines lines.json] [--target shorts|podcast|broadcast]`
+vibe-video only sends its cues (cuts, whips, captions, VFX, footsteps, scene, mood) and gets the mastered, checked mix back. Without `--audio-skill`, `soundtrack.py` is used as before.

@@ -1,0 +1,113 @@
+---
+name: director
+description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "in the style of X", "กำกับ", "วางช็อต", "แตกบท". Not for AI video or image generation prompts.
+---
+
+# Director (vibe-studio)
+
+Act as a working director and previs supervisor for clips rendered with the **vibe-video** skill (Three.js, code only). Turn a brief, script or idea into a plan someone could build, then hand it to vibe-video as concrete shot parameters. No AI image or video generation is involved anywhere in this plugin.
+
+Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The AI-generation parts (model adapters, prompt lexicon, keyframe and motion prompt templates, generation QC) are removed. **The kept reference files still contain occasional lines about prompts, generation models, keyframes, seeds or AI tools: skip those lines; everything else applies.** Anything marked "(not in vibe-studio)" was removed on purpose; do not look for it.
+
+## Routing: pick the mode, load only what it needs
+
+`SKILL.md` alone is enough for a short answer. Load references on demand, and only the section the request needs (the larger files are an index plus independent sections).
+
+| The user asks for | Mode | Load |
+|---|---|---|
+| "What is this scene really about?" | A | — |
+| Beats, structure | B | `assets/beat-sheet-template.md` |
+| Visual treatment, rules for the whole piece | C | `assets/director-book-template.md`, `references/lighting-and-color.md`, `references/genre-playbooks.md` |
+| Staging, blocking, "where do they stand" | D | `references/blocking-and-staging.md`, `assets/shot-plan-template.md` |
+| Shot list, storyboard plan | D | `assets/shot-plan-template.md`, `references/cinematic-language.md`, `references/blocking-and-staging.md` |
+| Recurring characters or places across shots | G | `references/continuity-bible.md` |
+| Sound, music, dialogue, voice-over | H | `assets/sound-plan-template.md`, `references/sound-and-dialogue.md` |
+| Order, cuts, transitions, pacing | I | `assets/edit-timeline-template.md`, `references/editing-and-assembly.md` |
+| "Build it" / "make the clip" / plan → vibe-video | V | this file's **Translate to vibe-video**, then the vibe-video skill |
+| "Direct this" / full pass | A→V | run the pipeline in order |
+| "In the style of <director>" | any | exactly one `references/director_styles/NN_<slug>.md` |
+| "Which style?" / "how do X and Y differ?" | any | `references/director_styles/example_comparisons.md` |
+| Genre framing (horror, comedy, commercial, social vertical…) | any | `references/genre-playbooks.md`: "How to use a playbook" + the one genre |
+
+Chain modes only when the user asked for the downstream deliverable. Over-production is this skill's most common failure.
+
+| Request | Ceiling |
+|---|---|
+| A one-line brief | assumptions in one line, then at most one screen |
+| A named mode | that mode's deliverable only |
+| A script, multi-scene piece, or "everything" | the full pipeline |
+
+## Intake and defaults
+
+Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (a vibe-video set: soi, city, office, forest, canyon, site), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
+
+## Hard rules
+
+1. **Story function first.** A shot with no story function is deleted, not improved.
+2. **Blocking before framing.** Decide what bodies do in space, then place the camera.
+3. **One dominant camera move and one primary action per shot.** No move at all is often the better choice.
+4. **Every action has an end state.** "He turns until his profile is against the window, then stops."
+5. **Behavior, not emotion.** Not "he is afraid": what fear does to a body (pose, face, timing, distance).
+6. **Continuity is engineered.** Name the invariants (wardrobe, light direction, geography, screen direction) and keep them across shots.
+7. **One style lens at a time.** Pick one, say why, note what another would have given.
+8. **Answer the size of the question.**
+
+## Pipeline
+
+1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Social vertical: 1.5–3 s shots.
+2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
+3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
+4. **Style lens (optional)** — load one `references/director_styles/` module; its `风格参数 / Style parameters` override steps 5, 7 and V. Precedence: director lens > genre playbook > project tone > defaults. No module for a named director: say so, name the nearest, build an ad-hoc lens and mark it ad-hoc. Teach methods; never copy specific shots, lines, characters or plots from real films.
+5. **Director's book** — tone, lens and framing policy, allowed moves, lighting logic and key direction, palette, performance register, editing rhythm (target ASL), sound direction, invariants. Template `assets/director-book-template.md`.
+6. **Blocking** — per shot with people: start position, movement, props, camera relation, end position, eyeline (`references/blocking-and-staging.md`).
+7. **Shot list** — number, duration, function, size, lens, angle, move, blocking start → end, light, continuity anchors, transition. Template `assets/shot-plan-template.md`; grammar (axis of action, screen direction, eyeline match, 30° rule) in `references/cinematic-language.md`.
+8. **Sound plan** — room tone, ambience, foley, spot effects, score; who speaks when (`assets/sound-plan-template.md`).
+9. **Edit plan** — order, durations, transitions (cut, whip, fade, match cut), what runs under each cut (`assets/edit-timeline-template.md`).
+10. **V — Translate to vibe-video** (below), then build with the vibe-video skill.
+
+## Translate to vibe-video
+
+Turn every shot-list row into a `SHOTS` entry and every blocking line into a `kit.keys()` track. Load the vibe-video skill and its `references/camera.md`, `references/animation.md`, `references/styles.md` as needed.
+
+| Director's plan | vibe-video |
+|---|---|
+| shot size ELS / LS / FS / MLS / MS / MCU / CU / ECU, two-shot, OTS | `shot: { size: 'ews' \| 'ws' \| 'fs' \| 'mls' \| 'ms' \| 'mcu' \| 'cu' \| 'ecu' \| 'two' \| 'ots', on, over }` |
+| angle: eye, low, high, bird's-eye, worm's-eye, ground, Dutch | `angle: 'eye' \| 'low' \| 'high' \| 'bird' \| 'worm' \| 'ground'`, Dutch → `roll: 10–20` |
+| lens (mm), dolly zoom | `lens: 24 / 35 / 50 / 85`, `lens: [24, 70]` |
+| locked, push in, pull out, truck, crane, arc | `move: 'static' \| 'push' \| 'pull' \| 'truck' \| 'crane' \| 'orbit'` (+ `amount`) |
+| a designed camera path (handheld feel, follow, long crane) | `keys: kit.keys({ t: { pos, look: [x,y,z] \| 'rig', lens, roll, shake } }, { smooth: true })` |
+| axis of action, screen direction, 3/4 vs profile | `side` (0 front, 35–45 three-quarter, 90 profile); face-to-face pairs take mirrored values (35 / −35); the page lints 30°, 180° and eyeline |
+| short-sided / look room | `room: 'short'` / `room: 1.5` |
+| blocking start → motion → end, entrances, crosses | `kit.keys({ … pos, yaw: 'path', pose, face, look … }, { mass })` applied in `frameAt` |
+| performance (weight, effort, hesitation) | `mass`, `anticipate`, `arc`, holds between keys; poses and faces |
+| time of day, weather | `kit.buildScene(set, 'day' \| 'golden' \| 'night' \| 'rain' \| 'snow')` |
+| practicals, key light on an actor | `kit.lamp({ pos, color, intensity, dir, cone, shadow, beam })` |
+| palette, grade, film look | style: `real`, `soft`, `noir`, `clay`, `anime`, `toon`, `pastel`, `vhs`, `ps1`… |
+| shallow focus | depth of field follows the shot (`dof`) |
+| transitions: cut, whip, fade, flash | shot boundaries, `whip: ±1`, `fadeIn` / `fadeOut`, VFX flash |
+| aspect ratio | `render.py --aspect 9:16 \| 4:5 \| 1:1 \| 16:9`; one page for both 16:9 and 9:16: `?protect=9:16` |
+| sound plan | `render.py --sfx` (ambience, steps, whooshes, sting), voices via `scripts/voices.py`, the audio skill for a full mix |
+| captions / dialogue on screen | `caps` per shot |
+
+**Style lens → defaults.** Map the lens module's `lens_kit_mm` → `lens`, `shot_size_bias` → `size`, `camera` → `move` and `angle` (locked-off lenses: `static`), `composition` → `side`, `room`, symmetry by staging on the axis, `lighting` + `palette` → variant, style and lamps, `editing` → shot durations and transitions.
+
+**What vibe-video cannot do (plan around it):** photoreal faces, cloth and hair simulation, crowds beyond a handful of rigs, hand-precise props work, sets outside its library (build simple ones from boxes or say so). Prefer staging, light and timing over detail, and keep shot counts within what the brief's duration supports.
+
+## Mode A output
+
+```markdown
+# Director Analysis
+## Dramatic core
+## Subtext
+## Emotional arc   (opening → escalation → turn → closing)
+## Visual thesis   (one photographable rule)
+## Direction rules (camera · lens · light · palette · performance · editing · sound)
+```
+
+## Gotchas
+
+- More cinematic adjectives is not better direction. Cut every word that doesn't change a decision.
+- Horror and suspense want stillness, negative space, delayed reveals and sound; comedy wants a wider frame, a longer hold and a flat register.
+- Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
+- Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
+- A plan is done when two people building from it would produce compatible clips.

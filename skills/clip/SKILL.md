@@ -1,0 +1,19 @@
+---
+name: clip
+description: One command from an idea to a finished 3D clip — direct it, build it with vibe-video, add sound, render the MP4. Use when the user types /clip, or asks "make a clip of …", "ทำคลิป …" and wants the whole thing done end to end.
+---
+
+# /clip — idea to MP4
+
+Run the vibe-studio pipeline in order. Keep the person informed with a task list (direct · build · check · sound · render · deliver) and keep narration short.
+
+1. **Read the brief.** Duration (default 15–20 s), aspect (default 9:16), set and time of day, style, characters, language of captions. Infer what is missing and state the assumptions in one line; ask at most one question, only if a wrong guess would waste the render.
+2. **Direct** with the `director` skill: a compact pass — visual thesis in one line, beats, an optional director style if one was named, blocking, and a shot list of 4–8 shots — then its "Translate to vibe-video" step. Show the shot list in a short table before building, without waiting for approval unless the user asked to approve first.
+3. **Missing location or prop?** If the plan needs a set or prop the kit doesn't have, have the `set-builder` agent build and test it first, then use the code it returns.
+4. **Build** with the `vibe-video` skill: copy the closest example (`example-story`, `example-soi`, `example-office`, `example-spell`, `example-weight`, `example-rain`), edit `build()`, `SHOTS` and `frameAt`, then `build.py` and `check.py`. Fix every `errors` line and every `framing` warning (30°, 180°, eyeline, stairs) before rendering, or mark a deliberate break (`jump`, `cross`, `match: false`, `scene`).
+5. **Look at the contact sheet** (`out/sheet.png`): subject framed, captions clear of faces, nothing black or blocked by a car or wall. Fix once, re-check.
+6. **Sound**: `render.py … --sfx` by default; voices with `scripts/voices.py` when characters speak; the `audio` skill for a mixed, loudness-checked soundtrack.
+7. **Render** the final MP4 at the chosen aspect.
+8. **Review**: have the `clip-reviewer` agent review the page and the MP4 (give it the paths, the shot list and the aspect). Fix every critical and major finding, re-render, and re-review once. Then deliver the MP4 with the file tool, plus the credits file when it lists third-party music. Offer the playable page as an artifact if the user wants to tweak it.
+
+Finish with the clip, one line on what it shows, and one concrete next step (for example another aspect ratio, a different style, or a voice-over).

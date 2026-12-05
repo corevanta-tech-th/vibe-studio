@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · stairs & ramp</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* VOICE: 20-second Thai street comedy short, warm and deadpan
+   IDEA: a sunset walk down a Thai shophouse soi, filmed like the popular 3D-story Shorts
+   PICTURE: golden-hour soi, shop signs, a paper-cutout hungry guy and a shop auntie
+   COLOUR and TYPE: sunset gold, cream shophouses, lane green; Kanit 800 captions, Press Start 2P HUD
+   LAYOUT: full-bleed canvas, caption at 70% height, progress bar + buttons at the bottom */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">SOFT 3D</span> · <span id="shotName">SHOT 1/6</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: SOFT 3D</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: PAPER</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= "ป้าขายอะไร" — Thai soi at golden hour, paper-cutout cast, voiced captions =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t, ss = kit.sstep;
+let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'human';
+
+let hero;
+// ---- terrain demo: a keyed walk over flat street, 5 stairs (15 cm rise, 32 cm run), a landing and a 3 m ramp down.
+//      Only pos is keyed; kit.walkable() surfaces (props.stairs / props.ramp) are found by the feet: the body rises with the ground,
+//      footprints keep off step edges, swings clear the next step. Try ?rig=chibi / human / block. ----
+// speeds like a real person: walk 1.2 m/s, slow to ~0.55 m/s up the stairs (one tread per step), pick up again on the landing and ramp
+const HERO = kit.keys({
+  0:    { pos: [1, 0, -6.5], yaw: 'path', pose: 'walk', ease: 'linear' },
+  2.9:  { pos: [1, 0, -3.1], ease: 'linear' },
+  5.9:  { pos: [1, 0, -1.4], ease: 'linear' },
+  7.1:  { pos: [1, 0, -.2], ease: 'linear' },
+  10.1: { pos: [1, 0, 2.8], ease: 'linear' },
+  11.5: { pos: [1, 0, 4.0], ease: 'out' },
+  11.55:{ pose: 'idle' }
+}, { mass: 'normal', smooth: true, gait: true });   // gait is experimental and off by default
+
+function build() {
+  kit.buildScene('soi', Q.get('variant') || 'golden'); kit.clearCast();
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#5b6b8a', sleeve: '#5b6b8a', pants: '#2f3542', hat: 'cap', hatColor: '#8a4b2a', hair: '#1c1c1c', skin: '#f1cfae' });
+  kit.props.stairs({ x: 1, z: -3, steps: 5, rise: .15, run: .32, landing: 1.2, width: 1.5 });
+  kit.props.ramp({ x: 1, z: 2.8, yaw: Math.PI, length: 3, height: .75, width: 1.5 });
+}
+
+const DUR = 12.5;
+const SHOTS = [ { t: [0, 12.5], keys: kit.keys({ 0: { pos: [5.2, 1.5, -6.5], look: [1, .9, -6.5], lens: 26, ease: 'linear' }, 2.9: { pos: [5.2, 1.5, -3.1], look: [1, .9, -3.1], ease: 'linear' }, 5.9: { pos: [5.2, 1.9, -1.4], look: [1, 1.3, -1.4], ease: 'linear' }, 7.1: { pos: [5.2, 1.9, -.2], look: [1, 1.3, -.2], ease: 'linear' }, 10.1: { pos: [5.2, 1.5, 2.8], look: [1, .9, 2.8], ease: 'linear' }, 11.5: { pos: [5.2, 1.5, 4.0], look: [1, .9, 4.0], ease: 'out' } }, { smooth: true }) } ];
+
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  HERO.apply(hero, T);
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+// ---- player (kit.run: loop · ?t= freeze · ?render=1 for scripts/render.py) ----
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

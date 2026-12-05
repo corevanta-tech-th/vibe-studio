@@ -1,0 +1,92 @@
+# kit API — `const kit = createKit(THREE, renderer)`
+
+Page skeleton (module script):
+
+```js
+import * as THREE from 'three';
+{
+/*@KIT*/                                   // build.py pastes kit.js here
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+kit.buildScene('city', 'night'); kit.applyStyle('ps1');
+const hero = kit.makeCharacter({ rig: 'human', top: 'suit' }).at(0, 0);
+addEventListener('resize', () => kit.resize());
+renderer.setAnimationLoop(now => { const T = now / 1000; hero.pose('walk', T); kit.camera.position.set(2, 2, 5); kit.camera.lookAt(0, 1.3, 0); kit.render(T); });
+}
+```
+
+## World
+
+| call | does |
+|---|---|
+| `buildScene(name, variant)` | clears `kit.world`, builds set, sets fog/background/light. names `kit.SCENES`; variants `day` `golden` `night` `snow`; names `soi canyon city office forest site` (snow: canyon, forest) |
+| `applyStyle(name)` | `kit.STYLES` keys: ps1 n64 gameboy vhs toon anime clean soft pastel clay real noir |
+| `render(T)` | billboards paper rigs, renders low-res target + post pass. Call every frame |
+| `resize()` | call on window resize |
+| `runShots(SHOTS, T)` | moves `kit.camera`; returns `{index, shot, k, caption}` |
+| `clearCast()` | removes all characters (and voices) |
+| `run({duration, frame, audio?})` | player: loop, `?t=` freeze, `?render=1` + `window.vibe.setTime()` for render.py; returns `{play, pause, toggle, restart, seek, time, playing}` |
+| `voice(name, envJson, startSec)` | real-audio lip-sync for the rig with that `name` (JSON from scripts/envelope.py) |
+| `noCast(mesh)` | mesh is seen but casts no shadow |
+| `U` | live uniforms: `uLight` (sun dir), `uSunColor`, `uSky`, `uGround`, `uDiff`, `uAmb`, `uShadow`, `uFogColor` … |
+
+Sets keep a walkable lane along z at x≈0 (z −60..60). Office is a 22×34 room centred at origin (desks at x ±5).
+
+## Characters — `makeCharacter(opts)` → rig
+
+| option | values (default) |
+|---|---|
+| `rig` | `human` `chibi` `block` `paper` (human) |
+| `skin` `hair` | colours (`#dca47c`, `#3a2618`) |
+| `top` / `topColor` | `vest` `shirt` `suit` `hoodie` / colour (`vest`, `#1fa89a`) |
+| `sleeve` `pants` `shoes` | colours |
+| `hat` / `hatColor` | `hard` `cowboy` `cap` `none` / colour |
+| `moustache` `belly` | booleans |
+| `height` `scale` | world height 2.5; extra multiplier 1 |
+
+Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at(x, z, yaw)` · `.pose(name, t)` · `.face(kind)` · `.talk(bool)` · `.look(-1|0|1|null)` (eye direction; null = expression default). Option `name: 'hero'` lets captions drive talking. Joints for custom moves: `rig.hips, torso, headPivot, L/R.arm.sh/el, L/R.leg.hp/kn` (set rotations after `pose()`).
+
+Poses `kit.POSES`: idle walk run point wave laugh shocked smug angry sad sit type cheer fall (`fall`: t = seconds since it started).
+Faces `kit.FACES`: idle smug happy laugh shocked angry sad think wink. Faces animate by themselves in `render(T)`: blink every ~3.3 s; while `talking`, the mouth cycles through `kit.MOUTHS` (closed small open wide oo) ~10×/s and the head nods.
+
+### Dialogue → lip-sync
+Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `{ who: 'hero', text: '…' }`. `runShots()` sets `talking` on the rig whose `name` matches, for the first 85 % of that caption's slot, and returns `{ caption, who }`. With real voice audio, set `rig.talk(amplitude > threshold)` yourself each frame instead.
+
+## Props (`kit.props`)
+
+| call | returns |
+|---|---|
+| `pipe(segments, color, radius)` | `.setPath([[x,y,z], …])` (segments+1 points) every frame; `.m` material (tint via `.m.uniforms.color.value`) |
+| `sign(text, {w,h,bg,fg,post,y})` | group; `.set(text)` redraws |
+| `thermometer({start,min,max,unit})` | group; `.set(deg)` |
+
+## Helpers
+
+`mat(color, map, {unlit, glow, side})` · `tex(w, h, draw(g,w,h), repeat)` · `box(w,h,d,m,x,y,z,parent)` · `cyl(rTop,rBot,h,sides,m,x,y,z,parent)` · `plane(w,d,m,x,y,z,[repU,repV],[segX,segZ])` · `part(geo,m,x,y,z,parent,{noOutline,smooth})` (faceted + toon outline) · `joint(x,y,z,parent)` · `rnd()` · `sstep(a,b,x)` · `TX` (sand snow grass dirt asphalt rock tiles wood sidewalk windows windows2 hazard screen sky).
+
+`glow: true` makes yellow texture pixels (windows) ignore light and fog — night cities.
+
+`dof({ amount, focus })` — depth of field override for the whole clip (`amount` 0..1, `focus` rig name | `[x,y,z]` | distance; `null` clears). Without it each shot focuses on its `look` target at the style's `dof` strength; shots can set `focus` / `dof` themselves. Gather blur in the post pass: sharp subject edges, no halo, skipped in pixel styles.
+
+## Extending (add to kit.js, same patterns)
+
+- **Set**: add `SCENES.name = (variant) => { …build into world…; return { fog: '#hex', outdoor: true } }`.
+- **Prop**: add to `props`, build into `world`, return a group with a `.set()` if it animates.
+- **Pose**: add a `case` in `pose()`; reset is automatic; use `h = r.hipY` for heights.
+- **Face**: add an entry to `EXPR` `{ brow, eyes, mouth, look?, flush? }`; new layer shapes go in the brow/eyes/mouth tables of `drawFace()` (16×16 grid; brows row 2–5, eyes ~row 5, mouth ~row 12–15).
+- **Lighting for a set**: return `light: { sun:[x,y,z], sunColor, sky, ground }` from its SCENES entry.
+- **Style**: add a row to `STYLES` (incl. shadow/pcf/spec/smoothN/key/fill); for a new colour treatment add a `post` id and a branch in the post fragment shader.
+- **Rig**: add a branch in `makeCharacter` that creates the same joint names.
+
+## Aspect, center-safe and lint
+- `kit.run({ …, protect: '9:16', lint: false })`: `protect` composes every `shot:` inside that ratio's middle strip (also `?protect=9:16`, or per shot `shot.protect`); `lint: false` turns off the `[vibe-lint]` warnings.
+- `kit.lintShots(SHOTS)` → array of warning strings (30° rule, 180° line, eyeline match) for composed shots; silenced per shot by `jump`, `cross`, or `scene: true` (180° check restarts).
+- `kit.ratio('16:9')` → 1.777…; `shot.eyes` (eye line from the top), `shot.room: 'short'` (short-sided), see camera.md.
+
+## Keyframes (`kit.keys`)
+- `kit.keys({ t: { channel: value, ease, anticipate, arc, settle }, … }, { mass, squash, lean, smooth, ease })` → track with `.apply(obj, T)`, `.at(T)`, `.value(channel, T)`, `.pos(T)`. Channels: `pos` / `x y z`, `yaw` (or `'path'`), `rx rz scale visible`, rigs: `pose face look`, props: `set`.
+- Shot entry `keys: track | { t: { pos, look: [x,y,z] | 'rig', lens, fov, roll, shake } }` keys the camera for that shot.
+- `kit.EASE` (names), `kit.MASS` (`light` .4, `normal` 1, `heavy` 2.5). Full guide: references/animation.md.
+- `kit.walkable(obj)` marks a mesh or group as ground for procedural feet; `kit.groundAt(x, z)` → its height (street = 0). `kit.props.stairs({...})`, `kit.props.ramp({...})` build walkable ones (references/animation.md).
+- Night light: `kit.lamp({ pos, color, intensity, range, dir, cone, shadow, bulb, beam })` → lamp (max 8), `kit.lamps`, `kit.updateLamps()`, `kit.clearLamps()`; `kit.wet({ amount, puddles, ripples })` / `kit.wet(false)`; scene variant `'rain'` (rainy night) and `'night'` light the set's lamps (references/styles.md "Night, lamps, rain and wet streets").

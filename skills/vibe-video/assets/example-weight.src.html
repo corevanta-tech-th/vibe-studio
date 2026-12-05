@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · weight & keyframes</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* VOICE: 20-second Thai street comedy short, warm and deadpan
+   IDEA: a sunset walk down a Thai shophouse soi, filmed like the popular 3D-story Shorts
+   PICTURE: golden-hour soi, shop signs, a paper-cutout hungry guy and a shop auntie
+   COLOUR and TYPE: sunset gold, cream shophouses, lane green; Kanit 800 captions, Press Start 2P HUD
+   LAYOUT: full-bleed canvas, caption at 70% height, progress bar + buttons at the bottom */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">SOFT 3D</span> · <span id="shotName">SHOT 1/6</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: SOFT 3D</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: PAPER</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= "ป้าขายอะไร" — Thai soi at golden hour, paper-cutout cast, voiced captions =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t, ss = kit.sstep;
+let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'chibi';
+
+let hero, crate, ball;
+// ---- weight demo: one heavy crate and one light ball fall the same 4 m (same time: gravity does not care about mass),
+//      then the crate thuds and stays while the ball bounces with real air times; the hero walks, stops, crouches and hops ----
+const HERO = kit.keys({
+  0:    { pos: [1, 0, -6], yaw: 'path', pose: 'walk', face: 'idle' },
+  3:    { pos: [1, 0, -1.2], ease: 'cruise' },                        // constant walking speed; on the stop the body pitches past and settles
+  3.05: { pose: 'idle' },
+  4.25: { face: 'shocked' },
+  5.2:  { face: 'happy' },
+  6.2:  { pos: [1, 0, -1.2], pose: 'idle' },
+  6.25: { pose: 'cheer' },
+  6.85: { pos: [1, 0, .2], arc: .55 },                                 // hop: crouch before, gravity arc, squash on landing
+  7.3:  { pose: 'idle', face: 'laugh' }
+}, { mass: 'normal' });
+const CRATE = kit.keys({ 3.3: { pos: [2.5, 4, .9] }, 4.2: { pos: [2.5, 0, .9], ease: 'fall' } }, { mass: 'heavy' });
+// ball bounces: each hop's air time follows h = g t² / 8 (1.1 m ≈ 0.95 s, 0.5 m ≈ 0.64 s, 0.2 m ≈ 0.4 s, 0.06 m ≈ 0.22 s)
+const BALL = kit.keys({
+  3.3:  { pos: [-.4, 4, .9] }, 4.2: { pos: [-.4, 0, .9], ease: 'fall' },
+  5.15: { pos: [-.5, 0, 1.6], arc: 1.1 }, 5.79: { pos: [-.55, 0, 2.1], arc: .5 },
+  6.19: { pos: [-.6, 0, 2.4], arc: .2 }, 6.41: { pos: [-.62, 0, 2.55], arc: .06 }
+}, { mass: 'light', squash: 1 });
+function build() {
+  kit.buildScene('soi', Q.get('variant') || 'golden'); kit.clearCast();
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#5b6b8a', sleeve: '#5b6b8a', pants: '#2f3542', hat: 'cap', hatColor: '#8a4b2a', hair: '#1c1c1c', skin: '#f1cfae' });
+  crate = new THREE.Group(); kit.box(1.1, 1.1, 1.1, kit.mat('#a5753f', kit.TX.wood), 0, .55, 0, crate); kit.world.add(crate);
+  ball = new THREE.Group(); kit.part(new THREE.IcosahedronGeometry(.28, 1), kit.mat('#ff5a3c'), 0, .28, 0, ball); kit.world.add(ball);
+}
+
+const DUR = 10;
+const SHOTS = [
+  { t: [0, 3],    shot: { size: 'ws', on: 'hero', side: -150, angle: 'high' }, fadeIn: .4, caps: ['ทดสอบ', 'น้ำหนักจริง'] },
+  { t: [3, 6],    keys: { 3: { pos: [1, 2.1, 8.2], look: [1, 1.2, .4], lens: 28, shake: 0 }, 4.2: { shake: 0 }, 4.22: { shake: .07 }, 4.7: { shake: 0 }, 6: { pos: [1, 1.8, 7.2] } },
+                  caps: ['ตกพร้อมกัน', 'หนักนิ่ง เบาเด้ง'] },
+  // a jump needs a camera that holds still (a composed shot re-frames on the subject every frame and hides the hop)
+  { t: [6, 8],    keys: { 6: { pos: [4.9, 1.15, -2.7], look: [1, .75, -.5], lens: 30 } },          caps: ['ย่อก่อนกระโดด', 'ลงแล้วยุบ'] },
+  { t: [8, 10],   keys: kit.keys({ 8: { pos: [-3.2, 1.3, -2.6], look: 'hero', lens: 35 }, 9: { pos: [-2.4, 2.6, -4.6] }, 10: { pos: [.6, 4.2, -5.6] } }, { smooth: true }),
+                  fadeOut: .6, caps: ['กล้องเคลื่อน', 'ตาม keyframe'] }
+];
+
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  HERO.apply(hero, T); CRATE.apply(crate, T); BALL.apply(ball, T);
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+// ---- player (kit.run: loop · ?t= freeze · ?render=1 for scripts/render.py) ----
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

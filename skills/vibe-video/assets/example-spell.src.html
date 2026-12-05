@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ดวลเวทย์</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* 10-second magic-duel gag: shows kit.spell (charge → shot → impact) and the lightning VFX with glow + depth of field */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">SOFT 3D</span> · <span id="shotName">SHOT 1/5</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: SOFT 3D</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: CHIBI</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= "ดวลเวทย์" — magic duel gag (kit.spell + lightning) =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'chibi';
+let hero, rival, cast;
+// ---- timings come back from the VFX calls, so poses line up with the hits ----
+const SPELL_T = 2.7, BOLT_T = 7.3;
+function build() {
+  kit.buildScene('forest', 'golden'); kit.clearCast();
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#6b4bd6', sleeve: '#6b4bd6', pants: '#2e2a44', hat: 'none', hair: '#1c1c1c', skin: '#f0c8a0' }).at(0, -3, 0);
+  rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#e85d3a', sleeve: '#e85d3a', pants: '#3a3226', hat: 'cap', hatColor: '#222', skin: '#c68863' }).at(0, 3, Math.PI);
+  // VFX: one spell lifecycle (aimed where the rival WAS), then lightning on the caster
+  cast = kit.spell({ t: SPELL_T, from: [.35, 1.45, -2.3], to: [-.3, .9, 7.5], color: '#8fd8ff', power: 1.1, travel: .7 });
+  kit.mark('?', { follow: rival, t: cast.hit + .2, dur: 1.2 });
+  kit.vfx('lightning', { t: BOLT_T, at: [0, 0, -3], color: '#d8e6ff', scale: 1.2 });
+  kit.vfx('smoke', { t: BOLT_T + .25, at: [0, 2.3, -3], dur: 1.2, scale: .4, amount: .4, color: '#3b3733' });
+  kit.mark('dizzy', { follow: hero, t: BOLT_T + .5, dur: 2.2 });
+}
+const DUR = 10.5;
+// shot 3: rack focus from the rival to the hit point as the orb lands · shot 4: depth of field tightens as he gets angrier
+const SHOTS = [
+  { t: [0, 2.4],   cam: [[2.4, 2.4, -8.5], [1.9, 2.1, -7.6]], look: [[0, 1.2, 1.5]], dof: .2,                         caps: ['ดวลเวทย์กลางป่า'] },
+  { t: [2.4, 3.85], cam: [[2.9, 1.7, -.9], [2.6, 1.6, -1.3]], look: [[0, 1.25, -3]], dof: .9,       caps: [{ who: 'hero', text: 'รับไปซะ!' }] },
+  { t: [3.85, 6.2], cam: [[1.2, 3, 12.5], [1, 2.8, 11.8]], look: [[0, 1.1, 4]], dof: 1, focus: ['rival', [-.3, .9, 7.5]], rack: [4.0, 4.2],                caps: [{ who: 'rival', text: 'หลบทัน~' }] },
+  { t: [6.2, 8.2], cam: [[3, 1.8, -.4], [3.4, 2, 0]], look: [[0, 1.5, -3]], focus: 'hero', dof: [.4, 1],      caps: [{ who: 'hero', text: 'ฟ้าจงผ่ามัน!' }, 'เปรี้ยง!'] },
+  { t: [8.2, 10.5], cam: [[2.9, 1.4, -1.2], [2.6, 1.3, -1.6]], look: [[0, .9, -3]], fadeOut: .5,     caps: ['ผ่าตัวเองซะงั้น'] }
+];
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  // hero: idle → charge (point) → angry → zapped (shocked, then sits dazed)
+  if (T < SPELL_T) { hero.pose('idle', T); hero.face('smug'); }
+  else if (T < cast.hit + .3) { hero.pose('point', T); hero.face('angry'); }
+  else if (T < 6.2) { hero.pose('angry', T); hero.face('shocked'); }
+  else if (T < BOLT_T) { hero.pose('point', T); hero.face('angry'); hero.L.arm.sh.rotation.x = hero.R.arm.sh.rotation.x = -2.9; }
+  else if (T < BOLT_T + .5) { hero.pose('shocked', T * 3); hero.face('shocked'); }
+  else { hero.pose('sit', T); hero.face('sad'); }
+  // rival: idle → side-step just before the hit → smug
+  const dodge = kit.sstep(cast.release + .15, cast.release + .4, T);
+  rival.root.position.x = 1.4 * dodge;
+  if (T < cast.release) { rival.pose('idle', T); rival.face('idle'); }
+  else if (T < cast.hit + .4) { rival.pose('run', T * 1.4); rival.face('shocked'); }
+  else { rival.pose(T < BOLT_T ? 'smug' : 'laugh', T); rival.face(T < BOLT_T ? 'smug' : 'laugh'); }
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; kit.clearVfx(); build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

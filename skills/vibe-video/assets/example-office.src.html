@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลืมกดเซฟ</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* VOICE: 20-second 3D story short, deadpan and funny
+   IDEA: a vertical Shorts clip playing in a retro game engine
+   PICTURE: desert canyon, two pipelines, two workers, heat buckles the straight one
+   COLOUR and TYPE: canyon orange, haze peach, hard-hat yellow; Kanit 800 captions, Press Start 2P HUD
+   LAYOUT: full-bleed canvas, caption at 60% height, progress bar + buttons at the bottom */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">PS1</span> · <span id="shotName">SHOT 1/7</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: PS1</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: CHIBI</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= "ลืมกดเซฟ" — chibi office comedy =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+let style = Q.get('style') || 'toon', rig = Q.get('rig') || 'chibi';
+
+// ---- set: office at night (power is animated by hand below) ----
+let hero, mate, screens = [], panels = [], windows = [], sign;
+const ROOM = new THREE.Color('#2a2a35'), DARK = new THREE.Color('#141a2e'), MOON = new THREE.Color('#6f80b8');
+function build() {
+  kit.buildScene('office', 'night'); kit.clearCast();
+  screens = []; panels = []; windows = [];
+  kit.world.traverse(o => { const u = o.material && o.material.uniforms; if (!u || !u.unlit || !u.unlit.value) return;
+    (u.map.value === kit.TX.screen ? screens : u.map.value ? windows : panels).push(u); });
+  sign = kit.props.sign('23:58', { w: 1.8, h: .7, bg: '#1b1b1b', fg: '#ff5a4a', post: null, y: 2.9 }); sign.position.set(5, 0, -16.85);
+  const H = 1.75;
+  hero = kit.makeCharacter({ rig, name: 'hero', height: H, top: 'hoodie', topColor: '#e85d75', sleeve: '#e85d75', pants: '#3a5a8a', hat: 'none', hair: '#2a1a10', skin: '#f0c8a0' }).at(5, .75, Math.PI);
+  mate = kit.makeCharacter({ rig, name: 'mate', height: H, top: 'shirt', topColor: '#cfe3f5', sleeve: '#cfe3f5', pants: '#3b4552', hat: 'none', hair: '#111', skin: '#c68863' }).at(-5, .75, Math.PI);
+}
+
+// ---- shot list ----
+const DUR = 22;
+const SHOTS = [
+  { t: [0, 3.6],    cam: [[8.2, 2.3, 3.8], [7.4, 2, 2.8]], look: [[5, 1.1, 0], [5, 1.1, 0]],           caps: ['ทำงานมา 8 ชั่วโมง', 'ไม่เคยกดเซฟ'] },
+  { t: [3.6, 6.6],  cam: [[6.3, 1.75, -1.4], [6.2, 1.7, -1.25]], look: [[5, 1.25, .75]],                caps: [{ who: 'hero', text: 'อีกนิดเดียว...' }, { who: 'hero', text: 'เสร็จแล้ว!' }] },
+  { t: [6.6, 8.8],  cam: [[0, 3.3, 9.5], [0, 3.1, 8.8]], look: [[0, 1.2, -2]],                          caps: ['แล้วไฟก็ดับ'] },
+  { t: [8.8, 11.6], cam: [[6.3, 1.75, -1.35]], look: [[5, 1.25, .75]], whip: 1, shake: .015,               caps: [{ who: 'hero', text: 'งาน 8 ชั่วโมง...' }, { who: 'hero', text: 'หายเกลี้ยง' }] },
+  { t: [11.6, 14.6], cam: [[3.6, .85, -.7], [3.8, .82, -.5]], look: [[5, 1.15, .65]],                      caps: [{ who: 'hero', text: 'ทำไมไม่เซฟ...' }] },
+  { t: [14.6, 18.2], cam: [[-6.3, 1.75, -1.4], [-6.2, 1.7, -1.25]], look: [[-5, 1.25, .75]], whip: -1,   caps: [{ who: 'mate', text: 'ส่วนผม' }, { who: 'mate', text: 'กด Ctrl+S' }, { who: 'mate', text: 'ทุก 5 นาที' }] },
+  { t: [18.2, 22],  cam: [[1.2, 2.3, 6], [1.8, 2.1, 5]], look: [[4, .7, .8]],                           caps: ['อย่าลืมกดเซฟ', 'นะทุกคน'] }
+];
+
+// power: on → flicker → off (6.6–14.6) → back on. Max ~2.5 toggles/s.
+function powerAt(T) {
+  if (T < 6.6 || T >= 14.6) return 1;
+  if (T < 6.9) return 0; if (T < 7.2) return 1; return 0;
+}
+const LAMP = new THREE.Color('#fff6e6'), BOUNCE = new THREE.Color('#e6d6c2'), MOONK = new THREE.Color('#9fb2ff'), MOONSKY = new THREE.Color('#56628f'), MOONGND = new THREE.Color('#2a2a3a');
+const SCREEN_ON = new THREE.Color('#ffffff'), SCREEN_OFF = new THREE.Color('#050505'), PANEL_OFF = new THREE.Color('#202024');
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  const p = powerAt(T);
+  kit.U.uDiff.value = lerp(.22, .62, p); kit.U.uAmb.value = lerp(.16, .4, p);
+  // lamps on = warm indoor key from above + bright bounce; lamps off = blue moonlight through the window
+  kit.U.uLight.value.set(p ? .3 : -.6, p ? 1 : .5, p ? .35 : .2).normalize();
+  kit.U.uSunColor.value.copy(p ? LAMP : MOONK); kit.U.uSky.value.copy(p ? LAMP : MOONSKY); kit.U.uGround.value.copy(p ? BOUNCE : MOONGND);
+  kit.U.uFogColor.value.copy(DARK).lerp(ROOM.clone().lerp(new THREE.Color('#c9c4ba'), .5), p);
+  screens.forEach(u => u.color.value.copy(p ? SCREEN_ON : SCREEN_OFF));
+  panels.forEach(u => u.color.value.copy(p ? SCREEN_ON : PANEL_OFF));
+  windows.forEach(u => u.color.value.copy(p ? SCREEN_ON : MOON));
+  sign.set(T < 6.6 ? '23:58' : T < 14.6 ? '--:--' : '00:01');
+  // hero
+  if (T < 5) { hero.pose('type', T); hero.face(T < 3.6 ? 'idle' : 'think'); }
+  else if (T < 6.6) { hero.pose('cheer', T); hero.hips.position.y = hero.sitY; [hero.L.leg, hero.R.leg].forEach(l => { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; }); hero.face('laugh'); }
+  else if (T < 11.6) { hero.pose('shocked', T); hero.hips.position.y = hero.sitY; [hero.L.leg, hero.R.leg].forEach(l => { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; }); hero.face('shocked'); }
+  else if (T < 18.6) { hero.pose('sad', T); hero.hips.position.y = hero.sitY; [hero.L.leg, hero.R.leg].forEach(l => { l.hp.rotation.x = -1.5; l.kn.rotation.x = 1.5; }); hero.face('sad'); }
+  else { hero.pose('fall', T - 18.6); hero.face('shocked'); }
+  // colleague
+  if (T < 14.6) { mate.pose('type', T); mate.face(T < 6.6 ? 'idle' : 'shocked').look(T >= 8.8 ? -1 : null); }
+  else { mate.pose('sit', T); mate.L.arm.sh.rotation.z = -.65; mate.R.arm.sh.rotation.z = .65; mate.L.arm.el.rotation.set(0, 0, 1.7); mate.R.arm.el.rotation.set(0, 0, -1.7); mate.face('smug'); }
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+// ---- player (kit.run: loop · ?t= freeze · ?render=1 for scripts/render.py) ----
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'tense' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

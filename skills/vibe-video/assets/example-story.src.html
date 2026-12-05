@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ท่อคดเป็นงู</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* VOICE: 20-second 3D story short, deadpan and funny
+   IDEA: a vertical Shorts clip playing in a retro game engine
+   PICTURE: desert canyon, two pipelines, two workers, heat buckles the straight one
+   COLOUR and TYPE: canyon orange, haze peach, hard-hat yellow; Kanit 800 captions, Press Start 2P HUD
+   LAYOUT: full-bleed canvas, caption at 60% height, progress bar + buttons at the bottom */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">PS1</span> · <span id="shotName">SHOT 1/6</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: PS1</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: HUMAN</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= the film =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t, ss = kit.sstep;
+let style = Q.get('style') || 'ps1', rig = Q.get('rig') || 'human';
+
+// ---- set: canyon + two pipelines + thermometer (rebuilt when the rig changes so props stay with the world) ----
+let heroPipe, rivalPipe, therm, hero, rival;
+const N = 80;
+const heroPath = heat => { const d = 3.6 + heat * .5; return [[-5, 1.2, -100], [-5, 1.2, -3], [-5 - d, 1.2, -3], [-5 - d, 1.2, 3], [-5, 1.2, 3], [-5, 1.2, 100]]; };
+const rivalPath = amp => { const P = []; for (let i = 0; i <= N; i++) { const z = -100 + i * 2.5; P.push([5, 1.2 + amp * Math.exp(-((z + 14) ** 2) / 30), z]); } return P; };
+function build() {
+  kit.buildScene('canyon', 'day'); kit.clearCast();
+  heroPipe = kit.props.pipe(5); rivalPipe = kit.props.pipe(N);
+  const steel = kit.mat('#5c6168'); for (let z = -98; z < 100; z += 6) [-5, 5].forEach(x => { kit.box(.25, .75, .25, steel, x, .37, z); kit.box(1.4, .16, .5, steel, x, .72, z); });
+  therm = kit.props.thermometer({ start: 34, min: 20, max: 50 }); therm.position.set(8, 0, 9); therm.rotation.y = -.35;
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'vest', hat: 'hard' });
+  rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e', belly: true }).at(2.8, 5);
+  // VFX: heat smoke off the buckling pipe, sparks + dust when it pops up, camera punch, the rival's "!" and sweat
+  kit.vfx('smoke', { at: [5, 1.8, -14], t: 10.5, dur: 3.4 });
+  kit.vfx('sparks', { at: [5, 2.6, -14], t: 12.3, scale: .8 });
+  kit.impact({ t: 12.95, at: [5, 2.4, -14], power: 1.3, debrisColor: '#7d848c' });             // the pipe pops: hit-stop, flash light, shockwave, debris, shake
+  kit.vfx('smoke', { at: [5, 1.5, -14], t: 13.1, dur: 2.5, scale: 1.4, color: '#5e5a55' });
+  kit.screen('chroma', { t: 14, dur: .45 }); kit.mark('!', { follow: rival, t: 14.05, dur: 1.5 }); kit.mark('sweat', { follow: rival, t: 15, dur: 1.7 });
+  kit.vfx('sparkle', { at: [-2, 2.6, 4.5], t: 17.6, dur: 1.6, scale: .8 });
+}
+
+// ---- shot list: edit this to tell another story ----
+const DUR = 20;
+const SHOTS = [
+  { t: [0, 4],     cam: [[0, 15, -14], [-1, 11, -9]], look: [[-5, 0, 3], [-5, 0, 4]],     caps: ['สองบริษัท', 'แข่งกันวางท่อ', 'กลางทะเลทราย'] },
+  { t: [4, 7],     cam: [[2.4, .9, 8.4], [2.5, .85, 7.9]], look: [[2.8, 2.2, 5]], whip: 1,  caps: ['อีกฝั่งหัวเราะ', { who: 'rival', text: 'ท่อคดเป็นงู?' }] },
+  { t: [7, 10],    cam: [[6.6, 2.4, 12.4], [6.9, 2.6, 11.4]], look: [[8, 2.3, 9], [8, 2.5, 9]], caps: ['แต่พอเที่ยงวัน', 'ร้อน 48 องศา'] },
+  { t: [10, 14],   cam: [[9.5, 1.6, 1], [9, 2, -2]], look: [[5, 2, -14], [5, 2.8, -14]],  caps: ['เหล็กยืดตัว', 'ท่อตรง', 'ไม่มีที่ไป'] },
+  { t: [14, 16.8], cam: [[2.7, .8, 7.6], [2.7, .8, 7.3]], look: [[2.8, 2.3, 5]], whip: -1, shake: .02, caps: ['โก่งพังทั้งแนว!'] },
+  { t: [16.8, 20], cam: [[-2.4, 1.1, 8.6], [-2.2, 1.2, 7.8]], look: [[-2, 2.2, 4.5], [-2, 2.3, 4.5]], caps: [{ who: 'hero', text: 'ท่อคดของผม' }, { who: 'hero', text: 'คือที่เผื่อ' }, { who: 'hero', text: 'ให้เหล็กยืด' }] }
+];
+const grey = new THREE.Color('#9aa3ad'), hot = new THREE.Color('#e8692c');
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  const heat = ss(7.4, 9.6, T), amp = 2.4 * ss(10.4, 13.2, T);
+  therm.set(lerp(34, 48, heat)); heroPipe.setPath(heroPath(heat)); rivalPipe.setPath(rivalPath(amp));
+  rivalPipe.m.uniforms.color.value.copy(grey).lerp(hot, ss(10, 12.5, T) * .85);
+  hero.at(-2, lerp(-9, 4.5, Math.min(1, T / 4)));
+  hero.pose(T < 4 ? 'walk' : T > 16.8 ? 'smug' : 'idle', T); hero.face(T > 16.8 ? 'smug' : 'idle');
+  const rp = T < 4 ? 'idle' : T < 10 ? 'laugh' : T >= 14 ? 'shocked' : 'idle';
+  rival.pose(rp, T); rival.face(rp === 'idle' ? 'idle' : rp); hero.look(T > 4 && T < 16.8 ? 1 : null);
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+// ---- player (kit.run: loop · ?t= freeze · ?render=1 for scripts/render.py) ----
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

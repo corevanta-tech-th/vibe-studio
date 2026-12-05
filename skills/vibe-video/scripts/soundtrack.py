@@ -1,0 +1,209 @@
+"""Synthesize a soundtrack (music loop + scene ambience + cut/caption SFX) from a page's cues — no audio assets needed.
+
+Usage:
+  python3 soundtrack.py cues.json out.wav            # cues.json = window.vibe export (render.py --sfx writes it for you)
+  python3 soundtrack.py cues.json out.wav --no-music  /  --music-vol 0.6  /  --seed 3
+
+cues.json: {"duration": 20, "mood": "light|tense|sad", "scene": {"name": "soi", "variant": "golden"},
+            "cues": [{"t": 0, "type": "start"}, {"t": 9.5, "type": "cut", "whip": true}, {"t": 4, "type": "caption", "who": null}, ...]}
+
+Layers:
+  music    --music track.mp3 (e.g. from scripts/openverse.py, credits kept) or a procedural lo-fi loop by mood
+  ambience by scene: soi/city traffic hum, forest birds + leaves, office air-con, canyon/site wind
+  sfx      swish on cuts, whoosh on whip cuts, hit on shake shots, pop on narration captions, footsteps on every step a
+           character takes, impact when one falls, a sting under the last line
+  master   follows fade-in/out cues, ends with a short fade; writes <out>.credits.txt
+
+SFX engines (picked automatically, best first; --engine forces one):
+  earshot    code-made SFX bank (pip install "earshot @ git+https://github.com/Leonxlnx/earshot") — whooshes, pops, hits, stings
+  sfxwright  procedural footsteps by surface (git clone https://github.com/m4bwav/sfxwright; set SFXWRIGHT=<path to sfx.py>
+             or keep the clone in ~/sfxwright) — also checks picture/sound sync: sfx.py avsync --video out.mp4
+  builtin    numpy synthesis in this file (always available)
+"""
+import argparse, json
+import numpy as np
+from scipy.signal import butter, sosfilt
+
+SR = 44100
+ap = argparse.ArgumentParser()
+ap.add_argument('cues'); ap.add_argument('out')
+ap.add_argument('--no-music', action='store_true'); ap.add_argument('--music-vol', type=float, default=1.0)
+ap.add_argument('--seed', type=int, default=7)
+ap.add_argument('--music', help='audio file to use as the music bed instead of the procedural loop')
+ap.add_argument('--music-credit', default='', help='attribution line for --music (openverse.py prints it)')
+ap.add_argument('--engine', choices=['auto', 'earshot', 'sfxwright', 'builtin'], default='auto')
+a = ap.parse_args()
+C = json.load(open(a.cues)); dur = float(C['duration']); N = int(dur * SR) + SR // 2
+rng = np.random.default_rng(a.seed); t = np.arange(N) / SR
+mood = C.get('mood', 'light'); scene = (C.get('scene') or {}).get('name', 'city'); variant = (C.get('scene') or {}).get('variant', 'day')
+
+def bp(x, lo, hi, order=2): return sosfilt(butter(order, [lo, hi], btype='band', fs=SR, output='sos'), x)
+def lp(x, f, order=2): return sosfilt(butter(order, f, btype='low', fs=SR, output='sos'), x)
+def hp(x, f, order=2): return sosfilt(butter(order, f, btype='high', fs=SR, output='sos'), x)
+def place(buf, snd, at, gain=1.0):
+    i = int(at * SR); j = min(len(buf), i + len(snd))
+    if i < len(buf) and j > i: buf[i:j] += snd[:j - i] * gain
+def place_peak(buf, snd, at, gain=1.0):   # line the loudest moment of a sound up with the picture event
+    pk = int(np.argmax(np.abs(snd))); place(buf, snd[max(0, pk - int(at * SR)):], max(0, at - pk / SR), gain)
+def note(f, d, decay=3.0, harm=(1, .35, .12)):
+    tt = np.arange(int(d * SR)) / SR; env = np.exp(-tt * decay) * np.minimum(1, tt / .008)
+    return env * sum(h * np.sin(2 * np.pi * f * (k + 1) * tt) for k, h in enumerate(harm))
+hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+
+# ---------------- music ----------------
+music = np.zeros(N)
+credits = []
+def load_audio(path):
+    import subprocess as sp
+    raw = sp.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+if a.music and not a.no_music:
+    m = load_audio(a.music); reps = int(np.ceil(N / max(1, len(m)))); m = np.tile(m, reps)[:N]
+    music = m / (np.max(np.abs(m)) or 1) * .35 * a.music_vol
+    credits.append('Music: ' + (a.music_credit or a.music))
+elif not a.no_music:
+    P = {'light': (96, [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], True),
+         'tense': (84, [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], True),
+         'sad':   (72, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], False)}[mood if mood in ('light', 'tense', 'sad') else 'light']
+    bpm, prog, drums = P; beat = 60 / bpm; bar = beat * 4
+    kick = note(55, .35, 14, (1,)) * np.linspace(1.6, .6, int(.35 * SR)) ** 2
+    hat = hp(rng.standard_normal(int(.05 * SR)), 7000) * np.exp(-np.arange(int(.05 * SR)) / SR * 90)
+    b = 0; tt0 = 0.0
+    while tt0 < dur:
+        ch = prog[b % len(prog)]
+        for m in ch: place(music, note(hz(m), bar * 1.05, 1.1, (1, .5, .2, .08)), tt0, .1)          # soft keys
+        place(music, note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), tt0, .22)                          # bass
+        place(music, note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), tt0 + beat * 2, .18)
+        for k in range(8):                                                                               # little melody blips
+            if rng.random() < .35: place(music, note(hz(ch[k % len(ch)] + 12), beat * .6, 6, (1, .2)), tt0 + k * beat / 2, .045)
+        if drums:
+            for k in range(4):
+                if k in (0, 2): place(music, kick, tt0 + k * beat, .16)
+                place(music, hat, tt0 + k * beat + beat / 2, .18)
+        tt0 += bar; b += 1
+    music = lp(music, 6000) * a.music_vol
+
+# ---------------- ambience ----------------
+amb = np.zeros(N); white = rng.standard_normal(N)
+if scene in ('soi', 'city'):
+    amb += lp(np.cumsum(white) / 300, 400) * .5 + bp(white, 200, 900) * .015                              # traffic rumble
+    for _ in range(int(dur / 6)):                                                                          # distant scooter pass
+        s0 = rng.uniform(0, dur); L = 2.5; tt = np.arange(int(L * SR)) / SR
+        place(amb, np.sin(2 * np.pi * (90 + 40 * np.sin(tt * 2)) * tt) * np.sin(np.pi * tt / L) ** 2 * .03, s0)
+elif scene == 'forest':
+    amb += bp(white, 1500, 6000) * .01 * (1 + .5 * np.sin(2 * np.pi * .2 * t))
+    for _ in range(int(dur * 1.2)):
+        s0 = rng.uniform(0, dur); f0 = rng.uniform(2500, 4200); L = rng.uniform(.08, .2); tt = np.arange(int(L * SR)) / SR
+        place(amb, np.sin(2 * np.pi * (f0 + 1800 * tt / L) * tt) * np.sin(np.pi * tt / L) * .05, s0)
+elif scene == 'office':
+    amb += lp(white, 300) * .03 + np.sin(2 * np.pi * 100 * t) * .004
+else:                                                                                                       # canyon, site: wind
+    amb += bp(white, 250, 1400) * .02 * (1.2 + np.sin(2 * np.pi * .13 * t) + .5 * np.sin(2 * np.pi * .31 * t))
+if variant == 'night': amb *= .6
+amb = hp(amb, 30, 4)                                                                                        # no DC drift from the random-walk rumble
+
+# ---------------- sfx ----------------
+import os, shutil, subprocess, tempfile, pathlib
+from scipy.io import wavfile
+from scipy.signal import resample_poly
+cache = pathlib.Path(tempfile.gettempdir()) / 'vibe_sfx_cache'; cache.mkdir(exist_ok=True)
+def read_wav(path):
+    sr, x = wavfile.read(path)
+    x = x.astype(np.float32) / (np.iinfo(x.dtype).max if np.issubdtype(x.dtype, np.integer) else 1.0)
+    if x.ndim > 1: x = x.mean(axis=1)
+    if sr != SR: x = resample_poly(x, SR, sr).astype(np.float32)
+    return x
+have_earshot = a.engine in ('auto', 'earshot') and shutil.which('earshot')
+sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
+        pathlib.Path('/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py')] if p.exists()), None)
+have_sfxw = a.engine in ('auto', 'sfxwright') and sfxw
+def earshot(sid, extra=()):
+    f = cache / (sid.replace('/', '_') + '_' + '_'.join(extra).replace('-', '') + '.wav')
+    if not f.exists(): subprocess.run(['earshot', 'sfx', 'render', sid, '-o', str(f), *extra], check=True, capture_output=True)
+    return read_wav(str(f))
+L = int(.38 * SR); tt = np.arange(L) / SR
+B = {'whoosh': np.concatenate([bp(rng.standard_normal(L), 300 + 2500 * k / 8, 900 + 4000 * k / 8)[k * L // 8:(k + 1) * L // 8] for k in range(8)]) * np.sin(np.pi * tt / tt[-1]) ** 1.5,
+     'hit': note(60, .5, 9, (1, .4)) * 1.4, 'swish': bp(rng.standard_normal(int(.18 * SR)), 1500, 6000) * np.sin(np.pi * np.arange(int(.18 * SR)) / int(.18 * SR)) ** 2, 'pop': note(1320, .07, 55, (1, .3)), 'impact': note(48, .7, 6, (1, .5, .2)) * 1.5 + bp(rng.standard_normal(int(.7 * SR)), 80, 900) * np.exp(-np.arange(int(.7 * SR)) / SR * 8) * .6,
+     'sting': note(hz(72), .9, 3, (1, .3)) + np.pad(note(hz(79), .7, 3, (1, .3)), (int(.12 * SR), int(.9 * SR)))[:int(.9 * SR)]}
+EAR = {'swish': ('swish/soft', []), 'whoosh': ('whoosh_fast/whip', ['--dur', '0.6', '--apex', '0.3']), 'hit': ('cut_hit/punch', []), 'pop': ('ui_pop/soft', []),
+       'impact': ('impact/punch', ['--dur', '1.2']), 'sting': ('mallet/flourish', [])}
+used = set()
+def sfx(kind):
+    if have_earshot:
+        try: x = earshot(EAR[kind][0], EAR[kind][1]); used.add('earshot'); return x
+        except Exception as e: print('earshot failed for', kind, '-', e)
+    used.add('builtin'); return B[kind]
+SURF = {'soi': 'stone', 'city': 'stone', 'office': 'wood', 'forest': 'grass', 'canyon': 'gravel', 'site': 'gravel'}
+def footsteps(gait):
+    surface = 'snow' if variant == 'snow' else SURF.get(scene, 'stone')
+    if have_sfxw:
+        d = cache / f'steps_{surface}_{gait}'
+        if not d.exists():
+            subprocess.run([sys.executable, sfxw, 'synth', 'footstep', '--out', str(d), '--takes', '8', '--seed', '5',
+                            '--param', f'surface={surface}', '--param', f'state={gait}', '--param', 'weight=0.5'], check=True, capture_output=True)
+        takes = [read_wav(str(f)) for f in sorted(d.glob('*.wav'))]
+        if takes: used.add('sfxwright'); return takes
+    used.add('builtin')
+    return [bp(rng.standard_normal(int(.12 * SR)), 150, 2500) * np.exp(-np.arange(int(.12 * SR)) / SR * 45) * (.8 + .4 * rng.random()) for _ in range(6)]
+import sys
+fx = np.zeros(N)
+cues = C.get('cues', []); events = C.get('events', [])
+caps = [c for c in cues if c['type'] == 'caption']
+for c in cues:
+    if c['type'] == 'cut' and c.get('whip'): place_peak(fx, sfx('whoosh'), c['t'], .45)
+    elif c['type'] == 'cut': place_peak(fx, sfx('swish'), c['t'], .3)   # light swish on every plain cut, peak on the cut
+    if c['type'] in ('cut', 'start') and c.get('shake'): place_peak(fx, sfx('hit'), c['t'] + .02, .5)
+    if c['type'] == 'caption' and not c.get('who'): place(fx, sfx('pop'), c['t'], .12)
+if caps: place(fx, sfx('sting'), caps[-1]['t'] + .15, .22)
+# VFX → sound (kit.vfx / mark / textPop / screen cues)
+def noise_env(d, lo, hi, att=.02, rel=.3, crackle=0):
+    n = int(d * SR); x = bp(rng.standard_normal(n), lo, hi); tt = np.arange(n) / SR
+    env = np.minimum(1, tt / att) * np.minimum(1, (d - tt) / rel)
+    if crackle: env *= (rng.random(n) < crackle * 40 / SR) * 6 + .35
+    return x * np.clip(env, 0, 1)
+for c in cues:
+    if c['type'] != 'vfx': continue
+    n, d = c['name'], max(.2, float(c.get('dur') or 1))
+    if n == 'explosion': place_peak(fx, sfx('impact'), c['t'] + .03, .8); place(fx, lp(rng.standard_normal(int(2 * SR)), 140) * np.exp(-np.arange(int(2 * SR)) / SR * 2.2) * 2.5, c['t'], .6)
+    elif n == 'impact': place_peak(fx, sfx('impact'), c['t'] + .02, .7); place_peak(fx, sfx('hit'), c['t'] + .02, .5); place(fx, noise_env(.6, 2500, 9000, .005, .4, crackle=1), c['t'], .22)
+    elif n == 'sparks': place(fx, noise_env(.6, 2500, 9000, .005, .4, crackle=1), c['t'], .25)
+    elif n == 'fire': place(fx, noise_env(d, 200, 3000, .3, .5, crackle=.6), c['t'], .22)
+    elif n in ('smoke', 'steam'): place(fx, noise_env(d, 900, 5000, .2, .6), c['t'], .1 if n == 'smoke' else .14)
+    elif n == 'spray': place(fx, noise_env(d, 600, 4000, .03, .3), c['t'], .25)
+    elif n == 'dust': place_peak(fx, sfx('hit'), c['t'] + .02, .35); place(fx, noise_env(.8, 150, 1500, .01, .6), c['t'], .2)
+    elif n == 'rain': place(fx, noise_env(d, 1200, 8000, .5, .5), c['t'], .12)
+    elif n == 'confetti': place(fx, sfx('pop'), c['t'], .25); place(fx, sfx('sting'), c['t'] + .05, .2)
+    elif n in ('mark', 'dizzy', 'textpop'): place(fx, sfx('pop'), c['t'], .22)
+    elif n in ('flash', 'punch'): place_peak(fx, sfx('hit'), c['t'] + .02, .45)
+    elif n == 'speed': place_peak(fx, sfx('whoosh'), c['t'] + .2, .35)
+    elif n == 'lightning':                                                    # crack at the strike, rolling thunder after
+        place(fx, noise_env(.35, 1500, 12000, .002, .3, crackle=2), c['t'], .5); place_peak(fx, sfx('hit'), c['t'] + .01, .5)
+        place(fx, lp(rng.standard_normal(int(3 * SR)), 110) * np.exp(-np.arange(int(3 * SR)) / SR * 1.3) * 3, c['t'] + .25, .55)
+    elif n == 'charge':                                                       # rising shimmer while the spell gathers
+        tt = np.arange(int(d * SR)) / SR; f = 300 + 900 * (tt / d) ** 2
+        place(fx, np.sin(2 * np.pi * np.cumsum(f) / SR) * (tt / d) * .5 + noise_env(d, 3000, 9000, d * .8, .05) * .6, c['t'], .3)
+    elif n == 'release': place_peak(fx, sfx('whoosh'), c['t'] + .15, .5)
+steps = {}
+for e in events:
+    if e['type'] == 'step':
+        takes = steps.setdefault(e.get('gait', 'walk'), footsteps(e.get('gait', 'walk')))
+        place(fx, takes[int(rng.integers(len(takes)))], e['t'], .55 * (.85 + .3 * rng.random()))
+    if e['type'] == 'impact': place(fx, sfx('impact'), e['t'], .6)
+
+# ---------------- master ----------------
+mix = music + amb * 1.0 + fx
+gain = np.ones(N)
+for c in C.get('cues', []):
+    i = int(c['t'] * SR)
+    if c['type'] == 'fadein': j = i + int(c['dur'] * SR); gain[i:j] *= np.linspace(0, 1, max(1, j - i))[:len(gain[i:j])]
+    if c['type'] == 'fadeout': j = i + int(c['dur'] * SR); gain[i:j] *= np.linspace(1, 0, max(1, j - i))[:len(gain[i:j])]; gain[j:] = 0
+end = int(dur * SR); gain[max(0, end - SR // 3):end] *= np.linspace(1, 0, min(end, SR // 3)); gain[end:] = 0
+mix = mix * gain; peak = np.max(np.abs(mix)) or 1; mix = mix / peak * .5                                  # leave headroom for voices
+pcm = (np.clip(mix[:end], -1, 1) * 32767).astype(np.int16)
+import wave
+with wave.open(a.out, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+if 'earshot' in used: credits.append('Sound effects: earshot SFX bank (https://github.com/Leonxlnx/earshot), code-made')
+if 'sfxwright' in used: credits.append('Footsteps: sfxwright footstep recipe (https://github.com/m4bwav/sfxwright), procedural')
+if 'builtin' in used or not a.music: credits.append('Other sound: vibe-video procedural synthesis')
+pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n')
+print(f'wrote {a.out}: {dur:.1f}s, mood={mood}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')

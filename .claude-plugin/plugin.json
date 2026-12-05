@@ -1,0 +1,19 @@
+{
+  "name": "vibe-studio",
+  "version": "0.2.0",
+  "description": "Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections) and audio (music, ambience, SFX, voices, mix). No AI image or video generation.",
+  "author": {
+    "name": "ManaphatDev"
+  },
+  "license": "SEE LICENSE IN README.md",
+  "keywords": [
+    "video",
+    "3d",
+    "threejs",
+    "director",
+    "storyboard",
+    "shorts",
+    "animation",
+    "audio"
+  ]
+}

@@ -1,0 +1,24 @@
+# vibe-studio
+
+Make short 3D story clips entirely in code, from idea to MP4 — no AI image or video generation.
+
+| Skill | What it does |
+|---|---|
+| `/clip` | One command: direct → build → check → sound → render → deliver |
+| `director` | Subtext, beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
+| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, sets (Thai soi, city, office, forest, canyon, site), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, VFX, Thai captions and voices |
+| `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
+
+| Agent | What it does |
+|---|---|
+| `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, lint, the MP4) and reports problems with timestamps and fixes; never edits |
+| `set-builder` | Builds a missing location or prop in code (custom scene function), lights it for night and rain, tests it from several angles |
+
+## After installing
+
+If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
+
+## Credits and licences
+
+- `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
+- `vibe-video` and `audio` by ManaphatDev. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).

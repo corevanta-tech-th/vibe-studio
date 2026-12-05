@@ -1,0 +1,102 @@
+---
+name: vibe-video
+description: "Make short 3D story clips in code with Three.js, exported as a playable page and an MP4 with sound — no AI video, no Blender. Use for 'make a 3D clip / cartoon explainer / Shorts story', 'ทำคลิป 3D', 'คลิปการ์ตูนสั้น', 'วิดีโอเล่าเรื่องแนวตั้ง': characters with lip-sync and poses, sets (Thai shophouse soi, city, office, forest, canyon, site), retro (PS1, N64, VHS) or modern (soft, toon, clay, anime, noir) looks, rainy nights with real lamps, shadows and wet reflective streets, film-grammar camera shots for 9:16, 4:5, 1:1 or 16:9, VFX (impacts, spells, lightning, weather), Thai captions and voice, keyframed motion with real weight (anticipation, follow-through, squash and stretch) (procedural walking is experimental). Not for editing a video the user supplied, AI-generated footage or slide-style videos; for sound alone use the audio skill."
+---
+
+# Vibe Video
+
+Story clips in the "3D cartoon explainer" format (characters in a set, cameras cutting and whip-panning, word-by-word captions) built entirely from code. All pieces live in one library, `assets/kit.js`, so a new clip = pick pieces + write a shot list. Never rebuild the engine from scratch.
+
+## Files
+
+**Start from** (copy, never rebuild the engine)
+| file | use it for |
+|---|---|
+| `assets/kit.js` | the library: `createKit(THREE, renderer)` → styles, sets, sun + shadows + sky/ground light, characters, poses, faces, props, shot runner, post pass |
+| `assets/example-story.src.html` | 20 s, 6-shot story (two characters, reshaping pipes, thermometer, Thai captions, rig + style buttons). **Default template for any story clip.** |
+| `assets/example-office.src.html` | 22 s, 7-shot chibi office comedy at night: seated poses, power cut (lights/screens/fog animated by hand via `kit.U`), wall-clock sign, fall gag. Indoor or lighting-driven stories. |
+| `assets/example-soi.src.html` + `example-soi.lines.json` | 20 s golden-hour Thai shophouse soi comedy (SOFT 3D + paper cut-outs, Thai shop signs, voiced dialogue, fade in/out), the popular Thai 3D-story Shorts look |
+| `assets/example-spell.src.html` | 10.5 s magic duel (chibi, forest golden hour): `kit.spell` charge → shot → miss → impact, then `lightning` on the caster; glow, depth of field, VFX-timed poses (`cast.hit`). **Template for action / VFX clips.** |
+| `assets/example-weight.src.html` | 10 s weight & keyframes demo: heavy crate vs light ball dropped together, walk-stop lean, crouch-hop-land, keyed camera with impact shake and a smooth crane. **Template for anything that moves with weight.** |
+| `assets/example-rain.src.html` | 11 s rainy night in the soi: lamps (one casting shadows), wet street with puddle reflections and rain ripples, puddle-level camera, side-lit close shot, crane. **Template for night and rain.** |
+| `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
+| `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
+| `assets/playground.src.html` | try every scene × variant × rig × pose × face × style (and a 4-rig lineup) |
+
+**Scripts**
+| file | what it does |
+|---|---|
+| `scripts/build.py` | pastes kit.js (`/*@KIT*/`) and the Kanit font (`/*@FONTS*/`) into a page → one self-contained HTML (`--voices voices.js`) |
+| `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet |
+| `scripts/render.py` | **MP4 export**: steps the page frame by frame headlessly, H.264 1080×1920 (+ `--audio`, `--sfx`) |
+| `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
+| `scripts/voices.py`, `thai_tts.py`, `envelope.py` | dialogue lines → voice files (recordings or offline Thai draft TTS via eSpeak NG), lip-sync JSON, `voices.js`, one mix; `envelope.py` = voice file → loudness JSON for `kit.voice()` |
+| `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot + sfxwright engines |
+
+**References** (read the one the step needs)
+| file | covers |
+|---|---|
+| `references/api.md` | every kit function and option, and "Extending" |
+| `references/camera.md` | `shot: { size, on, angle, side, lens, move, roll }` auto-framing, thirds and look room, 180° rule, lenses, moves, 9:16 safe zones, which shot for which beat |
+| `references/styles.md`, `characters.md`, `scenes.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, set recipes and the shot-list format |
+| `references/animation.md` | `kit.keys()` keyframes (characters, props, camera), eases, `mass` / anticipation / follow-through / squash / lean, the 12 principles, physics timings for falls and bounces |
+| `references/vfx.md` | impact, spell, lightning, glow, particles, cartoon marks, text pops, screen effects, `?calm=1` reduced motion, budgets |
+| `references/audio.md` | sound layers, triggers, engines, Openverse licensing |
+
+Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (optional, see the end).
+
+## Workflow
+
+1. **Pick** (ask only what the request leaves open; otherwise choose and say so in one line):
+   style — retro (`ps1` `n64` `gameboy` `vhs`) or modern (`soft` `clean` `pastel` `clay` `anime` `toon` `real` `noir`) · set (`soi` `canyon` `city` `office` `forest` `site`, variant `day` `golden` `night` `rain` `snow`) — or a custom set (`kit.buildScene(fn, variant)`, references/scenes.md "Custom sets"; in the vibe-studio plugin the `set-builder` agent builds and tests one)
+   For the bright "Thai 3D story Shorts" look (sunset street, soft shadows, 2D characters): `soft` + `golden` + `paper` rig. · rig (`human` `chibi` `block` `paper`) · cast looks · story beats.
+2. **Direct, then write the shot list.** In the vibe-studio plugin, the `director` skill plans the clip (subtext, beats, staging, shot list, optional director style) and ends with "Translate to vibe-video", which maps every row to the parameters below; use it for anything longer than a single gag, or whenever the user names a director, a genre or a mood. Shot list (scenes.md format): 4–8 shots, 2–4 s each, every shot = camera from/to + look from/to + caption words + what each character does. Prefer composed shots: `{ t, shot: { size: 'mcu', on: 'hero', angle: 'low', side: 35 }, caps }`. The kit frames the rig live by film rules (references/camera.md). Use raw `cam`/`look` only for shots with no character.
+3. **Copy** `assets/example-story.src.html` to the working dir and edit only:
+   - `build()` → `kit.buildScene(set, variant)`, props, `kit.makeCharacter({...}).at(x, z)`
+   - `SHOTS` array (`fadeIn`/`fadeOut` seconds, `fadeColor`, `whip`, `shake`) — a caption `{ who: 'hero', text: '…' }` makes the character named `hero` talk (lip-sync + nod); plain strings are narration
+   - pages end with `kit.run({ duration, frame: frameAt, shots: SHOTS, mood })` (loop, `?t=` freeze, `?render=1` for render.py) — keep it
+   - Depth of field is on in the modern styles and focuses on each shot's `look` target; per shot `focus: 'name'`, `dof: 0..1`, rack focus `focus: [from, to]` + `rack: [t0, t1]`, animated `dof: [a, b]` (scenes.md).
+   - VFX in `build()`: `kit.impact({t, at, power})` for any hit (hit-stop, light, shockwave, debris, shake), `kit.vfx('sparks', {t, at})`, `kit.mark('!', {follow: rig, t})`, `kit.textPop('ตูม!', {t, at})`, `kit.screen('punch', {t})`, `kit.spell({t, from, to})` for magic (charge → shot → hit), `kit.vfx('lightning', {t, at})`; `?calm=1` = reduced-motion version (references/vfx.md)
+   - `frameAt(T)` → per-character `pose(name, T)` / `face(name)` by time, prop animation
+   - moves (walks, drops, hops, camera paths): `kit.keys({...}, { mass })` tracks applied in `frameAt` (references/animation.md; `assets/example-weight.src.html`)
+   Need something the kit lacks (a new set, prop, pose, style)? Add it **to kit.js** in the same pattern (see api.md "Extending"), so the next clip has it too.
+4. **Build + verify**: `python3 scripts/build.py page.src.html page.html` then `python3 scripts/check.py page.html out --views "t=<mid of each shot>" [--aspect 16:9]` and Read `out/sheet.png`. Check: no errors, `framing: ok` (or fix the 30° / 180° / eyeline warnings it lists), subject framed, captions not over faces, nothing black or missing. Fix once, re-check.
+5. **Deliver** the built page as a published artifact (it plays in the browser, buttons switch style/rig).
+6. **MP4 with sound**
+   - Preview: `python3 scripts/render.py page.html prev.mp4 --fps 12 --size 540x960 --sfx` (MP4 stays 540×960; a 20 s clip took ~35 s).
+   - Other ratios: add `--aspect 4:5 | 1:1 | 16:9` (1080×1350, 1080×1080, 1920×1080). For one page that serves both 16:9 and 9:16, compose with `?protect=9:16` (references/camera.md "Aspect ratios").
+   - Final: `python3 scripts/render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "…"]` (1080×1920, 30 fps, ≈0.1–0.5 s per frame). Retro styles: add `--filter neighbor`.
+   - `--sfx` adds music, ambience, cut swishes, whip whooshes, footsteps, fall impacts and a closing sting, synced to the page (references/audio.md). Better sounds: `scripts/setup_audio.sh`. Music: `scripts/openverse.py`.
+   - Send the MP4 with the file tool, plus `<out>.credits.txt` when it lists third-party music.
+7. **Voice and lip-sync** (only when characters speak)
+   - Write `lines.json` (who, t, text, optional audio); example `assets/example-soi.lines.json`.
+   - `python3 scripts/voices.py lines.json voices/` (draft Thai TTS offline: `pip install espeakng-loader`; real recordings win).
+   - `python3 scripts/build.py page.src.html page.html --voices voices/voices.js` → `render.py … --audio voices/mix.wav --sfx`.
+   - Manual route: `scripts/envelope.py` → `kit.voice('hero', env, startSec)` in `build()`, mix the files yourself, pass `--audio`.
+   - Lip-sync is checked on recorded Thai narration (mouth wide on the loudest frame, closed in pauses), English TTS and the Thai draft TTS.
+
+## Rules that bite
+
+- Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch.
+- Characters face **+z**; joint `rotation.x` negative = swing forward, positive = backward (knee bend).
+- All randomness through `kit.rnd()` (seeded) — needed for repeatable frames in render.py.
+- Characters are auto-scaled to 2.5 units tall (`height` option), so camera numbers transfer between rigs.
+- `paper` rig always turns to the camera and converts swings to in-plane swings: side-on shots read as 2D cut-outs, which is the point.
+- Light is part of the story: set sun direction/colour per shot or beat via `kit.U` (styles.md "Light and shadow"); `kit.noCast()` ceilings and glass.
+- Crisp, not hazy: keep `crispTex` styles for small textures; paper rigs cast only a contact blob (no streaky sun shadow); AO ignores big depth jumps (no halos).
+- Animate with `kit.keys()` and a `mass`, not hand-written `lerp`: it gives slow in / out, anticipation, follow-through and squash for free (references/animation.md). Drops take `√(2h/9.8)` s whatever the mass; hold the camera still for jumps. Walks use the classic pose with `ease: 'cruise'`. Experimental (off by default): `{ gait: true }` on a track gives procedural walks and runs with feet locked to the ground, and is needed for stairs and ramps (`kit.props.stairs` / `ramp` / `kit.walkable`).
+- Film grammar is checked on real camera positions: 30° rule, 180° line (buffer shot on the line to cross), eyeline match in shot / reverse shot. `side` is relative to each character's facing: two characters facing each other take mirrored values (35 / −35), not the same sign. Mark deliberate breaks `jump`, `cross` or `scene: true` instead of ignoring the warning.
+- Cameras must stay outside buildings: shophouse fronts are at x = ±6.4 in `soi`.
+- Close-ups: frame the face from the front ¾ and keep monitors/props out of the line of sight; put captions at ~70% height so they sit under faces.
+- Thai text: captions in HTML (Kanit embedded); shop signs in `soi` render Thai too (Kanit, wait for `document.fonts.load` before `build()`).
+- Keep ≤ ~3k meshes; reuse geometry/material inside loops.
+
+## Optional add-on: Remotion (`assets/remotion-addon/`)
+Not needed for MP4 (render.py does that). Use it when you want Remotion Studio's timeline preview, `<Audio>` / `@remotion/captions` layers, or Remotion Lambda rendering. It loads the built page in an iframe and drives `window.vibe.setTime(frame / fps)` frame by frame.
+```
+cd assets/remotion-addon && npm install
+python3 prepare.py ../../out/page.html [--audio out/clip.sfx.wav]     # writes public/: page + three.js + vibe.json (build output, not part of the skill)
+npx remotion studio src/index.ts                                       # preview
+npx remotion render src/index.ts Vibe out/video.mp4 [--browser-executable=<chrome>] [--gl=swiftshader]
+```
+Tested: renders the whole 20 s soi example with its soundtrack through Remotion 4 (12 fps, scale 0.4, about 1 min) using Playwright's Chromium and SwiftShader; every shot checked.

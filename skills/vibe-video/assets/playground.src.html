@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibe Video Kit</title>
+<style>
+/*@FONTS*/
+/* VOICE: a game-dev debug room for trying every piece of the kit
+   IDEA: a retro engine's model viewer: scene, rig, pose, face and style dials
+   PICTURE: one character (or the four-rig lineup) turning slowly in the chosen scene
+   COLOUR and TYPE: hard-hat yellow buttons on the live scene; Press Start 2P HUD
+   LAYOUT: full-bleed canvas, readout top-left, wrapping dial buttons at the bottom */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+.hud{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+button{font:inherit;font-size:9px;min-height:44px;padding:0 10px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button[aria-pressed=true]{background:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:10px;left:10px;right:10px;font-size:9px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.9}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag" id="tag"></div>
+<div class="hud">
+  <button id="b-scene"></button><button id="b-variant"></button><button id="b-rig"></button>
+  <button id="b-pose"></button><button id="b-face"></button><button id="b-style"></button>
+  <button id="b-fx">VFX: NONE</button>
+  <button id="b-talk" aria-pressed="false">TALK</button>
+  <button id="b-lineup" aria-pressed="false">LINEUP</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search);
+const VARIANTS = ['day', 'golden', 'night', 'snow'];
+const S = { scene: Q.get('scene') || 'canyon', variant: Q.get('variant') || 'day', rig: Q.get('rig') || 'human', pose: Q.get('pose') || 'walk',
+  face: Q.get('face') || 'idle', style: Q.get('style') || 'ps1', lineup: Q.get('lineup') === '1', talk: Q.get('talk') === '1', fx: Q.get('vfx') || 'none' };
+const LOOKS = [
+  { top: 'vest', topColor: '#1fa89a', hat: 'hard' },
+  { top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e' },
+  { top: 'suit', topColor: '#2c3440', sleeve: '#2c3440', pants: '#2c3440', hat: 'none', hair: '#1c1c1c', skin: '#c68863', shoes: '#111' },
+  { top: 'hoodie', topColor: '#e85d75', sleeve: '#e85d75', pants: '#3a5a8a', hat: 'cap', hatColor: '#2e86de', skin: '#f0c8a0' }
+];
+let chars = [], t0 = performance.now();
+const $ = id => document.getElementById(id);
+function cast() {
+  kit.clearCast(); chars = [];
+  if (S.lineup) kit.RIGS.forEach((rig, i) => chars.push(kit.makeCharacter({ rig, ...LOOKS[i] }).at(-3 + i * 2, 0)));
+  else chars.push(kit.makeCharacter({ rig: S.rig, ...LOOKS[0] }).at(0, 0));
+  t0 = performance.now();
+}
+function refresh() {
+  $('b-scene').textContent = 'SCENE: ' + S.scene.toUpperCase(); $('b-variant').textContent = S.variant.toUpperCase();
+  $('b-rig').textContent = 'RIG: ' + S.rig.toUpperCase(); $('b-pose').textContent = 'POSE: ' + S.pose.toUpperCase();
+  $('b-face').textContent = 'FACE: ' + S.face.toUpperCase(); $('b-style').textContent = 'STYLE: ' + kit.STYLES[S.style].label;
+  $('b-lineup').setAttribute('aria-pressed', S.lineup); $('b-talk').setAttribute('aria-pressed', S.talk); $('b-fx').textContent = 'VFX: ' + S.fx.replace('mark:', '').toUpperCase(); $('b-rig').disabled = S.lineup;
+  $('tag').textContent = `${kit.STYLES[S.style].label} · ${S.scene} ${S.variant} · ${S.lineup ? 'all rigs' : S.rig} · ${S.pose}`;
+}
+const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+$('b-scene').onclick = () => { S.scene = next(kit.SCENES, S.scene); kit.buildScene(S.scene, S.variant); refresh(); };
+$('b-variant').onclick = () => { S.variant = next(VARIANTS, S.variant); kit.buildScene(S.scene, S.variant); refresh(); };
+$('b-rig').onclick = () => { S.rig = next(kit.RIGS, S.rig); cast(); refresh(); };
+$('b-pose').onclick = () => { S.pose = next(kit.POSES, S.pose); t0 = performance.now(); refresh(); };
+$('b-face').onclick = () => { S.face = next(kit.FACES, S.face); refresh(); };
+$('b-style').onclick = () => { S.style = next(Object.keys(kit.STYLES), S.style); kit.applyStyle(S.style); refresh(); };
+$('b-lineup').onclick = () => { S.lineup = !S.lineup; cast(); refresh(); };
+$('b-talk').onclick = () => { S.talk = !S.talk; refresh(); };
+const FX = ['none', 'impact', 'impact:huge', 'spell', ...kit.VFX, ...kit.MARKS.map(m => 'mark:' + m), 'text', 'flash', 'punch', 'chroma', 'speed', 'shake'];
+let fxStart = -99;
+function spawnFx(t) {
+  kit.clearVfx(); fxStart = t; const c = chars[0], f = S.fx; if (f === 'none' || !c) return;
+  const at = [c.root.position.x + (S.lineup ? 0 : .9), f === 'dust' ? 0 : 1, c.root.position.z + (S.lineup ? 1.5 : .3)];
+  if (f.startsWith('mark:')) chars.forEach(r => kit.mark(f.slice(5), { follow: r, t: t + .1, dur: 2.6 }));
+  else if (f.startsWith('impact')) kit.impact({ t: t + .3, at, power: f === 'impact:huge' ? 2 : 1 });
+  else if (f === 'spell') kit.spell({ t: t + .1, from: [at[0], 1.5, at[2]], to: [at[0] - 3, 1, at[2] - 1.5], color: '#7fd4ff' });
+  else if (f === 'lightning') kit.vfx('lightning', { t: t + .4, at: [at[0] - 2.4, 0, at[2] - 4.5] });
+  else if (f === 'text') kit.textPop('ตูม!', { at: [at[0], 2.4, at[2]], t: t + .1, dur: 2 });
+  else if (['flash', 'punch', 'chroma', 'speed', 'shake'].includes(f)) kit.screen(f, { t: t + .3, dur: f === 'speed' ? 2 : .5 });
+  else if (f === 'steam') chars.forEach(r => kit.vfx('steam', { follow: r, t: t + .1, dur: 2.5 }));
+  else kit.vfx(f, { at: f === 'rain' || f === 'snowfall' ? [0, 0, 0] : at, t: t + .1, dur: 2.2, dir: [-.6, .8, .2] });
+}
+$('b-fx').onclick = () => { S.fx = FX[(FX.indexOf(S.fx) + 1) % FX.length]; refresh(); spawnFx(curT); };
+addEventListener('resize', () => kit.resize());
+kit.buildScene(S.scene, S.variant); kit.applyStyle(S.style); cast(); refresh();
+if (Q.get('dof') != null) kit.dof({ amount: +Q.get('dof') });   // ?dof=0 sharp, ?dof=1 strong (default: the style's own)
+const frozen = Q.get('t'); let curT = 0;
+renderer.setAnimationLoop(now => {
+  const t = frozen ? +frozen : (now - t0) / 1000; curT = t;
+  if (S.fx !== 'none' && (fxStart < -1 || t - fxStart > 3.2 || t < fxStart)) spawnFx(frozen ? 0 : t);
+  chars.forEach(c => { c.talk(S.talk); c.pose(S.pose, t); c.face(S.face); });
+  const a = frozen ? (S.lineup ? 0 : .5) : t * .25, r = S.lineup ? 14 : 4.2, y = S.lineup ? 2.4 : 1.9;
+  kit.camera.position.set(Math.sin(a) * r * (S.lineup ? .25 : 1), y, Math.cos(a) * r);
+  kit.camera.lookAt(0, S.lineup ? 1.3 : 1.35, 0);
+  kit.dof({ focus: [0, S.lineup ? 1.3 : 1.35, 0] });      // focus where the camera looks
+  kit.render(t);
+});
+}
+</script>
+</body>
+</html>
