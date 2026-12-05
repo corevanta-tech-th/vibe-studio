@@ -71,21 +71,27 @@ function createKit(THREE, renderer) {
     vN=normalize(mat3(modelMatrix)*objectNormal); vNS = dot(objNS,objNS)>0.01 ? normalize(mat3(modelMatrix)*objNS) : vN;
     vFog=smoothstep(uFogNear,uFogFar,-mv.z); }`;
   const FS = `uniform sampler2D map, uShadowMap; uniform mat4 uShadowMat;
-  uniform float useMap, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
+  uniform float useMap, ambK, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
   uniform sampler2D tRefl; uniform mat4 uReflMat;
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld;
+  float shadowTap(vec2 uv, float z){        // 4 depth compares blended by sub-texel position (bilinear PCF)
+    vec2 tc = uv/uShadowTexel - .5, f = fract(tc), b = (floor(tc) + .5)*uShadowTexel; float t = uShadowTexel;
+    float a = step(z, texture2D(uShadowMap, b).r), c = step(z, texture2D(uShadowMap, b + vec2(t, 0.)).r),
+          d = step(z, texture2D(uShadowMap, b + vec2(0., t)).r), e = step(z, texture2D(uShadowMap, b + vec2(t)).r);
+    return mix(mix(a, c, f.x), mix(d, e, f.x), f.y); }
   float shadowAt(float ndl){
     if(uShadow<0.01) return 1.0;
     vec4 q = uShadowMat*vec4(vWorld,1.0); if(q.w <= 0.) return 1.0; vec3 p = q.xyz/q.w*0.5+0.5;   // /w: lamps use a perspective shadow (the sun's is orthographic, w = 1)
     if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0) return 1.0;
-    float bias = 0.0004 + 0.0012*(1.0-ndl), lit = 0.0, n = 0.0;
-    for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){
+    float bias = 0.0004 + 0.0012*(1.0-ndl), z = p.z - bias, lit = 0.0, n = 0.0;
+    if(uPcf < .5) lit = step(z, texture2D(uShadowMap, p.xy).r), n = 1.0;      // pixel styles: one hard tap
+    else for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){                      // smooth styles: bilinear PCF taps → soft, stair-free edges
       if(float(abs(i))>uPcf || float(abs(j))>uPcf) continue;
-      float d = texture2D(uShadowMap, p.xy + vec2(float(i),float(j))*uShadowTexel*uSpread).r;
-      lit += (p.z - bias > d) ? 0.0 : 1.0; n += 1.0; }
-    return mix(1.0, lit/n, uShadow); }
+      lit += shadowTap(p.xy + vec2(float(i),float(j))*uShadowTexel*uSpread, z); n += 1.0; }
+    float edge = smoothstep(0., .06, min(min(p.x, 1.-p.x), min(p.y, 1.-p.y)));   // fade out near the map border: no hard line where shadows stop
+    return mix(1.0, lit/n, uShadow*edge); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.5), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.5),
           c = fract(sin(dot(i+vec2(0,1), vec2(127.1,311.7)))*43758.5), d = fract(sin(dot(i+vec2(1,1), vec2(127.1,311.7)))*43758.5);
@@ -113,7 +119,7 @@ function createKit(THREE, renderer) {
       key *= 1. - uCloud*smoothstep(.48, .72, n); }
     if(uBands>0.5) key = floor(key*uBands+0.5)/uBands;
     vec3 hemi = mix(uGround, uSky, N.y*0.5+0.5);
-    vec3 light = uSunColor*key*uDiff*uKey + hemi*uAmb*uFill;           // sun (shadowed) + sky/ground bounce
+    vec3 light = uSunColor*key*uDiff*uKey + hemi*uAmb*uFill*ambK;      // sun (shadowed) + sky/ground bounce (ambK < 1: indoors, less sky)
     if(uPLI > 0.){ vec3 dl = uPLPos - vWorld; float dd = dot(dl, dl); light += uPLColor*uPLI*max(dot(N, dl*inversesqrt(dd)), 0.)/(1. + dd*.18); }   // VFX light (explosions, fire, flashes)
     vec3 V = normalize(cameraPosition - vWorld), H = normalize(uLight + V);
     float spec = uSpec>0.0 ? pow(max(dot(N,H),0.0), 40.0)*uSpec*key : 0.0;
@@ -139,7 +145,7 @@ function createKit(THREE, renderer) {
   function mat(color, map, o = {}) {
     return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: o.side || THREE.FrontSide,
       uniforms: { ...U, color: { value: new THREE.Color(color) }, map: { value: map || null }, useMap: { value: map ? 1 : 0 },
-        unlit: { value: o.unlit ? 1 : 0 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 } } });
+        unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 } } });
   }
 
   // ---------------- tiny textures ----------------
@@ -271,6 +277,8 @@ function createKit(THREE, renderer) {
         const cg = uvScale(new THREE.BoxGeometry(1.5, .14, len + 60, 1, 1, 40), 1, 40); const c = new THREE.Mesh(cg, curb); c.position.set(sd * 5.65, .07, 0); world.add(c);
       });
       const walls = ['#efe6d6', '#f4f2ee', '#dcd8d0', '#e9d9c0', '#e3e7ea'].map(c => mat(c));
+      const IN = { amb: .45 }, inWalls = ['#efe6d6', '#f4f2ee', '#dcd8d0', '#e9d9c0', '#e3e7ea'].map(c => mat(c, null, IN)),   // inside the shops
+        ceilM = mat('#d6cfc2', null, IN), floorIn = mat('#fff', TX.tiles, IN), sideM = mat('#d6cfc2');
       const upperTex = ['#efe6d6', '#f4f2ee', '#dcd8d0', '#e9d9c0', '#e3e7ea'].map(c => tex(32, 32, g => { g.fillStyle = c; g.fillRect(0, 0, 32, 32);
         g.fillStyle = '#3d4a58'; g.fillRect(6, 8, 20, 14); g.fillStyle = '#8a96a3'; g.fillRect(15, 8, 2, 14); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 30, 32, 2); }, true));
       const SIGNS = [['ชานมไข่มุก', '#c8202a'], ['ก๋วยเตี๋ยวเนื้อ', '#f2c014'], ['คลินิกฟัน', '#f4f4f4'], ['ร้านทอง', '#b5121b'], ['ข้าวมันไก่', '#1f7a4d'], ['ซ่อมมือถือ', '#1f5fae'],
@@ -279,14 +287,15 @@ function createKit(THREE, renderer) {
         const tx = tex(128, 32, g => { g.fillStyle = bg; g.fillRect(0, 0, 128, 32); g.fillStyle = light ? '#1a1a1a' : '#ffffff';
           g.font = 'bold 21px "Kanit", "Loma", "Noto Sans Thai", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 17, 120); });
         tx.magFilter = THREE.LinearFilter; tx.userData.linear = true; return mat('#fff', tx); });
-      const dark = mat('#2a2f36'), frame = mat('#9aa0a6'), shelf = mat('#cfc6b6'), shutter = mat('#a9adb2'), rail = mat('#c9ccd0'), ac = mat('#f1f1ef');
-      const goods = ['#e05a4f', '#4f8fe0', '#e0c04f', '#5fc08a', '#b06fe0'].map(c => mat(c));
+      const dark = mat('#2a2f36'), frame = mat('#9aa0a6'), shelf = mat('#cfc6b6', null, IN), shutter = mat('#a9adb2'), rail = mat('#c9ccd0'), ac = mat('#f1f1ef');
+      const goods = ['#e05a4f', '#4f8fe0', '#e0c04f', '#5fc08a', '#b06fe0'].map(c => mat(c, null, IN));
       let k = 0;
       [-1, 1].forEach(sd => {
         for (let z = -len / 2; z < len / 2; z += W, k++) {
           const floors = 3 + ((k * 7) % 3), H = floors * 3.1, fx = sd * 6.4, wm = walls[k % walls.length], cz = z + W / 2;
-          const up = uvScale(new THREE.BoxGeometry(8, H - 3.2, W - .06), 1, floors - 1); const u = new THREE.Mesh(up, mat('#fff', upperTex[k % 5])); u.position.set(sd * 10.4, 3.2 + (H - 3.2) / 2, cz); world.add(u);
-          box(6, 3.2, .18, wm, sd * 9.4, 1.6, z + .09); box(.2, 3.2, W, wm, sd * 9.9, 1.6, cz);                     // party wall, back wall
+          const up = uvScale(new THREE.BoxGeometry(8, H - 3.2, W - .06), 1, floors - 1); const um = mat('#fff', upperTex[k % 5]), u = new THREE.Mesh(up, [um, um, sideM, ceilM, um, um]); u.position.set(sd * 10.4, 3.2 + (H - 3.2) / 2, cz); world.add(u);
+          const iw = inWalls[k % inWalls.length]; box(6, 3.2, .18, iw, sd * 9.4, 1.6, z + .09); box(.2, 3.2, W, iw, sd * 9.9, 1.6, cz);   // party wall, back wall
+          box(3.6, .02, W, floorIn, sd * 8.15, .011, cz);                                                   // shop floor
           box(.35, 3.2, .35, wm, fx + sd * .15, 1.6, z + .2);                                                      // front column
           box(.5, .5, W - .4, shutter, fx + sd * .3, 2.95, cz);                                                    // rolled shutter
           [1, 1.7].forEach((y, j) => { box(.5, .05, W - .8, shelf, sd * 9.5, y, cz);
@@ -1404,12 +1413,12 @@ function createKit(THREE, renderer) {
       return acc/wsum; }
     float ssao(vec2 uv){                       // screen-space AO from opposing sample pairs: flat ground/walls cancel out, creases and corners darken
       float zc = lin(uv); if(zc > uFar*.9) return 1.;
-      float r = clamp(.45*uLow.y/zc, 2., 26.), occ = 0.;
+      float rs = uLow.y/1080., r = clamp(.3*uLow.y/zc, 2.*rs, 18.*rs), occ = 0.;
       float jit = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));   // per-pixel rotation → fine grain, no streaks
       for(int i=0;i<8;i++){ float a = (float(i) + jit)*.7854, k = .3 + .7*fract(float(i)*.618 + jit);
         vec2 o = vec2(cos(a), sin(a))*r*k/uLow;
         float d1 = zc - lin(uv+o), d2 = zc - lin(uv-o), crease = (d1 + d2)*.5;
-        float range = 1. - smoothstep(.25, .8, max(abs(d1), abs(d2)));   // ignore big depth jumps → no dark halo around limbs
+        float range = 1. - smoothstep(.1, .35, max(abs(d1), abs(d2)));   // ignore depth jumps → no dark halo around limbs or boxes in front of a wall
         occ += smoothstep(.02, .25, crease) * range; }
       return 1. - uAo*min(1., occ/6.); }
     float m2(float a,float b){return mod(2.*a+3.*b,4.);}
@@ -1461,6 +1470,7 @@ function createKit(THREE, renderer) {
   }
   function applyStyle(name) {
     state.style = name; const st = STYLES[name];
+    const ms = st.lowRes ? 0 : 4; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); }   // 4× MSAA for smooth styles
     U.uSnap.value = st.snap; U.uAffine.value = st.affine; U.uBands.value = st.bands; applyFog();
     U.uShadow.value = st.shadow ?? .5; U.uPcf.value = st.pcf ?? 0; U.uSpec.value = st.spec || 0; U.uSmoothN.value = st.smoothN || 0;
     U.uKey.value = st.key || 1; U.uFill.value = st.fill || 1; U.uSpread.value = st.spread || 1;
@@ -1470,9 +1480,9 @@ function createKit(THREE, renderer) {
     allTex.forEach(t => { if (t.userData.crisp) return; t.magFilter = t.userData.linear ? THREE.LinearFilter : tf; t.needsUpdate = true; }); outlines.forEach(o => o.visible = !!st.outline); resize();
   }
   // ---------------- shadow map: depth from the sun, centred a little in front of the camera ----------------
-  const SH = 2048, shadowRT = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH), depthBuffer: true });
+  const SH = 4096, shadowRT = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH), depthBuffer: true });
   U.uShadowMap.value = shadowRT.depthTexture; U.uShadowTexel.value = 1 / SH;
-  const lightCam = new THREE.OrthographicCamera(-16, 16, 16, -16, .5, 160), depthMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const lightCam = new THREE.OrthographicCamera(-30, 30, 30, -30, .5, 200), depthMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   camera.layers.enable(1);
   const _dir = new THREE.Vector3(), _c = new THREE.Vector3();
   const spotCam = new THREE.PerspectiveCamera(90, 1, .2, 40);
@@ -1487,9 +1497,9 @@ function createKit(THREE, renderer) {
       renderer.setRenderTarget(shadowRT); renderer.clear(); renderer.render(scene, spotCam);
       scene.overrideMaterial = null; scene.background = bg; lamps.forEach(l => l.objs.forEach(o => o.visible = true)); return;
     }
-    camera.getWorldDirection(_dir); _c.copy(camera.position).addScaledVector(_dir, 9); _c.y = 0;
-    const step = 32 / SH * 4; _c.x = Math.round(_c.x / step) * step; _c.z = Math.round(_c.z / step) * step;   // less shimmer
-    lightCam.position.copy(_c).addScaledVector(U.uLight.value, 80); lightCam.lookAt(_c); lightCam.updateMatrixWorld();
+    camera.getWorldDirection(_dir); _c.copy(camera.position).addScaledVector(_dir, 16); _c.y = 0;
+    const step = 60 / SH * 4; _c.x = Math.round(_c.x / step) * step; _c.z = Math.round(_c.z / step) * step;   // less shimmer
+    lightCam.position.copy(_c).addScaledVector(U.uLight.value, 100); lightCam.lookAt(_c); lightCam.updateMatrixWorld();
     U.uShadowMat.value.multiplyMatrices(lightCam.projectionMatrix, lightCam.matrixWorldInverse);
     const bg = scene.background; scene.background = null; scene.overrideMaterial = depthMat;
     renderer.setRenderTarget(shadowRT); renderer.clear(); renderer.render(scene, lightCam);
@@ -1880,6 +1890,7 @@ function createKit(THREE, renderer) {
   // ---------------- player ----------------
   // kit.run({ duration, frame(T), shots?: SHOTS, mood?: 'light'|'tense'|'sad', audio?: url, onTick?(T) }) → { play, pause, toggle, restart, seek(T), get time, get playing }
   //   ?t=12      freeze at 12 s (used by check.py)        ?render=1  no loop, HUD hidden, window.vibe for render.py
+  //   ?nodraw=1  logic only, nothing drawn (render.py collects sound cues this way)
   // composition guides: thirds (white) + platform UI zones (red), picked by the viewport's aspect:
   //   tall (< 0.7, 9:16): Shorts/Reels/TikTok, top 108 px, bottom 320 px, right 120 px, left 60 px of 1080×1920
   //   square / 4:5 (0.7–1.4): feed posts, bottom 12% (caption + reactions) and a 5% margin
@@ -1901,7 +1912,8 @@ function createKit(THREE, renderer) {
     if (Q.get('guides') === '1') guides();                         // rule-of-thirds grid + platform safe zones for the current aspect
     if (o.shots && o.lint !== false && !rendering) lintShots(o.shots, o.frame).forEach(w => console.warn('[vibe-lint] ' + w));
     let T = +(frozen || 0), playing = !frozen && !rendering; const audio = o.audio && !rendering ? new Audio(o.audio) : null;
-    const draw = t => { const w = warp(t); nowT = w; o.frame(w); render(w, t); o.onTick && o.onTick(t); };
+    const nodraw = Q.get('nodraw') === '1';                         // render.py's sound pass: run the clip's logic (cues, footsteps) without drawing
+    const draw = t => { const w = warp(t); nowT = w; o.frame(w); if (!nodraw) render(w, t); o.onTick && o.onTick(t); };
     const ctl = {
       get time() { return T; }, get playing() { return playing; },
       play() { playing = true; if (audio) { audio.currentTime = T; audio.play().catch(() => {}); } }, pause() { playing = false; if (audio) audio.pause(); },

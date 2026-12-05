@@ -64,7 +64,7 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 
 ## Helpers
 
-`mat(color, map, {unlit, glow, side})` · `tex(w, h, draw(g,w,h), repeat)` · `box(w,h,d,m,x,y,z,parent)` · `cyl(rTop,rBot,h,sides,m,x,y,z,parent)` · `plane(w,d,m,x,y,z,[repU,repV],[segX,segZ])` · `part(geo,m,x,y,z,parent,{noOutline,smooth})` (faceted + toon outline) · `joint(x,y,z,parent)` · `rnd()` · `sstep(a,b,x)` · `TX` (sand snow grass dirt asphalt rock tiles wood sidewalk windows windows2 hazard screen sky).
+`mat(color, map, {unlit, glow, side, amb})` (`amb` < 1: less sky light, for interiors) · `tex(w, h, draw(g,w,h), repeat)` · `box(w,h,d,m,x,y,z,parent)` · `cyl(rTop,rBot,h,sides,m,x,y,z,parent)` · `plane(w,d,m,x,y,z,[repU,repV],[segX,segZ])` · `part(geo,m,x,y,z,parent,{noOutline,smooth})` (faceted + toon outline) · `joint(x,y,z,parent)` · `rnd()` · `sstep(a,b,x)` · `TX` (sand snow grass dirt asphalt rock tiles wood sidewalk windows windows2 hazard screen sky).
 
 `glow: true` makes yellow texture pixels (windows) ignore light and fog — night cities.
 
