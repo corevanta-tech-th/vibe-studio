@@ -66,6 +66,8 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 
 `mat(color, map, {unlit, glow, side, amb})` (`amb` < 1: less sky light, for interiors) · `tex(w, h, draw(g,w,h), repeat)` · `box(w,h,d,m,x,y,z,parent)` · `cyl(rTop,rBot,h,sides,m,x,y,z,parent)` · `plane(w,d,m,x,y,z,[repU,repV],[segX,segZ])` · `part(geo,m,x,y,z,parent,{noOutline,smooth})` (faceted + toon outline) · `joint(x,y,z,parent)` · `rnd()` · `sstep(a,b,x)` · `TX` (sand snow grass dirt asphalt rock tiles wood sidewalk windows windows2 hazard screen sky).
 
+`detail` — set-dressing helpers (chamfered `box`, `wallTex`, `window`, `door`, `trimRoom`, `wire`, `prop`, `scatter`, `merge`); see scenes.md "Detail pass".
+
 `glow: true` makes yellow texture pixels (windows) ignore light and fog — night cities.
 
 `dof({ amount, focus })` — depth of field override for the whole clip (`amount` 0..1, `focus` rig name | `[x,y,z]` | distance; `null` clears). Without it each shot focuses on its `look` target at the style's `dof` strength; shots can set `focus` / `dof` themselves. Gather blur in the post pass: sharp subject edges, no halo, skipped in pixel styles.

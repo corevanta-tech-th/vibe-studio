@@ -73,7 +73,7 @@ Tune it with `kit.ambience({ wind: 1.5, clouds: .5, birds: 8, motes: 1, leaves: 
 `kit.buildScene` also takes a function, so a new location can live in the page without touching `kit.js`:
 
 ```js
-const CAFE = (variant, k) => {                 // k is the kit (box, cyl, plane, part, mat, tex, TX, world, walkable, props, rnd…)
+const CAFE = (variant, k) => {                 // k is the kit (box, cyl, plane, part, mat, tex, TX, world, walkable, props, rnd, detail…)
   k.plane(30, 30, k.mat('#6b5a4a', k.TX.tiles), 0, 0, 0, [8, 8]);
   k.box(12, 4, .3, k.mat('#d8cfc0'), 0, 2, 6);
   return { fog: '#b9b0a4', outdoor: false, lamps: [{ pos: [-1, 3.2, 1.5], dir: [0, -1, 0], cone: 50, intensity: 14, range: 9 }], shadowLamp: 0,
@@ -84,3 +84,35 @@ kit.buildScene(CAFE, 'night');
 
 Everything a built-in set gets works the same: variants (`day` `golden` `night` `rain` `snow`), returned `light`, `lamps` (lit at night and in rain, `shadowLamp` casts shadows), wet ground in rain, ambience. In the vibe-studio plugin the `set-builder` agent builds and tests these for you.
 
+### Detail pass (`kit.detail`)
+
+A set of plain boxes reads as a placeholder. Build it in layers and finish each one: structure → architectural trim → furniture from parts → story props → surface wear → practical lights. `kit.detail` has a helper for each layer. Every call takes `{ x, y, z, yaw, parent }` (default parent `world`) and returns what it built.
+
+| call | builds |
+|---|---|
+| `box(w, h, d, mat, { r })` | box with chamfered edges (`r` = chamfer, default 12 % of the smallest side): counters, tables, shelves, frames |
+| `bevelGeo(w, h, d, r)` | the chamfered geometry alone |
+| `wallTex(color, { damp, stains, cracks, repeat })` | worn wall texture: mottled base, damp band at the bottom, stains, hairline cracks |
+| `window({ w, h, panes, frame, frameColor, glass, transom, sill, lit, daylight })` | frame, mullions, transom, recessed glass and sill, facing +z; `lit` glows at night, `daylight` shows a bright sky |
+| `door({ w, h, color, frameColor, handle })` | frame, panelled slab and handle, facing +z, standing on y = 0 |
+| `trimRoom({ w, d, h, x, z, color, cornice })` | skirting board and cornice around the inside of a room |
+| `wire(a, b, { sag, r, color })` | cable between two points, sagging by `sag` (pendant lamps, power lines) |
+| `prop(name, o)` | story props (seeded): `books` `bottles` (`n`), `plant` (`size`, `pot`), `crates` `boxes` (`n`), `poster` `frame` (`w`, `h`), `bin`, `mug` (`color`) |
+| `scatter({ area: [x0, z0, x1, z1], n, make(i), gap, avoid: [[x, z, r]], y, yaw, parent })` | places `n` objects from `make(i)` at random, `gap` apart and clear of `avoid` |
+| `merge(group)` | joins every static mesh under `group` into one mesh per material: same picture, far fewer draw calls (60 café chairs and tables → 11). Keep anything that moves out of the group |
+
+```js
+const D = k.detail, IN = { amb: .7 };
+const wallM = k.mat('#fff', D.wallTex('#e9dcc3', { repeat: true }), IN);
+D.trimRoom({ w: 7.8, d: 9.8, h: 3.2, color: '#5a4030' });
+D.window({ x: -3.88, y: 1.6, z: 0, yaw: Math.PI / 2, w: 1.5, h: 1.9, panes: 3, lit: variant === 'night', daylight: variant !== 'night' });
+D.door({ x: 2.6, z: -4.88, color: '#6b4a32' });
+const deco = new THREE.Group(); k.world.add(deco);
+D.box(3.6, 1, .7, k.mat('#fff', k.TX.wood, IN), { parent: deco, y: .5, r: .03 });        // counter
+D.prop('bottles', { x: -2, y: 1.62, z: -4.75, n: 6 }); D.prop('plant', { x: -3.5, z: 4.4, size: 1.6 });
+D.scatter({ area: [-3, 2, 3, 4], n: 6, gap: 1.2, make: () => D.prop('boxes', { n: 2, parent: deco }) });
+D.wire([-2, 3.2, -3.4], [-2, 2.25, -3.4], { sag: 0 });
+D.merge(deco);
+```
+
+Density check before you test: skirting and cornice · framed windows and doors · chamfered furniture built from parts · something on every visible surface · props in the corners · worn walls · a floor texture at real scale (planks 15–20 cm) with a rug or mat · visible light fixtures · a Thai sign or menu · cables where a real place has them.

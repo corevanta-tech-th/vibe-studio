@@ -783,6 +783,114 @@ function createKit(THREE, renderer) {
   }
 
   // ---------------- props ----------------
+  // ---------------- set dressing: kit.detail (references/scenes.md "Detail pass") ----------------
+  // Tools that turn a blockout into a believable place: chamfered boxes that catch light, framed windows and doors, room
+  // trim, worn wall textures, story props, seeded scatter, sagging cables, and a merge so hundreds of small pieces stay cheap.
+  const detail = (() => {
+    const at = (m, o = {}) => { m.position.set(o.x || 0, o.y || 0, o.z || 0); if (o.yaw) m.rotation.y = o.yaw; (o.parent || world).add(m); return m; };
+    const grp = o => at(new THREE.Group(), o);
+    const facet = g => { g.setAttribute('normalS', g.attributes.normal.clone()); g.computeVertexNormals(); return g; };   // faceted + smooth normals, like kit parts
+    function bevelGeo(w, h, d, r) {     // box with 45° chamfered edges (one bevel segment): edges catch the light like real furniture
+      r = Math.max(1e-3, Math.min(r ?? Math.min(w, h, d) * .12, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
+      const W = w / 2 - r, H = h / 2 - r, s = new THREE.Shape([new THREE.Vector2(-W, -H), new THREE.Vector2(W, -H), new THREE.Vector2(W, H), new THREE.Vector2(-W, H)]);
+      const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-3, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 1, curveSegments: 1 });
+      return g.translate(0, 0, -Math.max(1e-3, d - 2 * r) / 2); }
+    // chamfered box centred at (x, y, z) like kit.box; o.r = chamfer size
+    const bbox = (w, h, d, m, o = {}) => at(new THREE.Mesh(facet(bevelGeo(w, h, d, o.r)), m), o);
+    // worn wall/floor texture: mottled base, darker damp band at the bottom, a few hairline cracks and stains (seeded)
+    function wallTex(color, o = {}) {
+      const c = new THREE.Color(color), sh = k => '#' + c.clone().multiplyScalar(k).getHexString();
+      return tex(64, 64, g => { g.fillStyle = color; g.fillRect(0, 0, 64, 64);
+        for (let i = 0; i < 90; i++) { g.fillStyle = sh(.9 + rnd() * .16); g.globalAlpha = .35; const s = 2 + rnd() * 7; g.fillRect(rnd() * 64, rnd() * 64, s, s); }
+        g.globalAlpha = 1;
+        if (o.damp !== false) { const gr = g.createLinearGradient(0, 64, 0, 44); gr.addColorStop(0, sh(.72)); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.fillRect(0, 44, 64, 20); }
+        for (let i = 0; i < (o.stains ?? 3); i++) { g.fillStyle = sh(.82); g.globalAlpha = .4; const x = rnd() * 60; g.fillRect(x, 6 + rnd() * 20, 1 + rnd() * 2, 8 + rnd() * 18); }
+        g.globalAlpha = 1; g.strokeStyle = sh(.6); g.lineWidth = .6;
+        for (let i = 0; i < (o.cracks ?? 2); i++) { let x = rnd() * 64, y = rnd() * 40; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) g.lineTo(x += rnd() * 6 - 3, y += 2 + rnd() * 4); g.stroke(); }
+      }, o.repeat); }
+    // framed window in a wall facing +z (local): frame, mullions, recessed glass (lit at night when o.lit, bright sky by day when o.daylight), sill
+    let dayTex; const dayGlass = () => dayTex || (dayTex = tex(4, 32, g => { const gr = g.createLinearGradient(0, 0, 0, 32);   // daylight seen through glass: blue sky to a pale haze
+      gr.addColorStop(0, '#9ec9e8'); gr.addColorStop(.6, '#dcebf2'); gr.addColorStop(1, '#eef2ea'); g.fillStyle = gr; g.fillRect(0, 0, 4, 32); }));
+    function window_(o = {}) {
+      const w = o.w ?? 1.2, h = o.h ?? 1.4, f = o.frame ?? .07, G = grp(o), fm = o.frameMat || mat(o.frameColor || '#e9e4da'),
+        gm = o.daylight && !o.lit ? mat(o.glass || '#fff', dayGlass(), { unlit: true }) : mat(o.glass || '#3d5468', null, { glow: !!o.lit }), p = { parent: G };
+      bbox(w, f, f * 1.4, fm, { ...p, y: h / 2 - f / 2 }); bbox(w, f, f * 1.4, fm, { ...p, y: -h / 2 + f / 2 });
+      bbox(f, h, f * 1.4, fm, { ...p, x: -w / 2 + f / 2 }); bbox(f, h, f * 1.4, fm, { ...p, x: w / 2 - f / 2 });
+      for (let i = 1; i < (o.panes ?? 2); i++) bbox(f * .6, h - f, f, fm, { ...p, x: -w / 2 + w * i / (o.panes ?? 2) });
+      if (o.transom !== false) bbox(w - f, f * .6, f, fm, { ...p, y: h * .2 });
+      at(new THREE.Mesh(new THREE.PlaneGeometry(w - f, h - f), gm), { ...p, z: -.03 });
+      if (o.sill !== false) bbox(w + .12, .05, .16, fm, { ...p, y: -h / 2 - .02, z: .05 });
+      return G; }
+    // door facing +z: frame, slab with two raised panels, handle
+    function door(o = {}) {
+      const w = o.w ?? .9, h = o.h ?? 2.05, G = grp(o), fm = o.frameMat || mat(o.frameColor || '#e9e4da'), dm = o.mat || mat(o.color || '#8a5a3a'), p = { parent: G };
+      bbox(.08, h, .1, fm, { ...p, x: -w / 2 - .04, y: h / 2 }); bbox(.08, h, .1, fm, { ...p, x: w / 2 + .04, y: h / 2 }); bbox(w + .16, .08, .1, fm, { ...p, y: h + .04 });
+      bbox(w, h, .05, dm, { ...p, y: h / 2 }); [h * .3, h * .72].forEach(y => bbox(w * .7, h * .32, .02, dm, { ...p, y, z: .03, r: .008 }));
+      at(new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), mat(o.handle || '#c9b37a')), { ...p, x: w * .38, y: h * .48, z: .05 });
+      return G; }
+    // skirting board + cornice around the inside of a room (w × d, walls h high), centred at (x, z)
+    function trimRoom(o = {}) {
+      const w = o.w, d = o.d, h = o.h ?? 3, G = grp(o), m = o.mat || mat(o.color || '#f1ece2'), p = { parent: G };
+      [[0, -d / 2 + .02, w, 0], [0, d / 2 - .02, w, 0], [-w / 2 + .02, 0, d, Math.PI / 2], [w / 2 - .02, 0, d, Math.PI / 2]].forEach(([x, z, L, yaw]) => {
+        bbox(L, .1, .03, m, { ...p, x, z, y: .05, yaw }); if (o.cornice !== false) bbox(L, .08, .06, m, { ...p, x, z, y: h - .04, yaw }); });
+      return G; }
+    // cable/wire sagging between two points
+    function wire(a, b, o = {}) {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), pts = [];
+      for (let i = 0; i <= 12; i++) { const t = i / 12, p = A.clone().lerp(B, t); p.y -= (o.sag ?? .4) * 4 * t * (1 - t); pts.push(p); }
+      return at(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, o.r ?? .012, 4), o.mat || mat(o.color || '#1d1d1f')), { parent: o.parent }); }
+    // story props: small, varied, seeded — the layer that makes a set look lived in
+    const PAL = ['#c0392b', '#2e86de', '#e1b12c', '#27ae60', '#8e44ad', '#e67e22', '#ecf0f1', '#34495e'];
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const PROPS = {
+      books(o) { const G = grp(o); let x = 0; const n = o.n ?? 8; for (let i = 0; i < n; i++) { const t = .025 + rnd() * .03, h = .17 + rnd() * .09;
+        bbox(t, h, .15 + rnd() * .04, mat(pick(PAL)), { parent: G, x: x + t / 2, y: h / 2, yaw: 0, r: .003 }); x += t + .002; } G.children.forEach(c => c.position.x -= x / 2); return G; },
+      bottles(o) { const G = grp(o); const n = o.n ?? 5; for (let i = 0; i < n; i++) { const h = .18 + rnd() * .12, m = mat(pick(['#2f6f4f', '#8a5a2b', '#c7d6d8', '#6b2f2f']));
+        at(new THREE.Mesh(new THREE.CylinderGeometry(.03, .035, h, 7), m), { parent: G, x: (i - (n - 1) / 2) * .08, y: h / 2 });
+        at(new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, .07, 6), m), { parent: G, x: (i - (n - 1) / 2) * .08, y: h + .035 }); } return G; },
+      plant(o) { const G = grp(o), s = o.size ?? 1; at(new THREE.Mesh(new THREE.CylinderGeometry(.16 * s, .12 * s, .26 * s, 8), mat(o.pot || '#b5653a')), { parent: G, y: .13 * s });
+        for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(.07 * s, (.35 + rnd() * .25) * s, 4), mat(pick(['#3f7d3a', '#4f9a45', '#2f6b31'])));
+          l.position.set(Math.cos(i * 2.4) * .06 * s, (.4 + rnd() * .12) * s, Math.sin(i * 2.4) * .06 * s); l.rotation.set(Math.sin(i * 2.4) * .5, 0, -Math.cos(i * 2.4) * .5); G.add(l); } return G; },
+      crates(o) { const G = grp(o), m = mat('#fff', TX.wood); const n = o.n ?? 3; for (let i = 0; i < n; i++) bbox(.5, .4, .4, m, { parent: G, x: (i % 2) * .52 - .26, y: .2 + Math.floor(i / 2) * .41, yaw: (rnd() - .5) * .2, r: .02 }); return G; },
+      boxes(o) { const G = grp(o), m = mat(o.color || '#c49a6c'); const n = o.n ?? 4; let y = 0; for (let i = 0; i < n; i++) { const s = .45 - i * .06; bbox(s, s * .7, s, m, { parent: G, y: y + s * .35, yaw: (rnd() - .5) * .5, r: .01 }); y += s * .7; } return G; },
+      poster(o) { const w = o.w ?? .5, h = o.h ?? .7, bg = o.bg || pick(PAL), t = tex(32, 44, g => { g.fillStyle = bg; g.fillRect(0, 0, 32, 44); g.fillStyle = '#fff';
+          g.fillRect(3, 3, 26, 22); g.fillStyle = pick(PAL); g.fillRect(6, 6, 20, 16); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(4, 29, 24, 3); g.fillRect(4, 34, 18, 2); g.fillRect(4, 38, 21, 2); });
+        return at(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat('#fff', t)), o); },
+      frame(o) { const G = grp(o), w = o.w ?? .45, h = o.h ?? .35; bbox(w, h, .03, mat(o.color || '#3a2a1e'), { parent: G, r: .006 });
+        at(new THREE.Mesh(new THREE.PlaneGeometry(w * .8, h * .78), mat(pick(['#8fb3c9', '#c9a88f', '#9fc98f']))), { parent: G, z: .016 }); return G; },
+      bin(o) { const G = grp(o); at(new THREE.Mesh(new THREE.CylinderGeometry(.17, .14, .45, 8, 1, true), mat(o.color || '#5f6a6a', null, { side: THREE.DoubleSide })), { parent: G, y: .225 }); return G; },
+      mug(o) { const G = grp(o); at(new THREE.Mesh(new THREE.CylinderGeometry(.04, .036, .09, 8), mat(o.color || pick(PAL))), { parent: G, y: .045 });
+        at(new THREE.Mesh(new THREE.TorusGeometry(.025, .007, 4, 8), mat(o.color || '#ecf0f1')), { parent: G, x: .045, y: .05 }); return G; },
+    };
+    const prop = (name, o = {}) => { if (!PROPS[name]) throw new Error(`kit.detail.prop: no '${name}' (${Object.keys(PROPS).join(', ')})`); return PROPS[name](o); };
+    // seeded scatter inside a rectangle: o.make(i) → Object3D; keeps o.gap between items and clear of o.avoid [[x, z, radius]]
+    function scatter(o) {
+      const [x0, z0, x1, z1] = o.area, placed = [], out = [];
+      for (let i = 0, tries = 0; i < o.n && tries < o.n * 30; tries++) {
+        const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+        if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < (o.gap ?? .5))) continue;
+        if ((o.avoid || []).some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r)) continue;
+        const m = o.make(i); m.position.x = x; m.position.z = z; m.position.y += o.y || 0; m.rotation.y = o.yaw ?? rnd() * Math.PI * 2;
+        if (!m.parent) (o.parent || world).add(m); placed.push([x, z]); out.push(m); i++;
+      }
+      return out; }
+    // merge every plain mesh under `root` into one mesh per material (same look, a fraction of the draw calls)
+    function merge(root) {
+      root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), by = new Map(), kill = [];
+      root.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || Array.isArray(m.material) || m.children.length || m === root) return;
+        const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+        if (!g.attributes.normalS) g.setAttribute('normalS', g.attributes.normal.clone());
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(g); kill.push(m); });
+      kill.forEach(m => m.parent.remove(m));
+      by.forEach((gs, m) => { const out = new THREE.BufferGeometry();
+        for (const k of ['position', 'normal', 'normalS', 'uv']) { const n = gs[0].attributes[k].itemSize, arr = new Float32Array(gs.reduce((s, g) => s + g.attributes[k].count * n, 0)); let o = 0;
+          gs.forEach(g => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; }); out.setAttribute(k, new THREE.BufferAttribute(arr, n)); }
+        root.add(new THREE.Mesh(out, m)); });
+      return root; }
+    return { bevelGeo, box: bbox, wallTex, window: window_, door, trimRoom, wire, prop, PROPS: Object.keys(PROPS), scatter, merge };
+  })();
+
   // ---- walkable ground: anything passed to kit.walkable() (stairs, ramps, platforms, terrain) is stood on by procedural feet ----
   const walkables = [], _gr = new THREE.Raycaster(), _gd = new THREE.Vector3(0, -1, 0), _go = new THREE.Vector3();
   function walkable(obj) { walkables.push(obj); obj.updateMatrixWorld(true); return obj; }
@@ -1945,7 +2053,7 @@ function createKit(THREE, renderer) {
   function clearVfx() { vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; U.uPLI.value = 0; }
   function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; voices.length = 0; }
 
-  const kitApi = { dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, FACES, MOUTHS, state, rigs, U, TX,
+  const kitApi = { detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, FACES, MOUTHS, state, rigs, U, TX,
     mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
