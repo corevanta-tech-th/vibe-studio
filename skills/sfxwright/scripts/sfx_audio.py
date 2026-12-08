@@ -111,7 +111,7 @@ def read_audio(path):
         return _read_wav(p)
     with tempfile.TemporaryDirectory(prefix="sfx_") as d:
         tmp = Path(d) / "in.wav"
-        run_ffmpeg(["-i", str(p), "-c:a", "pcm_f32le", str(tmp)])
+        run_ffmpeg(["-protocol_whitelist", "file", "-i", str(p), "-c:a", "pcm_f32le", str(tmp)])
         return _read_wav(tmp)
 
 
