@@ -1,0 +1,16 @@
+{
+  "name": "vibe-studio",
+  "owner": {
+    "name": "ManaphatDev"
+  },
+  "metadata": {
+    "description": "Direct and make short 3D story clips in code"
+  },
+  "plugins": [
+    {
+      "name": "vibe-studio",
+      "source": "./",
+      "description": "Direct and make short 3D story clips in code: a director's pass, vibe-video (Three.js clips with film-grammar cameras, PSX characters, detailed sets, Remotion + GPU renders) and audio. No AI image or video generation."
+    }
+  ]
+}
