@@ -9,6 +9,7 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
 | `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, sets (Thai soi, city, office, forest, canyon, site), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, VFX, Thai captions and voices |
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
+| `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 
 | Agent | What it does |
 |---|---|
@@ -23,4 +24,5 @@ If you also have `vibe-video` or `audio` as separate skills in your account, tur
 
 - `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
 - `vibe-video` and `audio` by ManaphatDev.
+- `sfxwright` is bundled unchanged from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).

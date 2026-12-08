@@ -113,7 +113,7 @@ def _ambience(rng, spec):
 
 # ---------------- external engines ----------------
 def _sfxwright_path():
-    for p in [os.environ.get('SFXWRIGHT'), pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py', '/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py']:
+    for p in [os.environ.get('SFXWRIGHT'), pathlib.Path(__file__).resolve().parents[2] / 'sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py', '/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py']:
         if p and pathlib.Path(p).exists(): return str(p)
 
 def _key(spec): return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]

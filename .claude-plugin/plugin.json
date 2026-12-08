@@ -1,7 +1,7 @@
 {
   "name": "vibe-studio",
-  "version": "0.3.0",
-  "description": "Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections) and audio (music, ambience, SFX, voices, mix). No AI image or video generation.",
+  "version": "0.4.0",
+  "description": "Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections) audio (music, ambience, SFX, voices, mix) and sfxwright (planned, code-made sound effects with provenance). No AI image or video generation.",
   "author": {
     "name": "ManaphatDev"
   },
