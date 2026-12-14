@@ -5,28 +5,37 @@ Usage:
 
 - --views: query strings, one screenshot each (pages read ?t= to freeze time, ?style=, ?scene=, ...).
 - --clicks: CSS selectors clicked one after another on the first view, one screenshot after each.
-- three.js is served from a local npm copy (sandboxes usually block CDNs); installed on first run.
-- Prints page errors; WebGL "GPU stall" driver messages are harmless. Then Read out_dir/sheet.png.
+- The Remotion add-on provides the local Three.js copy. Missing packages install on first run.
+- Exits nonzero on page errors, context loss or blank images. Inspect out_dir/sheet.png.
 """
-import argparse, asyncio, pathlib, subprocess
+import argparse, asyncio, pathlib, re, sys
+from PIL import Image, ImageStat
+from runtime import LOCAL, ensure_three
 from playwright.async_api import async_playwright
 
-LOCAL = pathlib.Path('/tmp/three-local/node_modules/three/build')
-
-def ensure_three():
-    if not (LOCAL / 'three.module.js').exists():
-        pathlib.Path('/tmp/three-local').mkdir(exist_ok=True)
-        subprocess.run(['npm', 'i', 'three@0.170.0', '--silent'], cwd='/tmp/three-local', check=True)
+def blank(im):
+    # Ignore subtitles and the player controls when checking the picture.
+    w, h = im.size
+    return ImageStat.Stat(im.crop((0, h // 10, w, h * 3 // 5)).convert('L')).stddev[0] < 2
 
 async def main(a):
     ensure_three()
     out = pathlib.Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
     w, h = map(int, (a.size or {'9:16': '360x640', '4:5': '384x480', '1:1': '480x480', '16:9': '640x360'}[a.aspect]).split('x')); errs, shots, lint = [], [], []
-    base = pathlib.Path(a.page).resolve().as_uri()
+    source = pathlib.Path(a.page).resolve()
+    base = source.as_uri()
+    # kit.js includes a commented usage example even on standalone canvas pages.
+    player = re.search(r'(?m)^[ \t]*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:await\s+)?kit\.run\s*\(',
+                       source.read_text(encoding='utf-8'))
+    warnings, seen = [], {}
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         async def open_page(q):
             pg = await b.new_page(viewport={'width': w, 'height': h})
+            await pg.add_init_script("""
+                window.__vibePreview = true;
+                addEventListener('webglcontextlost', () => window.__lost = true, true);
+            """)
             pg.on('pageerror', lambda e: errs.append(f'[{q}] PAGEERROR {e}'))
             pg.on('console', lambda m: errs.append(f'[{q}] {m.text}') if m.type == 'error' and 'GPU stall' not in m.text and 'Failed to load resource' not in m.text else
                   (lint.append(m.text[12:]) if m.text.startswith('[vibe-lint] ') and m.text[12:] not in lint else None))
@@ -36,28 +45,59 @@ async def main(a):
                 elif u.startswith('file:'): await r.continue_()
                 else: await r.abort()
             await pg.route('**/*', route)
-            await pg.goto(base + ('?' + q if q else '')); await pg.wait_for_timeout(1800)
+            await pg.goto(base + ('?' + q if q else ''))
+            await pg.wait_for_function('window.vibe?.ready' if player else 'document.querySelector("canvas")', timeout=15000)
+            await pg.evaluate('document.fonts.ready.then(()=>true)')
+            await pg.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
             return pg
+        async def capture(pg, q, path):
+            await pg.screenshot(path=str(path))
+            shots.append(path)
+            lost, notes = await pg.evaluate("""() => [
+                !!(window.__lost || window.vibe?.contextLost ||
+                   document.querySelector('canvas')?.getContext('webgl2')?.isContextLost()),
+                window.vibe?.inspectFrame?.() || []]""")
+            if lost:
+                errs.append(f'[{q}] WebGL context lost')
+            with Image.open(path) as im:
+                if blank(im) and not a.allow_blank:
+                    errs.append(f'[{q}] blank picture (use --allow-blank for deliberate fades)')
+                key = im.crop((0, h // 10, w, h * 3 // 5)).resize((64, 64)).tobytes()
+                if key in seen and seen[key] != q:
+                    warnings.append(f'[{q}] same picture as [{seen[key]}], check for freeze')
+                seen[key] = q
+            warnings.extend(f'[{q}] {note}' for note in notes)
         views = [v for v in a.views.split('|')] if a.views else ['']
         for i, q in enumerate(views):
-            pg = await open_page(q); f = out / f'v{i}.png'; await pg.screenshot(path=str(f)); shots.append(f)
+            before = len(errs)
+            pg = await open_page(q)
+            if player and len(errs) == before and await pg.evaluate('!!(window.__lost || window.vibe.contextLost)'):
+                print('WebGL context lost, retrying once:', q)
+                await pg.close()
+                pg = await open_page(q)
+            await capture(pg, q, out / f'v{i}.png')
             if i == 0:
                 for j, sel in enumerate([c for c in a.clicks.split(',') if c]):
-                    await pg.click(sel); await pg.wait_for_timeout(1200); f = out / f'c{j}.png'; await pg.screenshot(path=str(f)); shots.append(f)
+                    await pg.click(sel)
+                    await pg.wait_for_timeout(300)
+                    await capture(pg, q + ' ' + sel, out / f'c{j}.png')
             await pg.close()
         await b.close()
-    try:
-        from PIL import Image
-        ims = [Image.open(s) for s in shots]; cols = min(4, len(ims)); rows = (len(ims) + cols - 1) // cols
-        sheet = Image.new('RGB', (cols * w, rows * h))
-        for i, im in enumerate(ims): sheet.paste(im, ((i % cols) * w, (i // cols) * h))
-        sheet.save(out / 'sheet.png')
-    except ImportError:
-        pass
+    cols = min(4, len(shots))
+    sheet = Image.new('RGB', (cols * w, ((len(shots) + cols - 1) // cols) * h))
+    for i, shot in enumerate(shots):
+        with Image.open(shot) as im:
+            sheet.paste(im, ((i % cols) * w, (i // cols) * h))
+    sheet.save(out / 'sheet.png')
+    for warning in warnings:
+        print('warning:', warning)
     print('framing:', ('\n  - ' + '\n  - '.join(lint)) if lint else 'ok (30°, 180°, eyeline)')
     print('errors:', errs or 'none'); print('saved', len(shots), 'shots +', out / 'sheet.png')
+    return int(bool(errs or (a.strict and (lint or warnings))))
 
 ap = argparse.ArgumentParser()
 ap.add_argument('page'); ap.add_argument('out_dir')
 ap.add_argument('--views', default=''); ap.add_argument('--clicks', default=''); ap.add_argument('--size'); ap.add_argument('--aspect', choices=['9:16', '4:5', '1:1', '16:9'], default='9:16')
-asyncio.run(main(ap.parse_args()))
+ap.add_argument('--allow-blank', action='store_true')
+ap.add_argument('--strict', action='store_true', help='also fail on lint, frozen frames and layout warnings')
+sys.exit(asyncio.run(main(ap.parse_args())))

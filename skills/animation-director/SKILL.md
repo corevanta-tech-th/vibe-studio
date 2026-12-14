@@ -73,3 +73,8 @@ Clear before beautiful. Calm: one light idea, one camera move, one main action p
 | `scripts/music_hits.py` | a music track's real hits against the actions' frames |
 
 Scripts need Python 3 with numpy and Pillow, and ffmpeg. If one is missing, say in one line what is missing and what you can still do.
+
+
+## Vibe Studio motion graphics
+
+When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.

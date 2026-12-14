@@ -7,17 +7,20 @@ Then:  npm install && npx remotion studio src/index.ts      (preview)   ·   npx
 Tip: a ready soundtrack from the core pipeline (render.py --sfx writes <out>.sfx.wav / .mix.wav) can be passed as --audio.
 """
 import argparse, json, pathlib, re, shutil, sys
-here = pathlib.Path(__file__).resolve().parent; pub = here / 'public'; pub.mkdir(exist_ok=True)
+here = pathlib.Path(__file__).resolve().parent
 ap = argparse.ArgumentParser(); ap.add_argument('page'); ap.add_argument('--audio'); ap.add_argument('--fps', type=int, default=30); ap.add_argument('--aspect', choices=['9:16', '4:5', '1:1', '16:9'], default='9:16'); ap.add_argument('--ss', type=int, choices=[1, 2, 3], default=2); ap.add_argument('--query', default='')
+ap.add_argument('--public-dir', type=pathlib.Path, default=here / 'public')
 a = ap.parse_args()
+pub = a.public_dir
+pub.mkdir(exist_ok=True, parents=True)
 html = pathlib.Path(a.page).read_text(encoding='utf-8')
-m = re.search(r'const DUR = ([0-9.]+)', html) or re.search(r'duration:\s*([0-9.]+)', html)
+m = re.search(r'\bconst\s+DUR\s*=\s*([0-9.]+)', html) or re.search(r'\.run\(\s*\{\s*duration\s*:\s*([0-9.]+)', html) or re.search(r'duration:\s*([0-9.]+)', html)
 if not m: sys.exit('prepare: could not find the clip duration (const DUR = …) in the page')
 html = re.sub(r'https://cdn\.jsdelivr\.net/npm/three@[^"]+/build/three\.module\.js', './three.module.js', html)
 (pub / 'page.html').write_text(html, encoding='utf-8')
 three = here / 'node_modules/three/build/three.module.js'
 if three.exists(): shutil.copy(three, pub / 'three.module.js')
-else: print('prepare: run npm install first so three.js can be served offline (the page will use the CDN otherwise)')
+else: sys.exit('prepare: run npm ci in remotion-addon first')
 W, H = {'9:16': (1080, 1920), '4:5': (1080, 1350), '1:1': (1080, 1080), '16:9': (1920, 1080)}[a.aspect]
 audio = None
 if a.audio: audio = 'audio' + pathlib.Path(a.audio).suffix; shutil.copy(a.audio, pub / audio)

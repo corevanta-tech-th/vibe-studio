@@ -5,6 +5,8 @@ description: One command from an idea to a finished 3D clip — direct it, build
 
 # /clip — idea to MP4
 
+See [the short-form walkthrough](../vibe-video/references/short-form.md) for setup, reactions and timed dialogue. Add `--verbose` to render.py to see the WebGL renderer. Include PSX model credits when those rigs appear.
+
 Run the vibe-studio pipeline in order. Keep the person informed with a task list (direct · build · check · sound · render · deliver) and keep narration short.
 
 1. **Read the brief.** Duration (default 15–20 s), aspect (default 9:16), set and time of day, style, characters, language of captions. Infer what is missing and state the assumptions in one line; ask at most one question, only if a wrong guess would waste the render.
@@ -17,3 +19,8 @@ Run the vibe-studio pipeline in order. Keep the person informed with a task list
 8. **Review**: have the `clip-reviewer` agent review the page and the MP4 (give it the paths, the shot list and the aspect). Fix every critical and major finding, re-render, and re-review once. Then deliver the MP4 with the file tool, plus the credits file when it lists third-party music. Offer the playable page as an artifact if the user wants to tweak it.
 
 Finish with the clip, one line on what it shows, and one concrete next step (for example another aspect ratio, a different style, or a voice-over).
+
+
+## Vibe Studio motion graphics
+
+When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.

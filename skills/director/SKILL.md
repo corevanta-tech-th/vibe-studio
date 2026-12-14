@@ -111,3 +111,8 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 - Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
 - Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
 - A plan is done when two people building from it would produce compatible clips.
+
+
+## Vibe Studio motion graphics
+
+When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.

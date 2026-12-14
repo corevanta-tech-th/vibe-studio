@@ -48,7 +48,7 @@ ap.add_argument('--pitch', type=int, default=50); ap.add_argument('--gap', type=
 a = ap.parse_args()
 if a.lines:
     od = pathlib.Path(a.out); od.mkdir(parents=True, exist_ok=True)
-    for i, L in enumerate(json.load(open(a.lines)), 1):
+    for i, L in enumerate(json.loads(pathlib.Path(a.lines).read_text(encoding='utf-8-sig')), 1):
         say(L['text'], od / f"{i:02d}_{L.get('who', 'voice')}.wav", L.get('voice', a.voice), L.get('rate', a.rate), L.get('pitch', a.pitch), a.gap)
 else:
     if not a.text: sys.exit('thai_tts: give text or --lines')

@@ -1,0 +1,5 @@
+numpy
+scipy
+Pillow
+playwright
+# Optional Thai draft voice: python -m pip install espeakng-loader

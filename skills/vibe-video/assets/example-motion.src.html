@@ -1,0 +1,76 @@
+<!doctype html><html lang="th"><meta charset="utf-8">
+<style>
+/*@FONTS*/
+body{margin:0;background:#061325;overflow:hidden;font:800 6vmin Kanit,sans-serif;color:white}
+canvas{position:absolute;inset:0}#sub{position:absolute;top:73%;left:5%;width:90%;text-align:center;text-shadow:0 2px 8px #0005}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<body><canvas id="overlay"></canvas><div id="sub"></div>
+<script type="module">
+import * as THREE from 'three';
+/*@KIT*/
+const renderer=new THREE.WebGLRenderer({antialias:true});
+document.body.prepend(renderer.domElement);
+const kit=createKit(THREE,renderer),m=kit.motion,cv=document.querySelector('#overlay'),c=cv.getContext('2d');
+await document.fonts.load('800 60px Kanit','VIBE ย้ายจุด');
+cv.width=1080;cv.height=1920;
+function resize(){cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';kit.resize()}
+kit.buildScene(()=>({fog:'#081424'}),'night');
+kit.applyStyle('soft');kit.dof({amount:0});resize();addEventListener('resize',resize);
+const lime='#c0ff47',ink='#081424',paper='#f1f4ed';
+const mat=color=>kit.mat(color,null,{unlit:true});
+kit.box(80,80,.1,mat(ink),0,0,-9);
+const rings=[];
+for(let i=0;i<13;i++){
+  const obj=new THREE.Mesh(new THREE.TorusGeometry(.89-i*.054,.018,12,96),mat(i%3?paper:lime));
+  kit.world.add(obj);rings.push(obj);
+}
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.19,40,32),mat(lime));
+kit.world.add(ball);
+const sub=document.querySelector('#sub');
+const lines=[
+  [[0,1,'หมุนกล้อง'],[1,2.1,' ตามวัตถุ']],
+  [[2.1,3.2,'เชื่อมภาพ'],[3.2,4.5,' ด้วยจุดเดียว']],
+  [[4.5,5.5,'เน้นคำ'],[5.5,6.5,' ตามจังหวะ']]
+].map(row=>row.map(([start,end,text])=>({start,end,text})));
+function label(s,y,size,col,pose){
+  c.save();c.translate(540+pose.x,y+pose.y);c.globalAlpha=pose.opacity;
+  c.scale(pose.scale,pose.scale);c.rotate(pose.rotation*Math.PI/180);
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.font='800 '+size+'px Kanit';
+  c.fillText(s,0,0,946);c.restore()
+}
+function frame(t){
+  const time=Math.min(t,2.25);
+  m.move(time,{duration:2.25,from:[0,.5,5.25],to:[0,.1,3.9],target:[0,0,0],orbit:.66,roll:.12});
+  rings.forEach((o,i)=>o.rotation.set(.53*Math.sin(time*2+i*.36),.86*Math.cos(i*.29+time*1.6),0));
+  ball.position.set(.46*Math.cos(time*2.5),.58*Math.sin(time*2.5),.67);
+  const origin=m.project(ball.position,1080,1920);
+  const depth=-ball.position.clone().applyMatrix4(kit.camera.matrixWorldInverse).z;
+  const diameter=.19*1920*kit.camera.projectionMatrix.elements[5]/depth;
+  const disk=m.match(t,{start:2.25,duration:.78,from:{...origin,width:diameter},to:{x:540,y:960,width:2360},arc:80});
+  c.clearRect(0,0,1080,1920);
+  if(t<2.25){
+    label('ORBIT',388,194,paper,m.pose('rise',t,0,.45))
+  }else{
+    c.fillStyle=lime;c.beginPath();c.arc(disk.x,disk.y,disk.width/2,0,Math.PI*2);c.fill();
+    label('MATCH',865,224,ink,m.pose('pop',t,2.84,.5));
+    label('CUT',1068,275,ink,m.pose('stamp',t,3.08,.36));
+  }
+  if(t>=4){
+    const mask=m.match(t,{start:4,duration:.56,from:{x:540,y:960,width:0},to:{x:540,y:960,width:2300}});
+    c.fillStyle=ink;c.beginPath();c.arc(540,960,mask.width/2,0,Math.PI*2);c.fill();
+    for(let j=-20;j<=20;j++){
+      let h=(26+Math.pow(.5+.5*Math.sin(t*10+j*.45),3)*340)*(1-Math.abs(j)/24);
+      c.fillStyle=j%3?paper:lime;c.fillRect(534+j*22,1050-h/2,12,h);
+    }
+    label('KINETIC',661,192,lime,m.pose('whip',t,4.44,.41));
+  }
+  const light=t>=2.74&&t<4.03;
+  sub.style.background=(t>2.25&&t<2.74)||(t>4.03&&t<4.24)?ink:'transparent';
+  sub.style.borderRadius='1em';
+  sub.style.color=light?ink:paper;
+  m.caption(sub,lines[t<2.1?0:t<4.5?1:2],t,{color:light?'#0749bc':lime,emphasis:['เน้นคำ','ตามวัตถุ']});
+  label('V I B E   /   M O T I O N     +     0'+(t<2.68?1:t<4.24?2:3),214,32,light?ink:paper,m.pose('fade',t,0,.3));
+}
+kit.run({duration:6.5,frame,lint:false,shots:[{t:[0,2.25]},{t:[2.25,4],whip:true},{t:[4,6.5],whip:true}]});
+</script></body></html>

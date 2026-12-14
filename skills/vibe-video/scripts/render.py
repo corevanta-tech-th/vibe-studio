@@ -18,16 +18,11 @@ into Remotion and `npx remotion render` draws every frame on the GPU (remotion.c
 bt709). There is no other video path. First run installs the add-on (npm install in assets/remotion-addon).
 The log line "[vibe] WebGL renderer: …" must name the GPU, not SwiftShader (SKILL.md "Final master").
 """
-import argparse, asyncio, json, os, pathlib, re, shutil, subprocess, sys
+import argparse, asyncio, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+from runtime import LOCAL, ensure_three
 ASPECTS = ['9:16', '4:5', '1:1', '16:9']
 HERE = pathlib.Path(__file__).resolve().parent
 ADDON = HERE.parent / 'assets' / 'remotion-addon'
-LOCAL = pathlib.Path('/tmp/three-local/node_modules/three/build')
-
-def ensure_three():
-    if not (LOCAL / 'three.module.js').exists():
-        pathlib.Path('/tmp/three-local').mkdir(parents=True, exist_ok=True)
-        subprocess.run([shutil.which('npm') or 'npm', 'i', 'three@0.170.0', '--silent'], cwd='/tmp/three-local', check=True)
 
 async def collect_cues(a, t0, t1):
     """Step every frame of the page at a tiny size so poses log their footsteps and falls; no pixels are kept."""
@@ -36,7 +31,7 @@ async def collect_cues(a, t0, t1):
     url = pathlib.Path(a.page).resolve().as_uri() + '?render=1&nodraw=1' + ('&' + a.params if a.params else '')
     errs = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': 180, 'height': 320}, device_scale_factor=1)
         pg.on('pageerror', lambda e: errs.append(str(e)))
         async def route(r):
@@ -45,15 +40,18 @@ async def collect_cues(a, t0, t1):
             elif u.startswith('file:') or u.startswith('data:'): await r.continue_()
             else: await r.abort()
         await pg.route('**/*', route)
+        await pg.add_init_script('window.__vibePreview = true')
         await pg.goto(url)
         try: await pg.wait_for_function('window.vibe && window.vibe.ready', timeout=60000)
         except Exception: sys.exit('page never exposed window.vibe (does it call kit.run?) ' + '; '.join(errs))
         dur = await pg.evaluate('vibe.duration'); t1 = dur if t1 is None else t1
         n = max(1, round((t1 - t0) * a.fps))
         await pg.evaluate(f'(() => {{ for (let i = 0; i < {n}; i++) vibe.setTime({t0} + i / {a.fps}); return 1; }})()')
-        cues = await pg.evaluate('JSON.stringify({duration: vibe.duration, mood: vibe.mood, scene: vibe.scene, cues: vibe.cues || [], events: vibe.events || []})')
+        cues = await pg.evaluate('JSON.stringify({duration: vibe.duration, mood: vibe.mood, scene: vibe.scene, cues: vibe.cues || [], events: vibe.events || [], speech: vibe.speech || [], usesPsx: vibe.usesPsx})')
+        if await pg.evaluate('!!vibe.contextLost'):
+            sys.exit('WebGL context lost while collecting cues')
         await b.close()
-    if errs: print('page errors:', errs)
+    if errs: sys.exit('page errors: ' + '; '.join(errs))
     return cues, dur
 
 def soundtrack(a, base, cues):
@@ -72,7 +70,7 @@ def soundtrack(a, base, cues):
                 if k.startswith('music'): v.clear(); v.update({'path': a.music, 'licence': 'cc-by' if a.music_credit else 'own', 'attribution': a.music_credit, 'source': a.music})
             pathlib.Path(work, 'timeline.json').write_text(json.dumps(T, indent=1, ensure_ascii=False), encoding='utf-8')
         subprocess.run([sys.executable, str(sk / 'mix_audio.py'), work + '/timeline.json', sfx], check=True)
-        subprocess.run([sys.executable, str(sk / 'check_audio.py'), sfx, '--timeline', work + '/timeline.json'])
+        subprocess.run([sys.executable, str(sk / 'check_audio.py'), sfx, '--timeline', work + '/timeline.json'], check=True)
         audio = None
     else:
         cmd = [sys.executable, str(HERE / 'soundtrack.py'), base + '.cues.json', sfx]
@@ -91,6 +89,14 @@ def soundtrack(a, base, cues):
         pathlib.Path(base + '.credits-only.wav').unlink(missing_ok=True)
         c = pathlib.Path(base + '.credits-only.credits.txt')
         if c.exists(): c.replace(base + '.credits.txt')
+    metadata = json.loads(cues)
+    if metadata.get('usesPsx'):
+        with open(base + '.credits.txt', 'a', encoding='utf-8') as credits:
+            credits.write('\n' + (HERE.parent / 'assets/models/LICENSE.txt').read_text(encoding='utf-8'))
+    engines = sorted({s['engine'] for s in metadata.get('speech', [])})
+    if engines:
+        with open(base + '.credits.txt', 'a', encoding='utf-8') as credits:
+            credits.write('\nDialogue tracks: ' + ', '.join(engines) + '\n')
     return track
 
 def remotion(a, track, dur):
@@ -101,20 +107,24 @@ def remotion(a, track, dur):
     prep = [sys.executable, str(ADDON / 'prepare.py'), str(pathlib.Path(a.page).resolve()), '--fps', str(a.fps), '--aspect', a.aspect, '--ss', str(1 if a.draft else a.ss)]
     if track: prep += ['--audio', str(pathlib.Path(track).resolve())]
     if a.params: prep += ['--query', a.params]
-    subprocess.run(prep, check=True, cwd=ADDON, env={**os.environ, 'PYTHONUTF8': '1'})
     f0 = round(a.t_from * a.fps); f1 = round((a.t_to if a.t_to is not None else dur) * a.fps) - 1
     cmd = [npx, 'remotion', 'render', 'src/index.ts', 'Vibe', str(pathlib.Path(a.out).resolve()), f'--frames={f0}-{f1}']
+    if a.verbose: cmd.append('--log=verbose')
     if a.draft: cmd += ['--crf=23', '--x264-preset=veryfast', '--image-format=jpeg']
-    subprocess.run(cmd, check=True, cwd=ADDON)
+    with tempfile.TemporaryDirectory(prefix='vibe-public-') as public:
+        subprocess.run(prep + ['--public-dir', public], check=True, cwd=ADDON, env={**os.environ, 'PYTHONUTF8': '1'})
+        subprocess.run(cmd + ['--public-dir=' + public], check=True, cwd=ADDON)
 
 def main(a):
+    os.environ['PYTHONUTF8'] = '1'  # children, including the standalone audio tools
+    pathlib.Path(a.out).resolve().parent.mkdir(parents=True, exist_ok=True)
     base = str(pathlib.Path(a.out).with_suffix('')); track, dur = a.audio, None
     if a.sfx:
         cues, dur = asyncio.run(collect_cues(a, a.t_from, a.t_to))
         track = soundtrack(a, base, cues)
     if dur is None:   # the clip length, for --frames
         html = pathlib.Path(a.page).read_text(encoding='utf-8')
-        m = re.search(r'const DUR = ([0-9.]+)', html) or re.search(r'duration:\s*([0-9.]+)', html)
+        m = re.search(r'\bconst\s+DUR\s*=\s*([0-9.]+)', html) or re.search(r'\.run\(\s*\{\s*duration\s*:\s*([0-9.]+)', html) or re.search(r'duration:\s*([0-9.]+)', html)
         dur = float(m.group(1)) if m else sys.exit('could not find the clip duration (const DUR = …) in the page')
     remotion(a, track, dur)
     print('wrote', a.out, 'with audio' if track else '')
@@ -128,4 +138,5 @@ ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from'
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
 ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
+ap.add_argument('--verbose', action='store_true', help='include browser logs and GPU name')
 main(ap.parse_args())

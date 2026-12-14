@@ -20,7 +20,7 @@ SFX engines (picked automatically, best first; --engine forces one):
              or keep the clone in ~/sfxwright) — also checks picture/sound sync: sfx.py avsync --video out.mp4
   builtin    numpy synthesis in this file (always available)
 """
-import argparse, json
+import argparse, json, pathlib
 import numpy as np
 from scipy.signal import butter, sosfilt
 
@@ -33,7 +33,7 @@ ap.add_argument('--music', help='audio file to use as the music bed instead of t
 ap.add_argument('--music-credit', default='', help='attribution line for --music (openverse.py prints it)')
 ap.add_argument('--engine', choices=['auto', 'earshot', 'sfxwright', 'builtin'], default='auto')
 a = ap.parse_args()
-C = json.load(open(a.cues)); dur = float(C['duration']); N = int(dur * SR) + SR // 2
+C = json.loads(pathlib.Path(a.cues).read_text(encoding='utf-8-sig')); dur = float(C['duration']); N = int(dur * SR) + SR // 2
 rng = np.random.default_rng(a.seed); t = np.arange(N) / SR
 mood = C.get('mood', 'light'); scene = (C.get('scene') or {}).get('name', 'city'); variant = (C.get('scene') or {}).get('variant', 'day')
 
@@ -114,7 +114,7 @@ def read_wav(path):
     if sr != SR: x = resample_poly(x, SR, sr).astype(np.float32)
     return x
 have_earshot = a.engine in ('auto', 'earshot') and shutil.which('earshot')
-sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
+sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path(__file__).resolve().parents[2] / 'sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
         pathlib.Path('/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py')] if p.exists()), None)
 have_sfxw = a.engine in ('auto', 'sfxwright') and sfxw
 def earshot(sid, extra=()):
@@ -205,5 +205,5 @@ with wave.open(a.out, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setfra
 if 'earshot' in used: credits.append('Sound effects: earshot SFX bank (https://github.com/Leonxlnx/earshot), code-made')
 if 'sfxwright' in used: credits.append('Footsteps: sfxwright footstep recipe (https://github.com/m4bwav/sfxwright), procedural')
 if 'builtin' in used or not a.music: credits.append('Other sound: vibe-video procedural synthesis')
-pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n')
+pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n', encoding='utf-8')
 print(f'wrote {a.out}: {dur:.1f}s, mood={mood}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')

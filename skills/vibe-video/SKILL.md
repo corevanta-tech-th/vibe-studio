@@ -5,6 +5,8 @@ description: "Make short 3D story clips in code with Three.js, exported as a pla
 
 # Vibe Video
 
+For expressive acting, two-handed props or word highlights, start with [the short-form walkthrough](references/short-form.md) and `assets/example-soi.src.html`. Use `scripts/doctor.py` for dependency checks and `scripts/check.py --strict` for sampled visual checks. Render to distinct output paths for simultaneous jobs.
+
 Story clips in the "3D cartoon explainer" format (characters in a set, cameras cutting and whip-panning, word-by-word captions) built entirely from code. All pieces live in one library, `assets/kit.js`, so a new clip = pick pieces + write a shot list. Never rebuild the engine from scratch.
 
 ## Files
@@ -30,7 +32,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet |
 | `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
-| `scripts/voices.py`, `thai_tts.py`, `envelope.py` | dialogue lines → voice files (recordings or offline Thai draft TTS via eSpeak NG), lip-sync JSON, `voices.js`, one mix; `envelope.py` = voice file → loudness JSON for `kit.voice()` |
+| `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
 | `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot + sfxwright engines |
 
 **References** (read the one the step needs)
@@ -106,3 +108,8 @@ npx remotion studio src/index.ts                                 # timeline prev
 - **Light and shadow**: the sun's shadow map covers 60 m ahead of the camera at 4096² and fades out at its edge (no hard line where shadows stop); soft styles filter it with bilinear PCF (no stair-steps); AO radius follows the resolution and skips things standing off a wall (no dark halos). Rooms and shop interiors: give their materials `mat(color, map, { amb: .45 })` so they get less sky light than the street.
 - **What makes it look professional, not generated**: one style per clip, held; motion with weight (`kit.keys`, references/animation.md), not constant-speed slides; cuts on action and film-grammar framing (`framing: ok`); captions short and timed to the voice; a real mix (the `audio` skill, loudness-checked); 30 fps for talk, 60 fps only for fast action; check one still at full size before every long render.
 - Resolution: Remotion renders at 1× device pixels, so `--ss` is the only supersampling; don't raise `scale` instead (it also scales captions and the canvas size).
+
+
+## Motion graphics
+
+For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot.

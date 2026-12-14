@@ -5,3 +5,12 @@ skills/vibe-video/assets/remotion-addon/public/*
 !skills/vibe-video/assets/remotion-addon/public/README.txt
 .remotion/
 .env
+.venv/
+__pycache__/
+/outputs/
+.voice-cache/
+/projects/
+.env.*
+!.env.example
+*.gguf
+*.safetensors

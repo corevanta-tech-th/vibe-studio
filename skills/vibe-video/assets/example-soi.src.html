@@ -102,7 +102,7 @@ $('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIG
 addEventListener('resize', () => kit.resize());
 await document.fonts.load('800 20px Kanit').catch(() => {});
 build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
-const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light', captionElement: $('cap') });
 const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
 $('bPlay').onclick = () => { player.toggle(); syncPlay(); };
 $('bRestart').onclick = () => { player.restart(); syncPlay(); };

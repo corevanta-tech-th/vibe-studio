@@ -189,7 +189,7 @@ function createKit(THREE, renderer) {
   const outlineMat = mat('#141414'); outlineMat.side = THREE.BackSide; const outlines = [];
   function flat(geo) {   // flat normals in 'normal' (faceted look), smooth ones in 'normalS' (used by smoothN styles)
     if (geo.index) geo.computeVertexNormals();
-    const g = geo.toNonIndexed(); g.setAttribute('normalS', g.attributes.normal.clone()); g.computeVertexNormals(); return g; }
+    const g = geo.index ? geo.toNonIndexed() : geo; g.setAttribute('normalS', g.attributes.normal.clone()); g.computeVertexNormals(); return g; }
   function part(geo, m, x, y, z, parent, o = {}) {
     const g = o.smooth ? geo : flat(geo), mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); parent.add(mesh);
     if (!o.noOutline) { const ol = new THREE.Mesh(g, outlineMat); ol.scale.setScalar(1.08); ol.visible = !!STYLES[state.style].outline; mesh.add(ol); outlines.push(ol); }
@@ -433,6 +433,9 @@ function createKit(THREE, renderer) {
   // ---------------- faces: layered brows + eyes + mouth on a 16x16 grid ----------------
   // An expression picks one of each layer; blinking, eye direction and talking override layers per frame.
   const EXPR = {
+    deadpan: { brow: 'flat', eyes: 'half', mouth: 'line' },
+    panic:   { brow: 'sad', eyes: 'wide', mouth: 'gasp', flush: true },
+    sideEye: { brow: 'oneup', eyes: 'half', mouth: 'side', look: -1 },
     idle:    { brow: 'flat',  eyes: 'open', mouth: 'line' },
     smug:    { brow: 'smug',  eyes: 'half', mouth: 'smirk' },
     happy:   { brow: 'flat',  eyes: 'arc',  mouth: 'smile' },
@@ -568,6 +571,7 @@ function createKit(THREE, renderer) {
       for (let c = 0; c < 3; c++) for (let k = 0; k < 4; k++) { const j = Jn[I[i + c] * 4 + k]; sum.set(j, (sum.get(j) || 0) + Wt[I[i + c] * 4 + k]); }
       let best = 0, bw = -1; sum.forEach((w, j) => { if (w > bw) { bw = w; best = j; } }); tris.push({ i, bone: bone[best] }); }
     const J = { hips: at('pelvis'), torso: at('spine_01'), head: at('head') };
+    for (const s of ['L', 'R']) J[s + '.wrist'] = at('hand', s);
     for (const s of ['L', 'R']) Object.assign(J, { [s + '.sh']: at('upper_arm', s), [s + '.el']: at('lower_arm', s), [s + '.hp']: at('thigh', s), [s + '.kn']: at('calf', s), [s + '.ank']: at('foot', s) });
     return (meshCache[name] = { P, I, tris, J, Jn, Wt, bone });
   }
@@ -589,6 +593,7 @@ function createKit(THREE, renderer) {
       else if (o.rig === 'block') part(new THREE.BoxGeometry(r * 2, len1, r * 2), m1, 0, -len1 / 2, 0, sh);
       else part(new THREE.CylinderGeometry(r, r * .85, len1, 6), m1, 0, -len1 / 2, 0, sh);
       const el = joint(0, -len1, 0, sh);
+      if (hand) el.userData.grip = new THREE.Vector3(0, -len2 - (o.rig === 'chibi' ? 0 : .05), 0);
       if (flatL) part(new THREE.BoxGeometry(r * 2, len2, .01), m2, 0, -len2 / 2, 0, el, { noOutline: true });
       else if (o.rig === 'block') part(new THREE.BoxGeometry(r * 1.9, len2, r * 1.9), m2, 0, -len2 / 2, 0, el);
       else part(new THREE.CylinderGeometry(r * .8, r * .7, len2, 6), m2, 0, -len2 / 2, 0, el);
@@ -650,6 +655,7 @@ function createKit(THREE, renderer) {
       R.L = {}; R.R = {};
       for (const s of ['L', 'R']) {
         R[s].arm = { sh: put(s + '.sh', 'torso', R.torso) }; R[s].arm.el = put(s + '.el', s + '.sh', R[s].arm.sh);
+        R[s].arm.el.userData.grip = J[s + '.wrist'].clone().sub(J[s + '.el']);
         const hp = put(s + '.hp', 'hips', R.hips), kn = put(s + '.kn', s + '.hp', hp), ank = put(s + '.ank', s + '.kn', kn);
         R[s].leg = { hp, kn, ank, l1: J[s + '.kn'].distanceTo(J[s + '.hp']), l2: J[s + '.ank'].distanceTo(J[s + '.kn']), side: s === 'L' ? -1 : 1 };
       }
@@ -711,6 +717,19 @@ function createKit(THREE, renderer) {
     R.talk = on => { R.talking = !!on; return R; };
     R.look = dx => { R.lookDir = dx == null ? undefined : Math.max(-1, Math.min(1, Math.round(dx))); return R; };
     R.pose = (name, t = 0) => pose(R, name, t);
+    R.react = (name, elapsed, opts) => react(R, name, elapsed, opts);
+    R.reach = (side, target, pole) => reach(R, side, target, pole);
+    R.handPosition = side => {
+      const el = R[side].arm.el;
+      return el.localToWorld(el.userData.grip.clone());
+    };
+    R.hold = (prop, grips) => {
+      const result = {};
+      for (const side of ['L', 'R']) {
+        if (grips[side]) result[side] = R.reach(side, prop.localToWorld(new THREE.Vector3(...grips[side])));
+      }
+      return result;
+    };
     R.at = (x, z, yaw = 0) => { R.root.position.set(x, 0, z); R.yaw = yaw; R.root.rotation.y = yaw; return R; };
     // normalise height so every rig fits the same camera framing (o.height in world units, hat included)
     R.pose('idle', 0); R.root.updateMatrixWorld(true);
@@ -720,6 +739,84 @@ function createKit(THREE, renderer) {
     const bs = (o.height || 2.5) * o.scale * (o.rig === 'paper' ? .34 : .3); R.blob.scale.set(bs * 1.3, bs, 1);
     if (o.rig === 'paper') R.root.traverse(m => { if (m.isMesh) m.layers.set(1); });   // flat cut-outs cast no streaky sun shadow, only the contact blob
     R.yaw = 0; return R;
+  }
+
+  // Two-link arm IK in torso space. Preserve segment lengths outside the reach envelope.
+  function reach(r, side, target, pole) {
+    if (!['L', 'R'].includes(side)) throw new Error('reach side must be L or R');
+    const {sh, el} = r[side].arm;
+    const vector = v => v.isVector3 ? v.clone() : new THREE.Vector3(...v);
+    const axis = sh.parent.worldToLocal(vector(target)).sub(sh.position);
+    const a = el.position.length(), b = el.userData.grip.length(), distance = axis.length();
+    const d = THREE.MathUtils.clamp(distance, Math.abs(a - b) + 1e-6, a + b - 1e-6);
+    if (distance < 1e-8) axis.set(0, 0, 1); else axis.divideScalar(distance);
+    const bend = vector(pole || [side === 'L' ? -.6 : .6, -1, -.25]);
+    bend.addScaledVector(axis, -axis.dot(bend));
+    if (bend.lengthSq() < 1e-8) bend.crossVectors(axis, new THREE.Vector3(0, 1, 0));
+    if (bend.lengthSq() < 1e-8) bend.set(1, 0, 0);
+    const x = (a * a - b * b + d * d) / (2 * d);
+    const elbow = bend.setLength(Math.sqrt(Math.max(0, a * a - x * x))).addScaledVector(axis, x);
+    const forearm = axis.multiplyScalar(d).sub(elbow);
+    sh.quaternion.setFromUnitVectors(el.position.clone().normalize(), elbow.normalize());
+    forearm.applyQuaternion(sh.quaternion.clone().invert());
+    el.quaternion.setFromUnitVectors(el.userData.grip.clone().normalize(), forearm.normalize());
+    return Math.abs(d - distance) < 1e-5;
+  }
+
+  const reactions = { panic: 'panic', deadpan: 'deadpan', doubleTake: 'shocked',
+    sideEye: 'sideEye', facepalm: 'sad', shrug: 'think', flinch: 'shocked' };
+  function react(r, name, elapsed, {side = 1, strength = 1, seated = false} = {}) {
+    if (!Object.hasOwn(reactions, name)) throw new Error('Unknown reaction ' + name);
+    // Reset the base every frame so seeking backwards gives the same silhouette.
+    const t = Math.max(0, elapsed), k = THREE.MathUtils.clamp(strength, 0, 1.5);
+    r.talking = false;
+    pose(r, seated ? 'sit' : 'idle', t);
+    r.face(elapsed < 0 ? 'idle' : reactions[name]).look(null);
+    if (elapsed < 0) return r;
+    const turn = Math.sign(side) || 1;
+    const pop = k * (sstep(0, .17, t) + .19 * Math.sin(18 * t) * Math.exp(-4 * t));
+    const head = r.headPivot.rotation;
+    const arms = [r.L.arm, r.R.arm];
+    const jitter = state.calm ? 0 : Math.sin(t * 27) * Math.exp(-1.6 * t);
+    switch (name) {
+      case 'doubleTake':
+        head.y = turn * k * (.82 * sstep(.06, .21, t) - .73 * sstep(.3, .48, t) + .91 * sstep(.53, .67, t));
+        r.torso.rotation.y = head.y * .26;
+        r.look(turn); break;
+      case 'sideEye': head.y = turn * .23 * sstep(.22, .5, t); head.z = -.1 * pop; r.look(turn); break;
+      case 'deadpan': head.y = 0; head.x = .14 * pop; break;
+      case 'panic':
+      case 'flinch': {
+        const m = name === 'flinch' ? pop * (1 - sstep(.19, .65, t)) : pop;
+        head.x = -.25 * m; head.z = jitter * .09 * m;
+        r.torso.rotation.x = -.16 * m;
+        arms.forEach(({sh, el}, i) => {
+          sh.rotation.z = (i ? 1 : -1) * (.07 + .63 * m);
+          sh.rotation.x -= (.9 + .19 * jitter) * m; el.rotation.x -= 1.36 * m;
+        });
+        break;
+      }
+      case 'shrug':
+        head.z = .23 * pop;
+        arms.forEach(({sh, el}, i) => {
+          sh.rotation.z = (i ? 1 : -1) * (.07 + .58 * pop);
+          el.rotation.z = (i ? 1 : -1) * 1.52 * pop; el.rotation.x = -.55 * pop;
+        }); break;
+      case 'facepalm': {
+        head.x = .38 * pop;
+        const hand = turn > 0 ? 'R' : 'L';
+        const palm = r.handPosition(hand);
+        const box = faceBox(r) || headBox(r);
+        if (box && !box.isEmpty()) {
+          const goal = box.getCenter(new THREE.Vector3());
+          goal.y += .06 * (box.max.y - box.min.y);
+          goal.addScaledVector(r.root.getWorldDirection(new THREE.Vector3()), .07);
+          r.reach(hand, palm.lerp(goal, sstep(.04, .36, t)));
+        }
+        break;
+      }
+    }
+    return r;
   }
 
   // ---------------- poses ----------------
@@ -992,7 +1089,7 @@ function createKit(THREE, renderer) {
   function headBox(r) { return r.headPivot ? _hb.setFromObject(r.headPivot) : null; }       // real head extents (any rig, hats included)
   const _fb2 = new THREE.Box3();
   function faceBox(r) {                                                                   // the face-textured head shape (no neck, no hat)
-    if (r._faceMesh === undefined) { r._faceMesh = null; r.headPivot && r.headPivot.traverse(m => { if (!r._faceMesh && m.isMesh && m.material === r.faceMat) r._faceMesh = m; }); }
+    if (r._faceMesh === undefined) { r._faceMesh = null; r.headPivot && r.headPivot.traverse(m => { if (!r._faceMesh && m.isMesh && (m.material === r.faceMat || (Array.isArray(m.material) && m.material.includes(r.faceMat)))) r._faceMesh = m; }); }
     return r._faceMesh ? _fb2.setFromObject(r._faceMesh) : null; }
   function eyeOf(r, out) { const b = faceBox(r) || headBox(r); if (b && !b.isEmpty()) { b.getCenter(out); out.y += (b.max.y - b.min.y) * .06; }
     else out.copy(r.root.position).setY((r.opts.height || 2.5) * .9); return out; }
@@ -1588,7 +1685,8 @@ function createKit(THREE, renderer) {
     allTex.forEach(t => { if (t.userData.crisp) return; t.magFilter = t.userData.linear ? THREE.LinearFilter : tf; t.needsUpdate = true; }); outlines.forEach(o => o.visible = !!st.outline); resize();
   }
   // ---------------- shadow map: depth from the sun, centred a little in front of the camera ----------------
-  const SH = 4096, shadowRT = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH), depthBuffer: true });
+  const SH = window.__vibePreview ? 1024 : 4096;
+  const shadowRT = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH), depthBuffer: true });
   U.uShadowMap.value = shadowRT.depthTexture; U.uShadowTexel.value = 1 / SH;
   const lightCam = new THREE.OrthographicCamera(-30, 30, 30, -30, .5, 200), depthMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   camera.layers.enable(1);
@@ -1614,12 +1712,132 @@ function createKit(THREE, renderer) {
     scene.overrideMaterial = null; scene.background = bg;
   }
   // ---------------- voices: real audio loudness drives mouths (see scripts/envelope.py) ----------------
-  const voices = [];
-  function voice(name, envelope, start = 0) { voices.push({ name, env: envelope.env || envelope, fps: envelope.fps || 30, start }); }
+  const voices = [], captions = [];
+  function captionTrack(lines) {
+    const tokenizer = new Intl.Segmenter('th', {granularity: 'word'});
+    for (const line of lines) {
+      const {start, end, t, who} = line;
+      if (!(end > start && start >= 0) || (captions.length && captions.at(-1).end > start + .001))
+        throw Error('Captions must be ordered and non-overlapping');
+      let words;
+      if (line.words?.length) {
+        words = line.words.map(w => ({text: w.text, start: t + w.start, end: t + w.end}));
+      } else {
+        const tokens = [];
+        for (const {segment, isWordLike} of tokenizer.segment(line.text)) {
+          if (!isWordLike && tokens.length) tokens[tokens.length - 1] += segment;
+          else tokens.push(segment);
+        }
+        // Weight by written length over active voice frames, skipping long silences.
+        const voice = voices.find(v => v.name === who && v.start === t);
+        const speech = [];
+        voice?.env.forEach((level, i) => {
+          const tick = t + i / voice.fps;
+          if (level > .08 && tick >= start && tick < end) speech.push(tick);
+        });
+        const weight = tokens.map(s => Math.max(1, s.trim().replace(/\p{M}/gu, '').length));
+        const total = weight.reduce((a, b) => a + b, 0);
+        let cursor = start, sum = 0;
+        words = tokens.map((text, i) => {
+          const from = cursor, ratio = (sum += weight[i]) / total;
+          cursor = ratio === 1 ? end : speech.length >= total ?
+            speech[Math.floor(speech.length * ratio)] : start + (end - start) * ratio;
+          return {text, start: from, end: cursor};
+        });
+      }
+      captions.push({...line, words});
+    }
+  }
+
+  function paintCaption(element, time) {
+    const line = captions.find(c => c.start <= time && time < c.end);
+    if (!line) { element.replaceChildren(); element.hidden = true; return; }
+    if (line.kinetic) {
+      element._line = null;
+      motion.caption(element, line.words, time, line);
+      element.hidden = false;
+      return;
+    }
+    element._motionWords = null;
+    element.hidden = false;
+    if (element._line !== line || !element.childElementCount) {
+      element._line = line;
+      element.replaceChildren(...line.words.map(w => {
+        const span = document.createElement('span');
+        span.style.cssText = 'display:inline-block;white-space:pre-wrap;transform-origin:center bottom';
+        span.textContent = w.text;
+        return span;
+      }));
+    }
+    line.words.forEach((word, i) => {
+      const span = element.children[i], on = time >= word.start && time < word.end;
+      const strong = line.emphasis?.includes(word.text.trim());
+      span.style.color = on ? line.color || '#FFE356' : '';
+      span.style.transform = on && !state.calm ? 'scale(' + (1 + (strong ? .17 : .08) *
+        Math.sin(Math.PI * Math.min(1, (time - word.start) / .2))) + ')' : '';
+    });
+  }
+
+  // Called by the preview checker only. Screen-space warnings are review prompts.
+  function inspectFrame(shots, time, element) {
+    const notes = [], w = innerWidth, h = innerHeight, tall = w / h < .7;
+    const cap = element && !element.hidden && element.textContent ? element : document.getElementById('cap');
+    let bounds = null;
+    if (cap && cap.textContent && !cap.hidden) {
+      const range = document.createRange();
+      range.selectNodeContents(cap);
+      bounds = range.getBoundingClientRect();
+      if (bounds.left < w * .05 || bounds.right > w * (tall ? .89 : .95) || bounds.top < h * .05 ||
+          bounds.bottom > h * (tall ? .833 : .88)) notes.push('caption outside safe area');
+    }
+    const active = shots?.find(s => time >= s.t[0] && time < s.t[1]);
+    const subjects = [active?.shot?.on].flat().filter(Boolean);
+    const ray = new THREE.Raycaster();
+    for (const r of rigs) {
+      const expected = subjects.includes(r.name) || subjects.includes(r);
+      let visible = true;
+      for (let obj = r.root; obj; obj = obj.parent) visible &&= obj.visible;
+      const eye = eyeOf(r, new THREE.Vector3());
+      const point = eye.clone().project(camera);
+      if (!visible || Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) > 1) {
+        if (expected) notes.push('subject outside frame: ' + r.name);
+        continue;
+      }
+      if (expected) {
+        const dir = eye.clone().sub(camera.position);
+        ray.far = dir.length() - .15;
+        ray.set(camera.position, dir.normalize());
+        const hit = ray.intersectObject(world, true).find(({object}) => {
+          if (object.material?.transparent) return false;
+          for (let o = object; o; o = o.parent) if (!o.visible || o === r.root) return false;
+          return true;
+        });
+        if (hit) notes.push('possible obstruction: ' + r.name);
+      }
+      const box = faceBox(r);
+      if (bounds && box && !box.isEmpty()) {
+        const rect = new THREE.Box2();
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z]) {
+            const p = new THREE.Vector3(x, y, z).project(camera);
+            rect.expandByPoint(new THREE.Vector2((1 + p.x) * w / 2, (1 - p.y) * h / 2));
+          }
+        if (rect.min.x < bounds.right && rect.max.x > bounds.left && rect.min.y < bounds.bottom && rect.max.y > bounds.top)
+          notes.push('caption may cover face: ' + r.name);
+      }
+    }
+    return notes;
+  }
+  function voice(name, envelope, start = 0, engine = 'recording') {
+    voices.push({ name, env: envelope.env || envelope, fps: envelope.fps || 30, start, engine });
+  }
   function applyVoices(time) {
-    rigs.forEach(r => { r.voiceLevel = null; });
+    rigs.forEach(r => {
+      r.voiceLevel = null;
+      if (voices.some(v => v.name === r.name)) r.talking = false;
+    });
     voices.forEach(v => { const i = Math.floor((time - v.start) * v.fps); if (i < 0 || i >= v.env.length) return;
-      rigs.forEach(r => { if (r.name === v.name) { r.voiceLevel = Math.max(r.voiceLevel || 0, v.env[i]); r.talking = v.env[i] > .08; } }); });
+      rigs.forEach(r => { if (r.name === v.name) { r.voiceLevel = Math.max(r.voiceLevel || 0, v.env[i]); r.talking = r.voiceLevel > .08; } }); });
   }
   // ---------------- VFX: particles, cartoon marks, text pops, screen effects ----------------
   // All stateless: every particle's position is a formula of time (birth, velocity, gravity, drag),
@@ -1984,7 +2202,7 @@ function createKit(THREE, renderer) {
   }
   function render(time = 0, realT = time) {
     updateEnv(time); updateVfx(time, realT);
-    if (voices.length) applyVoices(time);
+    if (voices.length) applyVoices(realT);
     rigs.forEach(r => { if (r.root.parent) { updateFace(r, time); r.blob.position.set(r.root.position.x, .03, r.root.position.z); } });
     billboards.forEach(b => { if (!b.root.parent) return; const p = b.root.position; b.root.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z); });
     post.material.uniforms.uTime.value = time % 10 + 1;
@@ -2021,7 +2239,15 @@ function createKit(THREE, renderer) {
     if (o.shots && o.lint !== false && !rendering) lintShots(o.shots, o.frame).forEach(w => console.warn('[vibe-lint] ' + w));
     let T = +(frozen || 0), playing = !frozen && !rendering; const audio = o.audio && !rendering ? new Audio(o.audio) : null;
     const nodraw = Q.get('nodraw') === '1';                         // render.py's sound pass: run the clip's logic (cues, footsteps) without drawing
-    const draw = t => { const w = warp(t); nowT = w; o.frame(w); if (!nodraw) render(w, t); o.onTick && o.onTick(t); };
+    const draw = t => {
+      const w = warp(t); nowT = w;
+      o.frame(w);
+      if (!nodraw) {
+        render(w, t);
+        if (o.captionElement && captions.length) paintCaption(o.captionElement, t);
+      }
+      o.onTick && o.onTick(t);
+    };
     const ctl = {
       get time() { return T; }, get playing() { return playing; },
       play() { playing = true; if (audio) { audio.currentTime = T; audio.play().catch(() => {}); } }, pause() { playing = false; if (audio) audio.pause(); },
@@ -2032,12 +2258,27 @@ function createKit(THREE, renderer) {
     (o.shots || []).forEach((S, i) => {
       cues.push({ t: S.t[0], type: i ? 'cut' : 'start', whip: !!S.whip, shake: !!S.shake });
       if (S.fadeIn) cues.push({ t: S.t[0], type: 'fadein', dur: S.fadeIn }); if (S.fadeOut) cues.push({ t: S.t[1] - S.fadeOut, type: 'fadeout', dur: S.fadeOut });
-      (S.caps || []).forEach((c, j, arr) => { const t = S.t[0] + (S.t[1] - S.t[0]) * j / arr.length;
+      if (!o.captionElement || !captions.length) (S.caps || []).forEach((c, j, arr) => { const t = S.t[0] + (S.t[1] - S.t[0]) * j / arr.length;
         cues.push({ t, type: 'caption', who: c && typeof c === 'object' ? c.who || null : null, len: (S.t[1] - S.t[0]) / arr.length }); });
     });
+    if (o.captionElement) captions.forEach(c => cues.push({t: c.start, type: 'caption',
+      who: c.who, len: c.end - c.start, text: c.text, timing: c.timing}));
     logEvents = rendering;
     vfxCues.forEach(c => cues.push(c));
+    let lost = false;
+    renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
     window.vibe = { duration: o.duration, fps: o.fps || 30, setTime(t) { T = t; draw(t); return true; }, ready: true, events,
+      get contextLost() { return lost || renderer.getContext().isContextLost(); },
+      get usesPsx() { return rigs.some(r => r.opts.rig === 'psx'); },
+      inspectFrame: () => inspectFrame(o.shots, nowT, o.captionElement),
+      get speech() {
+        return voices.map(v => {
+          const first = v.env.findIndex(level => level > .08);
+          const last = v.env.findLastIndex(level => level > .08);
+          return {who:v.name, engine:v.engine, t:v.start + Math.max(first,0)/v.fps,
+            end:v.start + (last+1)/v.fps, silent:first < 0};
+        });
+      },
       cues, scene: sceneInfo ? { name: sceneInfo.name, variant: sceneInfo.variant } : null, mood: o.mood || 'light' };
     if (rendering) { document.documentElement.classList.add('render'); draw(T); return ctl; }
     const clock = new THREE.Clock();
@@ -2051,9 +2292,83 @@ function createKit(THREE, renderer) {
   // budget check: live particle buffers / counts (what game-vfx calls the effect budget); check.py prints it
   function vfxStats() { let particles = 0, draws = 0; vfxItems.forEach(it => { if (it.obj) { draws++; particles += it.obj.geometry.attributes.position.count; } }); return { draws, particles, debris: debris.length }; }
   function clearVfx() { vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; U.uPLI.value = 0; }
-  function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; voices.length = 0; }
+  function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; voices.length = 0; captions.length = 0; }
 
-  const kitApi = { detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, FACES, MOUTHS, state, rigs, U, TX,
+  const motion = createVibeMotion(camera, state);
+  const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
     mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
+}
+
+// Vibe motion presets. Sample from absolute time so frame seeks never accumulate offsets.
+function createVibeMotion(camera, state) {
+  const clamp = n => Math.max(0, Math.min(1, n));
+  const mix = (a, b, k) => a + (b - a) * k;
+  const smooth = k => k * k * (3 - 2 * k);
+  const lerp3 = (a, b, k) => a.map((x, i) => mix(x, b[i], k));
+  function progress(t, start, duration) {
+    if (![t, start, duration].every(Number.isFinite) || duration <= 0)
+      throw new RangeError('Use finite times in seconds and a positive duration');
+    return clamp((t - start) / duration);
+  }
+  const curves = {
+    rise: k => [0, 42 * (1 - k), .96 + .04 * k, 0],
+    pop: k => [0, 0, 1 + 2.6 * (k - 1) ** 3 + 1.6 * (k - 1) ** 2, 0],
+    whip: k => [128 * (1 - k), 0, 1, -7 * (1 - k)],
+    stamp: k => [0, 0, 1 + .46 * (1 - k) ** 3, 9 * (1 - k)],
+    fade: () => [0, 0, 1, 0],
+  };
+  function pose(name, t, start = 0, duration = .36) {
+    if (!Object.hasOwn(curves, name)) throw new Error('Unknown motion preset: ' + name);
+    const k = smooth(progress(t, start, duration));
+    const [x, y, scale, rotation] = curves[state.calm ? 'fade' : name](k);
+    return {x, y, scale, rotation, opacity: name === 'fade' || state.calm ? k : clamp(k * 3)};
+  }
+  function move(t, {start = 0, duration, from, to = from, target, endTarget = target, orbit = 0, roll = 0}) {
+    const k = state.calm ? 0 : smooth(progress(t, start, duration));
+    const look = lerp3(target, endTarget, k);
+    const [x, y, z] = lerp3(from, to, k);
+    const a = orbit * k, s = Math.sin(a), c = Math.cos(a);
+    camera.position.set(look[0] + (x - look[0]) * c + (z - look[2]) * s, y,
+      look[2] + (z - look[2]) * c - (x - look[0]) * s);
+    camera.lookAt(...look);
+    camera.rotateZ(roll * Math.sin(Math.PI * k));
+    camera.updateMatrixWorld();
+  }
+  // Map a moving object's world position into an overlay's pixel coordinates.
+  function project(point, width, height) {
+    const p = point.clone().project(camera);
+    return {x: (1 + p.x) * width / 2, y: (1 - p.y) * height / 2, visible: Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) <= 1};
+  }
+  function match(t, {start, duration, from, to, arc = 0}) {
+    const k = smooth(progress(t, start, duration));
+    const u = state.calm ? Number(k >= .5) : k;
+    const rect = {};
+    for (const key of ['x','y','width','height','radius','rotation'])
+      rect[key] = mix(from[key] ?? 0, to[key] ?? 0, u);
+    rect.y -= arc * 4 * u * (1 - u);
+    return {...rect, mix: k};
+  }
+  // Timed words use absolute seconds. The caller owns layout and font choice.
+  function caption(element, words, t, {color = '#ffe356', emphasis = [], strength = 1} = {}) {
+    if (element._motionWords !== words || element.childElementCount !== words.length) {
+      element._motionWords = words;
+      element.replaceChildren(...words.map(w => {
+        const span = element.ownerDocument.createElement('span');
+        span.style.cssText = 'display:inline-block;white-space:pre-wrap;transform-origin:center bottom';
+        span.textContent = w.text;
+        return span;
+      }));
+    }
+    element.hidden = !words.length || t < words[0].start || t >= words[words.length - 1].end;
+    words.forEach((w, i) => {
+      const span = element.children[i], on = t >= w.start && t < w.end;
+      const weight = emphasis.includes(w.text.trim()) ? 1 : .52;
+      const pulse = on && !state.calm ? weight * clamp(strength) *
+        Math.sin(Math.PI * clamp((t - w.start) / Math.min(.28, w.end - w.start))) : 0;
+      span.style.color = on ? color : '';
+      span.style.transform = pulse ? 'translateY(' + (-.105 * pulse) + 'em) scale(' + (1 + .13 * pulse) + ')' : '';
+    });
+  }
+  return {pose, move, project, match, caption};
 }
