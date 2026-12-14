@@ -69,6 +69,8 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 - Objects that must not cast (ceilings, glass, light panels): `kit.noCast(mesh)`.
 - Shadows cover ~32×32 units centred 9 units in front of the camera; very wide shots lose distant shadows (fine — fog hides them).
 
+**Real skies.** `kit.environment(ASSETS.sky)` lights the set from a Poly Haven HDRI: the sun's direction, colour and strength come from the photo, the sky light is the photo's own colours (blue from above, warm bounce from the ground), and the backdrop is the photo. Pick the HDRI for the beat (clear noon, overcast, sunset) instead of hand-tuning `kit.U`; `rotate` turns it to put the sun where the shot needs it. The style still applies on top (toon bands, grain, palette).
+
 ## Night, lamps, rain and wet streets
 
 `kit.buildScene(name, 'rain')` is a rainy night: overcast (no moon shadows), very little fill, wet ground, rain with ripples, and the set's own street lamps (soi: lamps on the poles, one casting real shadows, plus cool strip lights under the shop awnings). `'night'` gets the same lamps on dry ground. Best with `style: 'real'` or `'soft'`; it also works in PS1, toon and the rest.

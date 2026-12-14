@@ -33,6 +33,26 @@ renderer.setAnimationLoop(now => { const T = now / 1000; hero.pose('walk', T); k
 
 Sets keep a walkable lane along z at x≈0 (z −60..60). Office is a 22×34 room centred at origin (desks at x ±5).
 
+## Real-world CC0 assets (Poly Haven, ambientCG)
+
+Declare them once in the page, as strict JSON; `scripts/build.py` downloads, processes and embeds them (cache: `VIBE_ASSET_CACHE`, else the user cache folder `vibe-studio/assets`):
+
+```js
+const ASSETS = /*@ASSETS*/{"sky": "hdri:kloofendal_48d_partly_cloudy_puresky", "road": "tex:asphalt_02", "mud": "tex:ambientcg:Ground054", "plant": "model:potted_plant_04"};
+```
+
+Spec: `hdri:<id>` (Poly Haven, default `@2k`), `tex:<id>` (Poly Haven, `@1k`), `tex:ambientcg:<AssetId>`, `model:<id>` (Poly Haven glTF → GLB), or a local path (`hdri:./sky.hdr`, `tex:./folder-or.zip`, `model:./chair.glb`). Find ids with `python3 scripts/cc0.py search hdri sunny city` (`--ambientcg` for ambientCG textures). An asset that fails (offline, unknown id) becomes `null`: the calls below warn `[vibe-assets]` in the console and keep the kit look. `--offline` uses only the cache.
+
+| call | does |
+|---|---|
+| `environment(a, { intensity, sun, ambient, rotate, background, backgroundIntensity, fog })` | HDRI → sun direction/colour/strength (shadows follow it), sky light as spherical harmonics, horizon-coloured fog and, on outdoor sets, the photo as the sky backdrop. `rotate` (degrees) turns the HDRI and its sun together. Stays on through later `buildScene` calls and wins over the variant's light; `environment(null)` + `buildScene` turns it off |
+| `surface(name, a, { scale, normalScale })` | swaps a built-in texture (`kit.TX`: asphalt sidewalk tiles wood sand grass dirt rock snow …) for a PBR texture in every set, including materials already built. `scale` = repeats per kit tile |
+| `pbr(a, { color, scale, normalScale, amb, side })` | material with colour + normal + roughness maps for your own meshes (falls back to a plain colour) |
+| `model(a, { at: [x, z], y, yaw, height, scale, ground, parent, noCast, walkable, amb })` | static glTF model as kit meshes: base colour, normal and roughness maps. Default `scale` 2.5/1.75 (metres → kit units); `height` scales to that height; feet on the ground unless `ground: false`. Returns a group (`userData.size`) |
+| `assetsPending` | images still decoding; `window.vibe.ready` waits for 0 |
+
+Licence: Poly Haven and ambientCG assets are CC0 (free for any use, no attribution required). Poly Haven's API asks for a unique User-Agent (`VIBE_ASSET_UA`, default `vibe-studio-assets/1.0`) and a "Powered by Poly Haven" credit, which build.py writes to `<out>.credits.txt`.
+
 ## Characters — `makeCharacter(opts)` → rig
 
 | option | values (default) |

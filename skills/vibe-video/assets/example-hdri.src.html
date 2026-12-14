@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · real sky (HDRI) + CC0 textures</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* DEMO: kit.environment (Poly Haven HDRI as sun + sky light + backdrop), kit.surface (CC0 PBR asphalt), kit.model (CC0 GLB).
+   ?env=0 turns the HDRI off to compare with the kit's own light. Build with scripts/build.py; add --offline to use only cached assets. */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">SOFT 3D</span> · <span id="shotName">SHOT 1/6</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: SOFT 3D</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: PAPER</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// Real-world CC0 assets. scripts/build.py downloads them once (asset cache), processes and embeds them here.
+// "hdri:<id>[@1k|2k|4k]" Poly Haven HDRI · "tex:<id>" Poly Haven texture · "tex:ambientcg:<Id>" ambientCG material · "model:<id>" Poly Haven model
+// A local file works too: "hdri:./my.hdr", "tex:./my-texture-folder", "model:./chair.glb". Anything that can't be fetched arrives as null:
+// the kit warns in the console and keeps its own look, so the clip still renders offline.
+const ASSETS = /*@ASSETS*/{"sky": "hdri:kloofendal_48d_partly_cloudy_puresky", "road": "tex:asphalt_02", "plant": "model:potted_plant_04"};
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'human', hero;
+
+const HERO = kit.keys({
+  0:   { pos: [1, 0, -6], yaw: 'path', pose: 'walk', ease: 'linear' },
+  6.5: { pos: [1, 0, 1.8], ease: 'out' },
+  6.55:{ pose: 'idle' }
+}, { mass: 'normal', smooth: true });
+
+function build() {
+  if (Q.get('env') !== '0') kit.environment(ASSETS.sky, { rotate: +(Q.get('rot') || 0) });   // sun, sky light, fog colour and backdrop from the photo
+  else kit.environment(null);
+  kit.surface('asphalt', ASSETS.road, { scale: 2 });          // every kit asphalt (road, lanes) becomes the scanned asphalt
+  kit.buildScene('soi', 'day'); kit.clearCast();
+  kit.model(ASSETS.plant, { at: [2.3, 2.6], height: 1.1 });     // feet on the ground, scaled to 1.1 m
+  kit.model(ASSETS.plant, { at: [-.3, 2.6], height: .9, yaw: 1.2 });
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#5b6b8a', sleeve: '#5b6b8a', pants: '#2f3542', hair: '#1c1c1c', skin: '#f1cfae' });
+}
+
+const DUR = 8;
+const SHOTS = [
+  { t: [0, 4], caption: 'ท้องฟ้าจริงจาก Poly Haven', keys: kit.keys({ 0: { pos: [5, 1.4, -6], look: [1, 1.1, -5], lens: 28 }, 4: { pos: [5, 1.6, -2], look: [1, 1.1, -1.5] } }, { smooth: true }) },
+  { t: [4, 8], caption: 'แสงแดดกับเงาตามรูป', keys: kit.keys({ 4: { pos: [1.4, 1.5, 6], look: [1, 1, 1], lens: 32 }, 8: { pos: [2.4, 1.3, 5], look: [1, 1, 1.6] } }, { smooth: true }) }
+];
+
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  HERO.apply(hero, T);
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>

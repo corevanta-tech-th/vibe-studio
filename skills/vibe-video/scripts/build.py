@@ -1,13 +1,17 @@
 """Inline assets/kit.js (and the Kanit caption font) into a page.
 
-Usage: python3 build.py page.src.html out.html [--voices voices.js]
+Usage: python3 build.py page.src.html out.html [--voices voices.js] [--offline]
 Markers in the page:
   /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit); its /*@MODELS*/ gets assets/models/*.glb
   /*@VOICES*/ inside build() (optional) — replaced by the kit.voice(...) calls in --voices (scripts/voices.py), else nothing
   /*@FONTS*/  inside <style> (optional) — replaced by @font-face rules for Kanit 800 (Thai + Latin)
               embedded as data URIs, so captions and signs render the same offline and in MP4 renders.
+  /*@ASSETS*/{"sky": "hdri:<id>", "road": "tex:<id>", "bench": "model:<id>"}   (optional) — CC0 assets from Poly Haven /
+              ambientCG (or local files), downloaded once into the asset cache (scripts/cc0.py), processed and embedded.
+              An asset that can't be fetched becomes null: the page warns and keeps the kit's own look.
+              Credits go to <out>.credits.txt.
 """
-import argparse, base64, hashlib, json, pathlib, sys
+import argparse, base64, hashlib, json, pathlib, re, sys
 from runtime import ROOT
 
 root = ROOT / 'assets'
@@ -16,6 +20,7 @@ parser.add_argument('source', type=pathlib.Path)
 parser.add_argument('output', type=pathlib.Path)
 parser.add_argument('--voices', type=pathlib.Path)
 parser.add_argument('--plan', type=pathlib.Path, help='selected opening JSON')
+parser.add_argument('--offline', action='store_true', help='use only cached assets for /*@ASSETS*/, no downloads')
 args = parser.parse_args()
 voices = args.voices.read_text(encoding='utf-8-sig') if args.voices else ''
 src = args.source.read_text(encoding='utf-8-sig')
@@ -28,6 +33,30 @@ if args.plan:
     src = src.replace('/*@PLAN*/null', json.dumps(plan).replace('<', r'\u003c'))
 if voices and '/*@VOICES*/' not in src:
     sys.exit('missing /*@VOICES*/ inside build()')
+m = re.search(r'/\*@ASSETS\*/\s*(\{[^{}]*\})', src)
+if m:
+    import cc0
+    try:
+        specs = json.loads(m.group(1))
+    except json.JSONDecodeError as e:
+        sys.exit(f'/*@ASSETS*/ must be strict JSON {{"name": "hdri:<id>", ...}}: {e}')
+    payloads, credits = {}, []
+    for name, spec in specs.items():
+        try:
+            p = cc0.resolve(spec, base=args.source.parent, offline=args.offline)
+            print('asset', name, '←', cc0.summary(p))
+            payloads[name] = p; credits.append(p['credit'])
+        except Exception as e:                       # offline-safe: keep building, the page falls back to the kit look
+            print(f'warning: asset {name} ({spec}) not embedded: {e}', file=sys.stderr)
+            payloads[name] = None
+    blob = json.dumps(payloads, separators=(',', ':')).replace('<', r'\u003c')
+    src = src[:m.start()] + blob + src[m.end():]
+    if credits:
+        lines = ['Assets used in this clip (CC0, free for any use):'] + ['- ' + c for c in credits]
+        if any('Poly Haven' in c for c in credits):
+            lines.append('Powered by Poly Haven (polyhaven.com)')
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.with_name(args.output.name + '.credits.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 if '/*@KIT*/' not in src:
     sys.exit('no /*@KIT*/ marker in ' + str(args.source))
 kit = (root / 'kit.js').read_text(encoding='utf-8')
