@@ -48,7 +48,9 @@ function createKit(THREE, renderer) {
     uLampDir: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1, 0, -2)) }, uLampN: { value: 0 }, uLampShadow: { value: -1 },
     // wet ground (kit.wet): wetness, puddles, rain ripples, planar reflection
     uWet: { value: 0 }, uPuddle: { value: 0 }, uRainI: { value: 0 }, uReflOn: { value: 0 }, uReflPass: { value: 0 }, tRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() },
-    uTime: { value: 0 }, uWind: { value: 0 }, uCloud: { value: 0 }   // environment life: clock, wind strength (gusty), drifting cloud shadows
+    uTime: { value: 0 }, uWind: { value: 0 }, uCloud: { value: 0 },   // environment life: clock, wind strength (gusty), drifting cloud shadows
+    // image-based light (kit.environment): order-2 spherical-harmonic ambient from an HDRI, turned about y by uEnvRot (cos, sin)
+    uEnvOn: { value: 0 }, uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uEnvRot: { value: new THREE.Vector2(1, 0) }
   };
   const VS = `uniform vec2 uRes; uniform float uSnap, uFogNear, uFogFar, uTime, uWind, sway; attribute vec3 normalS;
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld;
@@ -70,7 +72,8 @@ function createKit(THREE, renderer) {
     gl_Position=p; vUv=uv; vUvA=uv*p.w; vW=p.w;
     vN=normalize(mat3(modelMatrix)*objectNormal); vNS = dot(objNS,objNS)>0.01 ? normalize(mat3(modelMatrix)*objNS) : vN;
     vFog=smoothstep(uFogNear,uFogFar,-mv.z); }`;
-  const FS = `uniform sampler2D map, uShadowMap; uniform mat4 uShadowMat;
+  const FS = `uniform sampler2D map, uShadowMap, nmap, rmap; uniform mat4 uShadowMat;
+  uniform float useNmap, useRmap, nScale, equirect, uEnvOn; uniform vec2 uvMul, uEnvRot; uniform vec3 uSH[9];
   uniform float useMap, ambK, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
@@ -104,10 +107,23 @@ function createKit(THREE, renderer) {
       vec2 d = p - ctr; float r = length(d), rad = t*.32, w = smoothstep(.035, 0., abs(r - rad))*(1. - t);
       g += d/max(r, 1e-3) * sin((r - rad)*70.) * w; }
     return g*.35; }
+  vec3 envDir(vec3 d){ return vec3(uEnvRot.x*d.x + uEnvRot.y*d.z, d.y, -uEnvRot.y*d.x + uEnvRot.x*d.z); }   // world → HDRI frame (kit.environment rotate)
+  vec3 shAmb(vec3 n){ n = envDir(n);          // diffuse light from the HDRI (irradiance / pi, pre-scaled by scripts/cc0.py)
+    return max(uSH[0]*.282095 + uSH[1]*(.488603*n.y) + uSH[2]*(.488603*n.z) + uSH[3]*(.488603*n.x) + uSH[4]*(1.092548*n.x*n.y)
+      + uSH[5]*(1.092548*n.y*n.z) + uSH[6]*(.315392*(3.*n.z*n.z - 1.)) + uSH[7]*(1.092548*n.x*n.z) + uSH[8]*(.546274*(n.x*n.x - n.y*n.y)), vec3(0.)); }
+  vec3 perturb(vec3 N, vec2 uv){              // tangent-space (OpenGL) normal map without tangents: frame from screen derivatives
+    vec3 dp1 = dFdx(vWorld), dp2 = dFdy(vWorld); vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+    vec3 p2 = cross(dp2, N), p1 = cross(N, dp1), T = p2*du1.x + p1*du2.x, B = p2*du1.y + p1*du2.y;
+    float s = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-20)); vec3 m = texture2D(nmap, uv).xyz*2. - 1.; m.xy *= nScale;
+    return normalize(mat3(T*s, B*s, N)*m); }
   void main(){ if(uReflPass > .5 && vWorld.y < .012) discard;            // reflection pass: the mirror plane and anything under it stay out
-    vec2 uv=mix(vUv,vUvA/vW,uAffine); uv.x += scroll*uTime;
+    vec2 uv=mix(vUv,vUvA/vW,uAffine)*uvMul; uv.x += scroll*uTime;
+    if(equirect > .5){ vec3 d = envDir(normalize(vWorld - cameraPosition));   // HDRI backdrop: look the view direction up in the equirect image
+      uv = vec2(atan(d.z, d.x)*.1591549 + .5, asin(clamp(d.y, -1., 1.))*.3183099 + .5); }
     vec4 tx = useMap>0.5 ? texture2D(map,uv) : vec4(1.0); if(tx.a < .5) discard; vec3 t = tx.rgb; vec3 base=color*t;   // alpha < .5 = hole (face decals)
     vec3 N = normalize(uSmoothN>0.5 ? vNS : vN);
+    if(useNmap > .5) N = perturb(N, uv);
+    float rough = useRmap > .5 ? texture2D(rmap, uv).g : -1.;            // roughness map (grey; glTF metal-rough keeps it in g)
     // wet ground: floor-facing surfaces near street level get darker, glossier, puddled and reflective
     float floorK = smoothstep(.85, .97, N.y) * (1. - smoothstep(.06, .4, vWorld.y)), wet = uWet*floorK;
     float pm = wet > 0. ? uPuddle*smoothstep(.5, .6, vn(vWorld.xz*.42)*.65 + vn(vWorld.xz*1.3 + 3.)*.35)*floorK : 0.;
@@ -118,13 +134,14 @@ function createKit(THREE, renderer) {
     if(uCloud > 0.){ vec2 q = vWorld.xz*.035 + uTime*vec2(.045, .018)*(1. + uWind); float n = vn(q)*.65 + vn(q*2.3 + 7.)*.35;   // cloud shadows sliding over the set
       key *= 1. - uCloud*smoothstep(.48, .72, n); }
     if(uBands>0.5) key = floor(key*uBands+0.5)/uBands;
-    vec3 hemi = mix(uGround, uSky, N.y*0.5+0.5);
+    vec3 hemi = uEnvOn > .5 ? shAmb(N) : mix(uGround, uSky, N.y*0.5+0.5);
     vec3 light = uSunColor*key*uDiff*uKey + hemi*uAmb*uFill*ambK;      // sun (shadowed) + sky/ground bounce (ambK < 1: indoors, less sky)
     if(uPLI > 0.){ vec3 dl = uPLPos - vWorld; float dd = dot(dl, dl); light += uPLColor*uPLI*max(dot(N, dl*inversesqrt(dd)), 0.)/(1. + dd*.18); }   // VFX light (explosions, fire, flashes)
     vec3 V = normalize(cameraPosition - vWorld), H = normalize(uLight + V);
-    float spec = uSpec>0.0 ? pow(max(dot(N,H),0.0), 40.0)*uSpec*key : 0.0;
+    float glo = rough >= 0. ? (1. - rough)*(1. - rough) : 1., shn = rough >= 0. ? mix(160., 6., rough) : 40.;   // roughness: tighter, stronger highlights where smooth
+    float spec = uSpec>0.0 ? pow(max(dot(N,H),0.0), shn)*uSpec*key*(rough >= 0. ? glo*(shn + 8.)/48. : 1.) : 0.0;
     // lamps: inverse-square falloff with a smooth range window, soft spot cone, glossy highlight (much sharper on wet ground)
-    vec3 lampSpec = vec3(0.); float shin = mix(18., 220., max(wet, pm)), sAmt = max(uSpec*.4, .03) + wet*.9 + pm*1.6;
+    vec3 lampSpec = vec3(0.); float shin = mix(rough >= 0. ? shn*.5 : 18., 220., max(wet, pm)), sAmt = (max(uSpec*.4, .03) + wet*.9 + pm*1.6)*(rough >= 0. ? .4 + glo : 1.);
     for(int i=0;i<8;i++){ if(float(i) >= uLampN) break;
       vec3 dl = uLampPos[i].xyz - vWorld; float d2 = dot(dl, dl), d = sqrt(d2); vec3 L = dl/max(d, 1e-4);
       float win = pow(clamp(1. - pow(d/uLampPos[i].w, 4.), 0., 1.), 2.), att = win/(d2 + .6);
@@ -134,6 +151,9 @@ function createKit(THREE, renderer) {
       lampSpec += Li*pow(max(dot(Nw, normalize(L + V)), 0.), shin)*sAmt*(shin + 8.)/36.; }
     float glow = (emisMask>0.5 && t.r>0.8 && t.g>0.65 && t.b<0.6) ? 1.0 : 0.0;
     vec3 c = (unlit>0.5 || glow>0.5) ? base : base*light + spec*uSunColor + lampSpec;
+    if(uEnvOn > .5 && uSpec > 0. && unlit < .5){   // sky sheen: the HDRI's light reflected at grazing angles, stronger on smooth surfaces
+      float r = rough >= 0. ? rough : .7, F = .04 + .96*pow(1. - max(dot(N, V), 0.), 5.);
+      c += shAmb(reflect(-V, N))*F*(1. - r)*(1. - r)*uSpec; }
     if(uReflOn > .5 && wet > 0. && unlit < .5){      // planar reflection: mirror in puddles, a blurred sheen (stretched toward the viewer) on wet asphalt
       vec4 rp = uReflMat*vec4(vWorld, 1.); vec2 ruv = rp.xy/rp.w + rip*.05;
       float rough = mix(.028, .003, pm); vec3 rc = vec3(0.);
@@ -142,10 +162,16 @@ function createKit(THREE, renderer) {
       float F = .03 + .97*pow(1. - max(dot(Nw, V), 0.), 5.), kr = clamp(F*(.55 + .45*pm)*1.6 + pm*.35, 0., .95)*wet;
       c = mix(c, rc, kr); }
     gl_FragColor=vec4(mix(c,uFogColor,vFog*(1.0-glow*0.75)*(1.0-noFog)),1.0); }`;
+  // mat(color, map, { unlit, glow, side, amb, noFog, sway, scroll, normalMap, roughMap, normalScale, uvScale, equirect })
+  // a map made by kit.surface / kit.pbr carries its normal + roughness maps (map.userData.pbr), so mat('#fff', TX.asphalt) picks them up
   function mat(color, map, o = {}) {
-    return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: o.side || THREE.FrontSide,
+    const pb = (map && map.userData.pbr) || {}, nm = o.normalMap || pb.normal || null, rm = o.roughMap || pb.rough || null, mul = o.uvScale ?? pb.scale ?? 1;
+    const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: o.side || THREE.FrontSide,
       uniforms: { ...U, color: { value: new THREE.Color(color) }, map: { value: map || null }, useMap: { value: map ? 1 : 0 },
-        unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 } } });
+        unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 },
+        nmap: { value: nm }, useNmap: { value: nm ? 1 : 0 }, rmap: { value: rm }, useRmap: { value: rm ? 1 : 0 }, nScale: { value: o.normalScale ?? pb.normalScale ?? 1 },
+        uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 } } });
+    return m;
   }
 
   // ---------------- tiny textures ----------------
@@ -383,7 +409,125 @@ function createKit(THREE, renderer) {
     if (variant === 'night' && sceneInfo.lamps && ambOpt.lamps !== false)                          // night sets light their own street lamps
       sceneInfo.lamps.forEach((p, i) => lamp(Array.isArray(p) ? { pos: p, dir: [0, -1, 0], cone: 58, intensity: 26, range: 15, color: i % 3 === 1 ? '#ffd9a0' : '#ffb867', beam: rainy ? 1 : .5, shadow: i === (sceneInfo.shadowLamp ?? 0) }
                                                            : { beam: false, ...p, beam: p.beam && rainy ? p.beam : false, shadow: i === (sceneInfo.shadowLamp ?? 0) }));
-    FOG.copy(fog); state.fogScale = sceneInfo.fogScale || (rainy ? .42 : variant === 'night' ? 0.6 : 1); applyFog(); return sceneInfo;
+    FOG.copy(fog); state.fogScale = sceneInfo.fogScale || (rainy ? .42 : variant === 'night' ? 0.6 : 1); applyFog();
+    if (envAsset) applyEnv(); return sceneInfo;
+  }
+  // ---------------- real-world CC0 assets: HDRI light + sky, PBR textures, GLB models ----------------
+  // scripts/build.py fills a page's ASSETS marker (const ASSETS = {"sky": "hdri:<id>", …}) with processed assets (scripts/cc0.py).
+  // A missing asset (offline, failed download, page not built) is null or still a string: every call warns and keeps the kit's own look.
+  // Images decode asynchronously; window.vibe.ready waits for them, so check.py and Remotion never capture a half-loaded frame.
+  let assetsPending = 0, envAsset = null, envOpt = {};
+  function assetOk(a, kind, fn) {
+    if (a && typeof a === 'object' && a.kind === kind) return true;
+    console.warn(`[vibe-assets] ${fn}: ` + (a == null ? 'asset missing (download failed or never fetched), keeping the kit look'
+      : typeof a === 'string' ? `'${a}' is not embedded: build the page with scripts/build.py` : `want a '${kind}' asset, got '${a.kind}'`));
+    return false;
+  }
+  function bytesOf(s) { const bin = atob(s.slice(s.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  // bytes (or a data: URI) → texture filled when the image has decoded; flip = image top is v = 1 (equirect, tiling maps), glTF images are not flipped
+  function imageTex(src, { mime = 'image/jpeg', srgb = false, flip = true, repeat = true, mips = true } = {}) {
+    const t = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = repeat === 'u' ? THREE.ClampToEdgeWrapping : t.wrapS;
+    t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = mips ? maxAniso : 1;
+    if (typeof src === 'string') { mime = src.slice(5, src.indexOf(';')) || mime; src = bytesOf(src); }
+    assetsPending++;
+    createImageBitmap(new Blob([src], { type: mime }), Object.assign({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, flip ? { imageOrientation: 'flipY' } : {}))
+      .then(img => { t.image = img; t.needsUpdate = true; })
+      .catch(e => console.error('[vibe-assets] could not decode an image: ' + e))
+      .finally(() => { assetsPending--; });
+    return t;
+  }
+  // kit.environment(ASSETS.sky, { intensity, sun, ambient, rotate, background, backgroundIntensity, fog })
+  //   HDRI → sun direction/colour/strength + spherical-harmonic sky light + the HDRI itself as the sky backdrop (outdoor sets) + horizon-coloured fog.
+  //   Call before or after buildScene; it stays on for later buildScene calls until kit.environment(null) (then call buildScene again).
+  function environment(a, o = {}) {
+    if (a === null || a === false) { envAsset = null; U.uEnvOn.value = 0; return null; }
+    if (!assetOk(a, 'hdri', 'kit.environment')) return null;
+    envAsset = a; envOpt = o; if (sceneInfo) applyEnv(); return a;
+  }
+  function shAt(c, x, y, z) { const b = [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)];
+    return [0, 1, 2].map(k => Math.max(0, b.reduce((s, v, i) => s + v * c[i * 3 + k], 0))); }
+  function applyEnv() {
+    const a = envAsset, o = envOpt, I = o.intensity ?? 1, amb = I * (o.ambient ?? 1), r = (o.rotate || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    U.uEnvOn.value = 1; U.uEnvRot.value.set(c, sn);
+    const sh = a.sh.map(v => v * amb); U.uSH.value.forEach((v, i) => v.set(sh[i * 3], sh[i * 3 + 1], sh[i * 3 + 2]));
+    U.uAmb.value = 1; U.uDiff.value = a.sun.strength * I * (o.sun ?? 1);
+    const [dx, dy, dz] = a.sun.dir; U.uLight.value.set(c * dx - sn * dz, dy, sn * dx + c * dz).normalize(); U.uSunColor.value.setRGB(...a.sun.color);
+    U.uSky.value.setRGB(...shAt(sh, 0, 1, 0)); U.uGround.value.setRGB(...shAt(sh, 0, -1, 0));          // for shaders without SH (smoke, particles)
+    if (o.fog !== false) FOG.set(a.horizon);
+    const bg = o.background ?? !!(sceneInfo && sceneInfo.outdoor);
+    if (bg) {
+      if (sky) sky.removeFromParent();
+      a._back = a._back || imageTex(a.backdrop, { srgb: true, repeat: 'u', mips: false });
+      sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), mat('#ffffff', a._back, { unlit: true, noFog: true, side: THREE.BackSide, equirect: true }));
+      sky.material.uniforms.color.value.setScalar(o.backgroundIntensity ?? 1); world.add(noCast(sky));
+    }
+  }
+  // a tex asset → colour texture carrying its normal + roughness maps; scale = how many times the texture repeats per uv tile
+  function pbrTex(a, o = {}) {
+    a._maps = a._maps || { color: imageTex(a.color, { srgb: true }), normal: a.normal ? imageTex(a.normal) : null, rough: a.rough ? imageTex(a.rough) : null };
+    const t = a._maps.color.clone(); t.userData = { pbr: { normal: a._maps.normal, rough: a._maps.rough, scale: o.scale ?? 1, normalScale: o.normalScale ?? 1 } };
+    assetsPending++; (function wait() { if (a._maps.color.image) { t.image = a._maps.color.image; t.needsUpdate = true; assetsPending--; } else setTimeout(wait, 20); })();
+    return t;
+  }
+  function setPbr(m, t) {
+    const u = m.uniforms, p = t.userData.pbr, s = p.scale;
+    u.map.value = t; u.useMap.value = 1; u.nmap.value = p.normal; u.useNmap.value = p.normal ? 1 : 0; u.rmap.value = p.rough; u.useRmap.value = p.rough ? 1 : 0;
+    u.nScale.value = p.normalScale; Array.isArray(s) ? u.uvMul.value.set(...s) : u.uvMul.value.set(s, s);
+  }
+  // kit.surface('asphalt', ASSETS.road, { scale, normalScale }): swap one of the kit's built-in textures (kit.TX: sand snow grass dirt asphalt rock
+  //   tiles wood sidewalk …) for a PBR texture in every set; materials already built switch too
+  function surface(name, a, o = {}) {
+    if (!assetOk(a, 'tex', 'kit.surface')) return null;
+    if (!(name in TX)) console.warn(`[vibe-assets] kit.surface: '${name}' is not a kit texture (${Object.keys(TX).join(' ')})`);
+    const old = TX[name], t = pbrTex(a, o); TX[name] = t;
+    [world, cast].forEach(g => g.traverse(m => { const u = m.material && m.material.uniforms; if (u && u.map && old && u.map.value === old) setPbr(m.material, t); }));
+    return t;
+  }
+  // kit.pbr(ASSETS.road, { color, scale, normalScale, amb, side }) → material for your own meshes (falls back to a plain colour)
+  function pbr(a, o = {}) { return assetOk(a, 'tex', 'kit.pbr') ? mat(o.color || '#ffffff', pbrTex(a, o), o) : mat(o.fallback || o.color || '#8a8580', null, o); }
+  // kit.model(ASSETS.bench, { at: [x, z], yaw, y, scale, height, ground, parent, noCast, walkable }) → group of static meshes with kit materials
+  //   default scale 2.5 / 1.75: models come in metres and kit characters are 2.5 units for a 1.75 m person; feet on y = 0 unless ground: false
+  function model(a, o = {}) {
+    const G = new THREE.Group(); (o.parent || world).add(G);
+    if (!assetOk(a, 'model', 'kit.model')) return G;
+    const bin = bytesOf(a.glb), dv = new DataView(bin.buffer), jl = dv.getUint32(12, true);
+    const J = JSON.parse(new TextDecoder().decode(bin.subarray(20, 20 + jl))), B = 28 + jl;
+    const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, TA = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+    const acc = (i, Out = Float32Array) => { const x = J.accessors[i], v = J.bufferViews[x.bufferView], C = TA[x.componentType], n = N[x.type], es = C.BYTES_PER_ELEMENT;
+      const st = (v.byteStride || n * es) / es, s0 = B + (v.byteOffset || 0) + (x.byteOffset || 0), src = new C(bin.buffer.slice(s0, s0 + ((x.count - 1) * st + n) * es));
+      const out = new Out(x.count * n), k = x.normalized ? 2 ** (8 * es - (C === Int8Array || C === Int16Array ? 1 : 0)) - 1 : 1;
+      for (let j = 0; j < x.count; j++) for (let q = 0; q < n; q++) out[j * n + q] = src[j * st + q] / k;
+      return { a: out, n }; };
+    const texs = {}, imgTex = (ti, srgb) => { const im = J.images[J.textures[ti].source], key = ti + (srgb ? 's' : 'l');
+      if (!texs[key]) { const v = J.bufferViews[im.bufferView], s0 = B + (v.byteOffset || 0); texs[key] = imageTex(bin.slice(s0, s0 + v.byteLength), { mime: im.mimeType, srgb, flip: false }); }
+      return texs[key]; };
+    const mats = {}, matFor = i => { if (i == null) return mats.d || (mats.d = mat('#bbbbbb'));
+      if (mats[i]) return mats[i]; const m = J.materials[i], p = m.pbrMetallicRoughness || {}, f = p.baseColorFactor || [1, 1, 1, 1];
+      return (mats[i] = mat(new THREE.Color().setRGB(f[0], f[1], f[2]), p.baseColorTexture ? imgTex(p.baseColorTexture.index, true) : null,
+        { side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide, normalMap: m.normalTexture ? imgTex(m.normalTexture.index, false) : null,
+          normalScale: m.normalTexture && m.normalTexture.scale, roughMap: p.metallicRoughnessTexture ? imgTex(p.metallicRoughnessTexture.index, false) : null, amb: o.amb })); };
+    const local = n => n.matrix ? new THREE.Matrix4().fromArray(n.matrix) : new THREE.Matrix4().compose(
+      new THREE.Vector3(...(n.translation || [0, 0, 0])), new THREE.Quaternion(...(n.rotation || [0, 0, 0, 1])), new THREE.Vector3(...(n.scale || [1, 1, 1])));
+    const inner = new THREE.Group(); G.add(inner);
+    const walkN = (i, pm) => { const n = J.nodes[i], W = pm.clone().multiply(local(n));
+      if (n.mesh != null) J.meshes[n.mesh].primitives.forEach(pr => { if ((pr.mode ?? 4) !== 4) return;
+        const g = new THREE.BufferGeometry(), P = acc(pr.attributes.POSITION); g.setAttribute('position', new THREE.BufferAttribute(P.a, 3));
+        if (pr.attributes.NORMAL != null) g.setAttribute('normal', new THREE.BufferAttribute(acc(pr.attributes.NORMAL).a, 3));
+        if (pr.attributes.TEXCOORD_0 != null) g.setAttribute('uv', new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0).a, 2));
+        if (pr.indices != null) g.setIndex(new THREE.BufferAttribute(acc(pr.indices, Uint32Array).a, 1));
+        if (!g.attributes.normal) g.computeVertexNormals();
+        const mesh = new THREE.Mesh(g, matFor(pr.material)); W.decompose(mesh.position, mesh.quaternion, mesh.scale); inner.add(o.noCast ? noCast(mesh) : mesh); });
+      (n.children || []).forEach(ch => walkN(ch, W)); };
+    J.scenes[J.scene || 0].nodes.forEach(i => walkN(i, new THREE.Matrix4()));
+    const box = new THREE.Box3().setFromObject(inner), size = box.getSize(new THREE.Vector3());
+    const S = o.height ? o.height / Math.max(size.y, 1e-6) : (o.scale ?? 2.5 / 1.75);
+    inner.scale.setScalar(S); if (o.ground !== false) inner.position.y = -box.min.y * S;
+    if (o.at) G.position.set(o.at[0], o.y || 0, o.at[1]); else if (o.y) G.position.y = o.y;
+    if (o.yaw) G.rotation.y = o.yaw;
+    G.userData.size = size.multiplyScalar(S); if (o.walkable) walkable(G);
+    return G;
   }
   // ---------------- environment life: wind, cloud shadows, birds, motes, leaves, fireflies, ground wisps ----------------
   // auto per set + variant in buildScene; kit.ambience(false) before buildScene turns it off; kit.ambience({ wind, clouds, birds, motes, leaves, fireflies, wisps, snow, rain })
@@ -2267,7 +2411,7 @@ function createKit(THREE, renderer) {
     vfxCues.forEach(c => cues.push(c));
     let lost = false;
     renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
-    window.vibe = { duration: o.duration, fps: o.fps || 30, setTime(t) { T = t; draw(t); return true; }, ready: true, events,
+    window.vibe = { duration: o.duration, fps: o.fps || 30, setTime(t) { T = t; draw(t); return true; }, get ready() { return assetsPending === 0; }, events,
       get contextLost() { return lost || renderer.getContext().isContextLost(); },
       get usesPsx() { return rigs.some(r => r.opts.rig === 'psx'); },
       inspectFrame: () => inspectFrame(o.shots, nowT, o.captionElement),
@@ -2296,7 +2440,7 @@ function createKit(THREE, renderer) {
 
   const motion = createVibeMotion(camera, state);
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 

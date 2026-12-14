@@ -32,6 +32,7 @@ Run `python -m unittest discover -s tests -v` after setup. The browser tests use
 - `vibe-video` and `audio` by ManaphatDev.
 - `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).
+- HDRIs, textures and models fetched by `skills/vibe-video/scripts/cc0.py` come from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0. Nothing is stored in this repository; each build writes `<clip>.html.credits.txt` with what it used. Powered by Poly Haven.
 
 
 ## Motion graphics
