@@ -845,6 +845,10 @@ function createKit(THREE, renderer) {
       let best = 0, bw = -1; sum.forEach((w, j) => { if (w > bw) { bw = w; best = j; } }); tris.push({ i, bone: bone[best] }); }
     const J = { hips: at('pelvis'), torso: at('spine_01'), head: at('head') };
     for (const s of ['L', 'R']) J[s + '.wrist'] = at('hand', s);
+    for (const s of ['L', 'R']) {   // palm = centre of the hand's own triangles, so a held prop lands in the fist, not at the wrist beside it
+      const c = new THREE.Vector3(), w = new THREE.Vector3(); let n = 0;
+      for (const t of tris) if (t.bone.base === 'hand' && t.bone.key[0] === s) for (let k = 0; k < 3; k++) { c.add(w.fromArray(P, I[t.i + k] * 3)); n++; }
+      J[s + '.palm'] = n ? c.divideScalar(n) : J[s + '.wrist'].clone(); }
     for (const s of ['L', 'R']) Object.assign(J, { [s + '.sh']: at('upper_arm', s), [s + '.el']: at('lower_arm', s), [s + '.hp']: at('thigh', s), [s + '.kn']: at('calf', s), [s + '.ank']: at('foot', s) });
     return (meshCache[name] = { P, I, tris, J, Jn, Wt, bone });
   }
@@ -928,7 +932,7 @@ function createKit(THREE, renderer) {
       R.L = {}; R.R = {};
       for (const s of ['L', 'R']) {
         R[s].arm = { sh: put(s + '.sh', 'torso', R.torso) }; R[s].arm.el = put(s + '.el', s + '.sh', R[s].arm.sh);
-        R[s].arm.el.userData.grip = J[s + '.wrist'].clone().sub(J[s + '.el']);
+        R[s].arm.el.userData.grip = J[s + '.palm'].clone().sub(J[s + '.el']);
         const hp = put(s + '.hp', 'hips', R.hips), kn = put(s + '.kn', s + '.hp', hp), ank = put(s + '.ank', s + '.kn', kn);
         R[s].leg = { hp, kn, ank, l1: J[s + '.kn'].distanceTo(J[s + '.hp']), l2: J[s + '.ank'].distanceTo(J[s + '.kn']), side: s === 'L' ? -1 : 1 };
       }
@@ -1366,7 +1370,7 @@ function createKit(THREE, renderer) {
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(W * .9, H * .92), new THREE.MeshBasicMaterial({ map: tex(64, 128, g => draw(g, 64, 128)) }));
       scr.position.z = D / 2 + .0008; gp.add(noCast(scr));
       gp.userData.screen = true; gp.userData.size = [W, H, D];
-      gp.grips = { R: [W * .1, -H * .18, -D * 1.6], L: [-W * .1, -H * .18, -D * 1.6] };                      // palm behind the lower half
+      gp.grips = { R: [0, -H * .3, -D * .3], L: [0, -H * .3, -D * .3] };                                  // the fist closes round the lower third, screen above it stays in view
       return gp;
     }
   };
@@ -2022,7 +2026,21 @@ function createKit(THREE, renderer) {
         float n = fract(sin(floor(a*44.)*91.7)*43758.5), rays = step(.58, n)*smoothstep(.06, .3, r)*smoothstep(1.4, .5, r);
         float l = dot(c, vec3(.3,.59,.11)), z0 = lin(vUv), near = step(z0, uImpactPos.z);   // everything up to just behind the hit becomes the shape
         vec2 px = 1.5/uLow; float e = max(max(abs(lin(vUv + vec2(px.x, 0.)) - z0), abs(lin(vUv - vec2(px.x, 0.)) - z0)), max(abs(lin(vUv + vec2(0., px.y)) - z0), abs(lin(vUv - vec2(0., px.y)) - z0)));
-        float ink = step(.25 + z0*.04, e) + step(l, .16);                                   // silhouettes outlined in ink, dark lines (eyes, hair) stay ink
+        // ink that follows the form, like a hand-inked key frame: outline, inner lines, solid shadow side, hatching in the half-tone
+        vec2 sp = vec2(px.x, 0.), tp = vec2(0., px.y);
+        float zr = lin(vUv + sp), zl = lin(vUv - sp), zu = lin(vUv + tp), zd = lin(vUv - tp);
+        float crease = step(.018*z0, max(abs(zr + zl - 2.*z0), abs(zu + zd - 2.*z0)));      // folds and corners: depth bends sharply (arm over body, box edges)
+        vec3 W = vec3(.3,.59,.11); float gx = dot(texture2D(tDiffuse, vUv + sp).rgb - texture2D(tDiffuse, vUv - sp).rgb, W), gy = dot(texture2D(tDiffuse, vUv + tp).rgb - texture2D(tDiffuse, vUv - tp).rgb, W);
+        float inner = step(.2, length(vec2(gx, gy)));                                       // colour borders: clothes, face, panels
+        // surface normal from the depth slope (world size of a texel ≈ depth × .8 × uv step), lit from the upper left like the inked key
+        vec2 tn = clamp(vec2((zr - zl)/(z0*.8*px.x*uLow.x/uLow.y*2.), (zu - zd)/(z0*.8*px.y*2.)), -4., 4.);
+        float nl = dot(normalize(vec3(tn, 1.)), normalize(vec3(-.55, .5, .65)));
+        float hz = z0*22., hl = abs(fract(hz) - .5)/max(fwidth(hz), 1e-4);                  // depth contours wrap around each shape, so the hatching bends with it
+        float hd = fract((gl_FragCoord.x + gl_FragCoord.y)*.16);                             // diagonal hatch where the contours run too sparse
+        float hatch = max((1. - smoothstep(.5, 1.5, hl))*step(fwidth(hz), .5), step(.62, hd));
+        float tone = step(nl, .05) + hatch*step(nl, .38) + step(l, .12);                   // turned-away side solid ink, half-tone hatched, darkest colours stay ink
+        float floor_ = smoothstep(.9, 1.8, tn.y - abs(tn.x));                              // ground seen at a grazing angle: keep it clean so the figure reads
+        float ink = step(.25 + z0*.04, e) + crease + (inner + tone)*(1. - floor_);
         float s = max(near > .5 ? 1. - min(1., ink) : rays, smoothstep(.09, .03, r));
         vec3 fg = uImpact > 2.5 ? uImpactTint : vec3(1.), bg = uImpact > 2.5 ? uImpactTint*.06 : vec3(0.);
         c = uImpact > 1.5 && uImpact < 2.5 ? mix(fg, bg, s) : mix(bg, fg, s); }

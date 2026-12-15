@@ -96,7 +96,7 @@ A rig that jumps from `idle` to `cheer` in one frame reads as a puppet. Pose cha
 
 A prop parented to a hand keeps whatever rotation it had, so a phone often ends up with its screen facing out. Use `hero.carry(prop, { hand: 'R', use, at })` every frame after the pose instead: it places the prop relative to the head and shoulder, turns its front (local **+z**) the way the action needs, keeps it within arm's reach, and reaches the hand to its grip.
 `use`: `look` (in front of the face, front to the eyes — reading a phone or a letter) · `show` (held out at chest height, front away from the holder, towards `at` — showing a screen to someone) · `call` (at the ear) · `side` (hanging by the hip).
-`kit.props.phone({ screen: 'chat' | 'map' | 'off' | (g, w, h) => draw })` has its screen on +z and grips set. Build your own props with their front on +z and `prop.grips = { R: [x, y, z], L: [...] }`. `inspectFrame` warns "held screen faces away from <name>" when a held screen points away from its own reader.
+`kit.props.phone({ screen: 'chat' | 'map' | 'off' | (g, w, h) => draw })` has its screen on +z and grips set. Build your own props with their front on +z and `prop.grips = { R: [x, y, z], L: [...] }`, the grip where the fist closes (a phone's lower third, a bag's handle) at the prop's depth centre, so the fist wraps the prop instead of sitting beside it. The hand reaches its palm centre to the grip on every rig. `inspectFrame` warns "held screen faces away from <name>" when a held screen points away from its own reader.
 
 ## The 12 principles in this kit
 
