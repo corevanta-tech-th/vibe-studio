@@ -845,6 +845,10 @@ function createKit(THREE, renderer) {
       let best = 0, bw = -1; sum.forEach((w, j) => { if (w > bw) { bw = w; best = j; } }); tris.push({ i, bone: bone[best] }); }
     const J = { hips: at('pelvis'), torso: at('spine_01'), head: at('head') };
     for (const s of ['L', 'R']) J[s + '.wrist'] = at('hand', s);
+    for (const s of ['L', 'R']) {   // palm = centre of the hand's own triangles, so a held prop lands in the fist, not at the wrist beside it
+      const c = new THREE.Vector3(), w = new THREE.Vector3(); let n = 0;
+      for (const t of tris) if (t.bone.base === 'hand' && t.bone.key[0] === s) for (let k = 0; k < 3; k++) { c.add(w.fromArray(P, I[t.i + k] * 3)); n++; }
+      J[s + '.palm'] = n ? c.divideScalar(n) : J[s + '.wrist'].clone(); }
     for (const s of ['L', 'R']) Object.assign(J, { [s + '.sh']: at('upper_arm', s), [s + '.el']: at('lower_arm', s), [s + '.hp']: at('thigh', s), [s + '.kn']: at('calf', s), [s + '.ank']: at('foot', s) });
     return (meshCache[name] = { P, I, tris, J, Jn, Wt, bone });
   }
@@ -928,7 +932,7 @@ function createKit(THREE, renderer) {
       R.L = {}; R.R = {};
       for (const s of ['L', 'R']) {
         R[s].arm = { sh: put(s + '.sh', 'torso', R.torso) }; R[s].arm.el = put(s + '.el', s + '.sh', R[s].arm.sh);
-        R[s].arm.el.userData.grip = J[s + '.wrist'].clone().sub(J[s + '.el']);
+        R[s].arm.el.userData.grip = J[s + '.palm'].clone().sub(J[s + '.el']);
         const hp = put(s + '.hp', 'hips', R.hips), kn = put(s + '.kn', s + '.hp', hp), ank = put(s + '.ank', s + '.kn', kn);
         R[s].leg = { hp, kn, ank, l1: J[s + '.kn'].distanceTo(J[s + '.hp']), l2: J[s + '.ank'].distanceTo(J[s + '.kn']), side: s === 'L' ? -1 : 1 };
       }
@@ -1366,7 +1370,7 @@ function createKit(THREE, renderer) {
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(W * .9, H * .92), new THREE.MeshBasicMaterial({ map: tex(64, 128, g => draw(g, 64, 128)) }));
       scr.position.z = D / 2 + .0008; gp.add(noCast(scr));
       gp.userData.screen = true; gp.userData.size = [W, H, D];
-      gp.grips = { R: [W * .1, -H * .18, -D * 1.6], L: [-W * .1, -H * .18, -D * 1.6] };                      // palm behind the lower half
+      gp.grips = { R: [0, -H * .3, -D * .3], L: [0, -H * .3, -D * .3] };                                  // the fist closes round the lower third, screen above it stays in view
       return gp;
     }
   };
