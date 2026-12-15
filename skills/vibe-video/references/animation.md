@@ -84,6 +84,20 @@ A number works too (`mass: 1.6`).
 8. **Squash and stretch, volume kept.** Stretch along fast motion, squash on contact; the kit keeps the volume (wider when squashed). The softer the object, the more of it.
 9. **Constant speed for walks.** The classic walk pose steps at a fixed rate, so ease a walk with `cruise` or the feet slide (with the experimental `gait: true` the legs follow the real speed instead).
 
+## Pose changes with weight (no snapping)
+
+A rig that jumps from `idle` to `cheer` in one frame reads as a puppet. Pose changes now blend: over ~.2 s (light) to ~.45 s (heavy), with a small overshoot that settles, and the joints don't all move together: hips and legs lead, the torso follows (+.03 s), the shoulders (+.05 s), the head (+.07 s) and last the elbows (+.09 s). Stateless, so every frame renders the same on its own.
+- **Keyed rigs:** a `pose` channel in `kit.keys` blends with the track's `mass` automatically (`{ blend: false }` on the track snaps, for gags that should pop).
+- **Rigs posed by hand in `frameAt`:** use `hero.act(T, [[0, 'idle'], [2.1, 'point', 'happy'], [3.4, 'cheer']], { mass: 1 })` instead of `if (T > 2.1) hero.pose('point', T)`. Each beat is `[time, pose, face?]`; `'fall'` gets its own clock from its beat.
+- `idle` is no longer a statue: weight on one leg (contrapposto), slow breathing in the chest and a little sway. Keep a character in `idle` between actions rather than freezing a pose.
+- Hold a pose long enough to read (≥ .4 s), and give a big pose change an anticipation beat (a small dip the other way) — e.g. `[[1.8, 'crouch'], [2.0, 'cheer']]`.
+
+## Held props face the right way (`R.carry`)
+
+A prop parented to a hand keeps whatever rotation it had, so a phone often ends up with its screen facing out. Use `hero.carry(prop, { hand: 'R', use, at })` every frame after the pose instead: it places the prop relative to the head and shoulder, turns its front (local **+z**) the way the action needs, keeps it within arm's reach, and reaches the hand to its grip.
+`use`: `look` (in front of the face, front to the eyes — reading a phone or a letter) · `show` (held out at chest height, front away from the holder, towards `at` — showing a screen to someone) · `call` (at the ear) · `side` (hanging by the hip).
+`kit.props.phone({ screen: 'chat' | 'map' | 'off' | (g, w, h) => draw })` has its screen on +z and grips set. Build your own props with their front on +z and `prop.grips = { R: [x, y, z], L: [...] }`. `inspectFrame` warns "held screen faces away from <name>" when a held screen points away from its own reader.
+
 ## The 12 principles in this kit
 
 | principle | how |
@@ -92,7 +106,7 @@ A number works too (`mass: 1.6`).
 | Anticipation | `anticipate` on a key; crouch before `arc` jumps |
 | Staging | composed `shot:` and references/camera.md |
 | Straight ahead / pose to pose | keyframes are pose to pose; procedural VFX are straight ahead |
-| Follow through and overlapping action | settle after moves; `lean` on rigs |
+| Follow through and overlapping action | settle after moves; `lean` on rigs; pose changes blend joint by joint (`act`, keyed `pose`) |
 | Slow in and slow out | eases, `inOut` by default |
 | Arcs | `arc`, `smooth: true` |
 | Secondary action | idle breathing, blinks, talking mouths in the rigs; add your own with a second track |

@@ -68,6 +68,14 @@ Depth of field follows each shot's `look` target automatically. Per shot: `focus
 Every set comes alive without code: wind sways trees, bushes, cacti and overhead wires in gusts; clouds drift across the sky and their shadows slide over the ground; dust and pollen float in the light; birds glide and flap overhead; leaves fall in the forest, fireflies come out at night, dust or snow blows along the ground in the canyon and on the site; the `snow` variant snows. Everything is a function of time, so renders are repeatable.
 Tune it with `kit.ambience({ wind: 1.5, clouds: .5, birds: 8, motes: 1, leaves: 1, fireflies: 1, wisps: 1, snow: 1, rain: 1 })` (0 = off). It can be called after `buildScene` (it replaces the current ambience) or before it (it applies to the next set). `kit.ambience(false)` before `buildScene` turns the whole system off. Materials take `mat(color, map, { sway: 0..1 })` to bend in the wind.
 
+## Dress pass (automatic) — ground breakup and edge dressing
+A set built from big flat planes reads as a placeholder however good its buildings are. Every built-in set now gets a seeded **dress pass** on top: worn patches, stains, cracks and litter on the ground (decals), pebbles, grass tufts along every edge, and mid-size anchors (forest: ferns, shrubs, logs, stumps, flowers, path stones and leaf litter · canyon: talus, rock clusters, dry shrubs, cracks · city / soi: manholes, grates, road patches, gutter litter, kerb bins, hydrants, benches, planters, cones · site: rubble, pallets, rebar, tyre tracks · office: keyboards, papers, mugs, books, bins, posters, whiteboard, rug). It is merged into a few draw calls and kept off the paths where characters walk.
+- Level: `kit.buildScene(name, variant, { detail: 0 | 1 | 2 })` (default 1; 2 ≈ double density). Open the page with `?detail=0` to compare before / after. What it added: `kit.sceneInfo().dress`.
+- Custom sets get the same layer with `kit.dress({ ground: '#hex', area: [x0, z0, x1, z1], avoid: [[x, z, r], …], kinds: ['stains', 'cracks', 'litter', 'pebbles', 'tufts'], detail })` at the end of the set function. Put every walk line and standing mark in `avoid`.
+- Where a hit lands, give the ground something to break: `kit.impact` leaves a scar (cracks + scorch) and kicks debris, which only read on a ground that already has some texture.
+
+Rubric for any set (the clip-reviewer checks it): **ground breakup** (no flat colour wider than ~3 m in shot) · **edge dressing** (tufts / litter / kerb wear where ground meets walls, paths and kerbs) · **mid-size anchors** every few metres (things knee-to-waist high that give scale) · **depth layers** (something near the camera, the action, and a busy background) · **story props** where the characters stand · paths and marks kept clear.
+
 ## Custom sets
 
 `kit.buildScene` also takes a function, so a new location can live in the page without touching `kit.js`:

@@ -66,7 +66,7 @@ Licence: Poly Haven and ambientCG assets are CC0 (free for any use, no attributi
 | `moustache` `belly` | booleans |
 | `height` `scale` | world height 2.5; extra multiplier 1 |
 
-Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at(x, z, yaw)` · `.pose(name, t)` · `.face(kind)` · `.talk(bool)` · `.look(-1|0|1|null)` (eye direction; null = expression default). Option `name: 'hero'` lets captions drive talking. Joints for custom moves: `rig.hips, torso, headPivot, L/R.arm.sh/el, L/R.leg.hp/kn` (set rotations after `pose()`).
+Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at(x, z, yaw)` · `.pose(name, t)` · `.face(kind)` · `.talk(bool)` · `.look(-1|0|1|null)` (eye direction; null = expression default) · `.act(T, [[t, pose, face?], …], { mass })` (weighted pose changes) · `.carry(prop, { hand, use, at })` (held prop faces the right way) · `.reach(hand, point)` (IK). Option `name: 'hero'` lets captions drive talking. Joints for custom moves: `rig.hips, torso, headPivot, L/R.arm.sh/el, L/R.leg.hp/kn` (set rotations after `pose()`).
 
 Poses `kit.POSES`: idle walk run point wave laugh shocked smug angry sad sit type cheer fall (`fall`: t = seconds since it started).
 Faces `kit.FACES`: idle smug happy laugh shocked angry sad think wink. Faces animate by themselves in `render(T)`: blink every ~3.3 s; while `talking`, the mouth cycles through `kit.MOUTHS` (closed small open wide oo) ~10×/s and the head nods.
@@ -81,6 +81,7 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 | `pipe(segments, color, radius)` | `.setPath([[x,y,z], …])` (segments+1 points) every frame; `.m` material (tint via `.m.uniforms.color.value`) |
 | `sign(text, {w,h,bg,fg,post,y})` | group; `.set(text)` redraws |
 | `thermometer({start,min,max,unit})` | group; `.set(deg)` |
+| `phone({size, color, screen})` | group, screen on local +z, `grips`; hold it with `rig.carry(phone, { use: 'look' })` |
 
 ## Helpers
 

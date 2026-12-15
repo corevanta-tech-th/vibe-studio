@@ -57,7 +57,7 @@ Render three stills (or run the project's check on the video), score the six cue
 
 ## Rules on every route
 
-Clear before beautiful. Calm: one light idea, one camera move, one main action per shot. Motivated: every light has a source, every camera move a reason. Nothing perfectly clean. Text stays long enough to read twice. Deterministic: a frame depends only on its number. Look at every frame before saying it is done. The user's taste wins: if the reference is flat on purpose (poster style, pixel art), direct inside that style.
+Clear before beautiful. Calm: one light idea, one camera move, one main action per shot. One hit is the climax: in vibe-video mark it `beat: 'climax'` and let the kit choose the impact frame, hit-stop and flash for the rest (`references/vfx.md` "Impact director"); never stack a flash on every hit. Poses change with weight (`rig.act`, keyed `pose`), never by snapping. Held things face their reader (`rig.carry`). Motivated: every light has a source, every camera move a reason. Nothing perfectly clean. Text stays long enough to read twice. Deterministic: a frame depends only on its number. Look at every frame before saying it is done. The user's taste wins: if the reference is flat on purpose (poster style, pixel art), direct inside that style.
 
 ## Files
 

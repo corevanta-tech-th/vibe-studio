@@ -164,8 +164,19 @@ def noise_env(d, lo, hi, att=.02, rel=.3, crackle=0):
 for c in cues:
     if c['type'] != 'vfx': continue
     n, d = c['name'], max(.2, float(c.get('dur') or 1))
-    if n == 'explosion': place_peak(fx, sfx('impact'), c['t'] + .03, .8); place(fx, lp(rng.standard_normal(int(2 * SR)), 140) * np.exp(-np.arange(int(2 * SR)) / SR * 2.2) * 2.5, c['t'], .6)
-    elif n == 'impact': place_peak(fx, sfx('impact'), c['t'] + .02, .7); place_peak(fx, sfx('hit'), c['t'] + .02, .5); place(fx, noise_env(.6, 2500, 9000, .005, .4, crackle=1), c['t'], .22)
+    # impact / explosion cues come from kit.impact(); planImpacts() tags each with a tier
+    # ('frame' = the chosen anime impact frame, 'heavy', 'light') and a power — the sound scales with both
+    pw = min(2.5, max(.4, float(c.get('power') or 1))); tier = c.get('tier', 'heavy')
+    tg = {'frame': 1.0, 'heavy': .85, 'light': .6}.get(tier, .85) * (.75 + .25 * min(pw, 1.6))
+    def boom(dur, f, decay, g): place(fx, lp(rng.standard_normal(int(dur * SR)), f) * np.exp(-np.arange(int(dur * SR)) / SR * decay) * 2.5, c['t'], g)
+    if n == 'explosion': place_peak(fx, sfx('impact'), c['t'] + .03, .8 * tg); boom(2, 140, 2.2, .6 * tg)
+    elif n == 'impact':
+        place_peak(fx, sfx('impact'), c['t'] + .02, .7 * tg); place_peak(fx, sfx('hit'), c['t'] + .02, .5 * tg)
+        place(fx, noise_env(.6, 2500, 9000, .005, .4, crackle=1), c['t'], .22 * tg)
+        if tier == 'frame': boom(1.4, 120, 3, .55)                            # low body under the impact frame
+    elif n == 'prehit':                                                       # short rising swell that lands on the hit
+        tt = np.arange(int(d * SR)) / SR; sw = noise_env(d, 800, 6000, d * .9, .02) * (tt / d) ** 2
+        place(fx, sw, c['t'], .35)
     elif n == 'sparks': place(fx, noise_env(.6, 2500, 9000, .005, .4, crackle=1), c['t'], .25)
     elif n == 'fire': place(fx, noise_env(d, 200, 3000, .3, .5, crackle=.6), c['t'], .22)
     elif n in ('smoke', 'steam'): place(fx, noise_env(d, 900, 5000, .2, .6), c['t'], .1 if n == 'smoke' else .14)

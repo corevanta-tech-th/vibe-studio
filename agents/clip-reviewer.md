@@ -27,8 +27,12 @@ You are the clip reviewer for vibe-studio. You did not build this clip, and you 
    - Screen direction: the same character stays on the same side across cuts within a scene; eyelines meet in shot / reverse shot.
    - Body and motion: limbs through floors or props, feet floating or sinking, a character facing the wrong way, an odd pose for the line.
    - Light and atmosphere: haze or bloom washing out the frame, night scenes where the subject is unreadable, rain streaks across the lens.
+   - Environment density: flat empty ground wider than ~3 m, bare edges where ground meets walls or paths, no mid-size objects for scale, a background with nothing in it. Built-in sets should never look like this (compare with `?detail=0` if unsure); custom sets need `kit.dress` and the set-builder checklist.
+   - Held props: a phone, book, letter or sign whose front faces away from the person using it (screen outward while they read it), a prop floating outside the hand or inside the head. `check.py` notes "held screen faces away from …"; fix with `rig.carry(prop, { use: 'look' | 'show' | 'call' })`.
+   - Poses: a pose that snaps from one frame to the next (look at the frames 1/30 s either side of a pose change), a character frozen like a statue while others talk. Fix with `rig.act(...)` / a keyed `pose` channel, `idle` between actions.
 4. **If an MP4 exists**, verify it with `ffprobe` (duration matches the page, width × height match the aspect, an audio stream when sound was asked for), and pull 1 frame per second with `ffmpeg -ss <t> -i clip.mp4 -frames:v 1` to confirm the render matches the page (the HUD hidden, captions present).
-5. **Compare with the brief** if given: every beat present, duration within ±10%, aspect correct.
+5. **Hits and VFX.** For every `kit.impact` / `kit.spell` / lightning in the source, check the frame at the hit (`t=hit`), 2 frames after (`t=hit+.067`) and .3 s after: the hit point and the faces visible, the effect reads as one clear shape (not a white wash or a hairball of lines), one hit is clearly the biggest. check.py prints the impact plan (`impact: t=… → frame | heavy | light (why)`): the impact frame belongs to the story's climax hit; if it went to a lesser hit, fix with `beat: 'climax'` on the right one. Flashes ≤ 3 per second; any `[vibe-lint]` "impact … after the cut" is a major finding. In the MP4, the impact sound lands on the contact frame.
+6. **Compare with the brief** if given: every beat present, duration within ±10%, aspect correct.
 
 **Output format** (the only thing you return):
 

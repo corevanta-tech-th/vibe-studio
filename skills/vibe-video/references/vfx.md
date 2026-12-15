@@ -4,19 +4,30 @@ All effects are stateless (position = formula of time), so they render identical
 work in every style (PS1 → REAL), and each one adds its own sound under `render.py --sfx`.
 Add them in `build()` after `buildScene()` (a new scene clears them). Times are clip seconds.
 
-## Impact — `kit.impact({ t, at, power, color, debris, debrisColor, frame })` ← start here for any hit
-One call stacks everything that makes a hit feel heavy: **hit-stop** (action freezes 3–5 frames, shake keeps going) → **flash** → **VFX light** that lights the set and characters around `at` → **shockwave** ring on the ground + air-ripple distortion → **sparks** with long glowing streaks → **dust** ring → **debris chunks** that fly, spin and bounce → **trauma shake** (big hits shake hard, small ones barely) + **punch zoom** + **colour split**; `power ≥ 1.5` adds a full explosion; `frame: true` adds a 2-frame anime black/white impact frame.
-`power`: .5 tap · 1 hit · 1.5 crash · 2+ blast. Sound: impact + hit + crackle, peak on the contact frame.
-Pieces on their own: `kit.light({t, dur, at, color, intensity, flicker, follow})`, `kit.shockwave({t, at, size, power})`, `kit.chunks({t, at, power, amount, color})`,
-`kit.screen('hitstop' | 'impactframe', {t, dur})`. `fire` now lights its surroundings with a flickering warm light and throws embers; `explosion` adds a light + shockwave.
+## Impact — `kit.impact({ t, at, power, beat, frame, color, debris, scar })` ← start here for any hit
+One call stacks the layers of a hit: **VFX light** that lights the set around `at` → **hit-spark burst** (a sharp star that pops even during hit-stop) → **shockwave** ring + air ripple → **sparks** (speed-scaled streaks with hot heads) → **dust** ring → **debris** (mixed rock/tetra chunks + pebbles that fly, spin and bounce) → **ground scar** (cracks + scorch that glow hot, then stay; on by default for `power ≥ .9` near the ground) → full **explosion** for `power ≥ 1.5`.
+`power`: .5 tap · 1 hit · 1.5 crash · 2+ blast. `beat`: `'minor'` · `'hit'` (default) · `'climax'` — how much this hit matters to the story.
+Screen treatment (hit-stop, flash, impact frame, punch, shake, colour split) is **not** decided per call: the impact director below plans it for the whole clip.
+Pieces on their own: `kit.light({t, dur, at, color, intensity, flicker, follow})`, `kit.burst({t, at, size, color})`, `kit.shockwave({t, at, size, power})`, `kit.chunks({t, at, power, amount, color})`, `kit.scar({t, at, size, glow, life})`. `fire` lights its surroundings and throws embers; `explosion` adds a light + shockwave.
+Other options: `fx: false` (only register the hit, no particles), `cue: false` (no sound), `flash: false`, `flashColor`, `flashWide` (whole-frame flash instead of one centred on the hit), `frameStyle: 'ink' | 'invert' | 'tint'`, `sparkColor`, `dustColor`, `ringColor`, `debrisColor`.
 
-## Spell — `kit.spell({ t, from, to, color, power, charge, travel, debris })` ← magic, energy shots, power-ups
+### Impact director — the kit picks the impact frames
+Every hit (`kit.impact`, the hit of `kit.spell`, each lightning strike, `kit.impactOn` landings) registers with the director. Before the first frame it plans all of them together, so the clip has rhythm instead of every hit shouting:
+- **Score** = `power × beat` (minor .5, hit 1, climax 2.5). Budget: **1 impact frame per ~8 s** of clip (at least 1), the top scores win, never two within 2 s. Those hits get the **frame** tier: converging lines into the hit point and a rising swell sound .4 s before, a longer hit-stop, then 2 frames of anime impact frame (ink silhouette with radial rays from the hit point → negative), a heavier boom.
+- Other hits with `power ≥ 1` or a climax beat are **heavy** (short hit-stop, flash, colour split); the rest are **light** (tiny stop, small shake, no flash).
+- Flashes stay ≥ .34 s apart, hit-stops never overlap, and a hit whose point is off screen gets no impact frame.
+- Override per hit: `frame: true` (always) / `false` (never) / `'auto'` (default). `frameStyle`: `ink` (default), `invert`, `tint` (default when `color` is set — the tint colour fills the first frame).
+- `kit.impactPlan()` → `[{ t, power, tier, beat, why }]`: why each hit did or didn't get a frame; `check.py` prints it as `impact:` lines. Read it when the wrong hit got the frame; fix it with `beat: 'climax'` on the story's hit, not by raising `power` everywhere.
+- Lint: a hit that lands 0–.1 s after a cut prints a `[vibe-lint]` warning (the eye is still finding the new shot): cut ≥ .15 s earlier, or exactly on the hit.
+- Landings: `kit.impactOn(track, { minSpeed, power, at, beat })` puts an impact on every `arc` / `fall` / `bounce` landing of a `kit.keys` track, power from landing speed × mass (debris and scar only for `mass ≥ 1.6`). The hit lands exactly when the key lands, so sound, dust and stop stay in sync.
+
+## Spell — `kit.spell({ t, from, to, color, power, charge, travel, debris, beat, frame })` ← magic, energy shots, power-ups
 One lifecycle, every layer on the same clock: **charge** (points pulled into `from`, the orb grows, ground dust, rising shimmer sound) → **release** (the orb pulls back a hair, then accelerates on a shallow arc (`arc`), stretched along its speed, lighting the set as it passes; hot trail + smoky wake + sparks that fall off it; speed lines, whoosh) → **impact** at `to` (full `kit.impact`, tinted `color`) → **dissipate** (sparkle + smoke). Returns `{ release, hit }` so poses and reactions can line up: `const s = kit.spell({...}); /* in frameAt: T > s.hit → victim pose('fall') */`. Defaults: `charge .8`, `travel .45`.
 
 The orb is a real object (`kit.orb({ t, t1, path(time, out) | at, size, color, grow: [t0, t1] })`): white-hot core, crackling fresnel shell, outer haze and two spinning rings, all glowing. Use it alone for power-ups or a floating energy ball.
 
 ## Lightning — `kit.vfx('lightning', { t, at | to, from, strikes, gap, jag, branches, color, ground })`
-Jagged midpoint-displacement bolt from the sky (or `from`) to `at`, bright core and a soft glow drawn as separate layers, 3 re-strikes 0.11 s apart, forked branches, a cold flickering light on the set, a short flash, sparks + smoke where it lands (`ground: false` to skip). Sound: crack + rolling thunder.
+Jagged midpoint-displacement bolt from the sky (or `from`) to `at`, bright core and a soft glow drawn as separate layers, 3 re-strikes 0.11 s apart, forked branches, a crisp 1-px core line over the glow (so the bolt reads as a line, not a smear), a cold flickering light on the set, sparks + smoke + a ground scar where it lands (`ground: false` to skip). Each strike registers a hit with the impact director (whole-frame flash, `beat` / `frame` pass through). Sound: crack + rolling thunder.
 
 ## Glow (selective bloom)
 Additive VFX (sparks, fire, embers, explosions, sparkle, spell orbs, lightning) glow; walls and sky do not. They are drawn again into a half-res buffer, depth-tested so nothing glows through walls, and blurred into the frame. Strength per style `glow` (default .8, `0` off). Any `emit({..., add: 1})` or `glow: 1` joins in.
@@ -48,7 +59,7 @@ Big outlined Kanit word that pops, wobbles and drifts up (Thai works).
 `flash` (white or `color`) · `punch` (quick zoom-in) · `chroma` (colour split) · `speed` (manga speed lines) · `shake`.
 
 ## Recipes
-- Impact: `kit.impact({ t, at, power: 1 })` (one line). Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
+- Impact: `kit.impact({ t, at, power: 1, beat: 'climax' })` for the story's big hit, plain `kit.impact({ t, at, power })` for the rest; let the director choose the impact frame. Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
 - Shock reaction: `mark('!')` + `screen('chroma', {dur: .4})`, then `mark('sweat')` a second later
 - Rage: `face('angry')` + `pose('angry')` + `vfx('steam', {follow})` + `mark('anger')`
 - Win: `vfx('confetti')` + `vfx('sparkle')` + `pose('cheer')`
@@ -56,6 +67,7 @@ Big outlined Kanit word that pops, wobbles and drifts up (Thai works).
 Keep flashes to ≤ 3 per second.
 
 ## Readability, budget, safety
+- Hit, contact and sound share one time: drive `kit.impact` `t` from the same number (or the key / `spell().hit`) that drives the pose, never a second hand-typed time.
 - One effect per beat carries the weight; supporting layers stay smaller and dimmer. The hit point and the faces stay visible: aim impacts beside a character, not on the face.
 - Put the strongest frame on the event and the sound transient (the kit does this for `impact`, `spell`, `lightning`).
 - Budget: `kit.vfxStats()` → `{ draws, particles, debris }` for everything added in `build()`. Keep roughly ≤ 40 draws and ≤ 8k particles per clip for smooth playback on phones; `rain`/`snowfall` are the big ones (`amount: .5` halves them).

@@ -79,7 +79,10 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | axis of action, screen direction, 3/4 vs profile | `side` (0 front, 35–45 three-quarter, 90 profile); face-to-face pairs take mirrored values (35 / −35); the page lints 30°, 180° and eyeline |
 | short-sided / look room | `room: 'short'` / `room: 1.5` |
 | blocking start → motion → end, entrances, crosses | `kit.keys({ … pos, yaw: 'path', pose, face, look … }, { mass })` applied in `frameAt` |
-| performance (weight, effort, hesitation) | `mass`, `anticipate`, `arc`, holds between keys; poses and faces |
+| performance (weight, effort, hesitation) | `mass`, `anticipate`, `arc`, holds between keys; poses and faces; pose changes by `rig.act(T, [[t, pose, face], …], { mass })` or a keyed `pose` channel so they blend with weight, never a snap |
+| a prop in hand (phone, letter, sign) and who it faces | `rig.carry(prop, { use: 'look' })` (the holder reads it) / `'show'` with `at` (shown to someone) / `'call'`; the front of a held object faces its reader unless the beat is "showing" |
+| a hit, a fall, a spell, a crash (the strongest beats) | `kit.impact({ t, at, power, beat: 'minor' \| 'hit' \| 'climax' })`, `kit.spell({ …, beat })`, `kit.impactOn(track)` for keyed landings; mark exactly one `beat: 'climax'` per ~8 s and the kit gives it the impact frame, the longest hit-stop and the biggest sound. The pose change, the VFX and the sound share one `t` |
+| the set's texture and life | built-in sets are dressed automatically; a custom set → `set-builder` (with `kit.dress`); name in the plan what's on the ground where the hit lands |
 | time of day, weather | `kit.buildScene(set, 'day' \| 'golden' \| 'night' \| 'rain' \| 'snow')` |
 | practicals, key light on an actor | `kit.lamp({ pos, color, intensity, dir, cone, shadow, beam })` |
 | palette, grade, film look | style: `real`, `soft`, `noir`, `clay`, `anime`, `toon`, `pastel`, `vhs`, `ps1`… |
