@@ -2532,7 +2532,7 @@ function createKit(THREE, renderer) {
   // (arc / fall keys) becomes an impact on the exact frame it touches down, its power from the landing speed and the track's mass.
   function impactOn(track, o = {}) {
     return track.contacts().filter(c => c.speed >= (o.minSpeed ?? 2)).map(c => impact(Object.assign({ debris: (track.mass || 1) >= 1.6, scar: (track.mass || 1) >= 1.6 }, o,
-      { t: c.t, at: o.at || [c.pos[0], Math.max(.05, c.pos[1]), c.pos[2]], power: o.power ?? Math.min(2, Math.max(.4, c.speed / 6 * Math.sqrt(track.mass || 1))) })));
+      { t: c.t, at: o.at || [c.pos[0], Math.max(.05, c.pos[1]), c.pos[2]], power: o.power ?? Math.min(o.maxPower ?? 1.4, Math.max(.4, c.speed / 6 * Math.sqrt(track.mass || 1))) })));   // a landing is a thud, not a blast: capped below the explosion (1.5) unless maxPower says otherwise
   }
   // screen effects: kit.screen('flash'|'punch'|'chroma'|'speed'|'shake', { t, dur, amount, color })
   // jagged line from a to b (midpoint displacement), with a few forked branches → array of [start, end] segments
