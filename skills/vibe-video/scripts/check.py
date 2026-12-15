@@ -27,7 +27,7 @@ async def main(a):
     # kit.js includes a commented usage example even on standalone canvas pages.
     player = re.search(r'(?m)^[ \t]*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:await\s+)?kit\.run\s*\(',
                        source.read_text(encoding='utf-8'))
-    warnings, seen = [], {}
+    warnings, seen, plan = [], {}, []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         async def open_page(q):
@@ -76,6 +76,7 @@ async def main(a):
                 await pg.close()
                 pg = await open_page(q)
             await capture(pg, q, out / f'v{i}.png')
+            if i == 0: plan = await pg.evaluate('window.vibe?.impactPlan?.() || []')
             if i == 0:
                 for j, sel in enumerate([c for c in a.clicks.split(',') if c]):
                     await pg.click(sel)
@@ -91,6 +92,8 @@ async def main(a):
     sheet.save(out / 'sheet.png')
     for warning in warnings:
         print('warning:', warning)
+    for h in plan:   # which hits got the impact frame, and why (kit impact director)
+        print(f"impact: t={h['t']} power={h['power']} beat={h['beat']} → {h['tier']} ({h['why']})")
     print('framing:', ('\n  - ' + '\n  - '.join(lint)) if lint else 'ok (30°, 180°, eyeline)')
     print('errors:', errs or 'none'); print('saved', len(shots), 'shots +', out / 'sheet.png')
     return int(bool(errs or (a.strict and (lint or warnings))))

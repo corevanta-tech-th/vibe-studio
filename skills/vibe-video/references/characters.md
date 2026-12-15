@@ -37,11 +37,11 @@ walk:  w=t*6, s=sin(w), c=cos(w)
   shL.x= s*.4   shR.x=-s*.4   elbow.x=-(.25+max(0,±s)*.35)
   hips.y=.96-|s|*.025   torso.y=s*.12   hips.rotY=-s*.06
 run:   w=t*10, thigh ±.9, knee .2+max(0,c)*1.4, elbow -1.3 fixed, shoulder ±.8, torso lean x=.25, bob |s|*.06
-idle:  breathe torso.scale.y=1+sin(t*2)*.01, head.rotY=sin(t*.7)*.15
+idle:  contrapposto (weight on one leg, hip tilt), breathing chest, slow sway; head.rotY=sin(t*.7)*.15
 point: shR.x=-1.45, shR.z=.15, elbowR.x=0 → hold
 laugh: torso.x=-.15+sin(t*18)*.05, head.x=-.3, shL/R.x=-.3, face=happy
 angry: head.z=sin(t*40)*.04, fists up shL/R.x=-.6, elbows -1.6
 fall:  over 0.6 s rotate hero.x 0→-1.5 (onto back), hips.y→.2, limbs spread sh.z ±1.2
 ```
 
-Custom moves: call `rig.pose(base, t)` then set joint rotations yourself. Blend between poses with `p = a + (b-a)*smoothstep(t0, t1, t)` per joint. For complex actions write keyframes `[{t, joint:{x,y,z}}]` and interpolate; past ~6 distinct actions consider a Mixamo GLB (`GLTFLoader` + `AnimationMixer.setTime(t)`).
+Changing pose over time: `rig.act(T, [[t, pose, face?], …], { mass })` or a keyed `pose` channel — both blend with weight (references/animation.md "Pose changes with weight"); never switch with a bare `if (T > t) rig.pose(...)`. Held props: `rig.carry(prop, { use: 'look' | 'show' | 'call' | 'side' })`. Custom moves: call `rig.pose(base, t)` then set joint rotations yourself. For complex actions write keyframes `[{t, joint:{x,y,z}}]` and interpolate; past ~6 distinct actions consider a Mixamo GLB (`GLTFLoader` + `AnimationMixer.setTime(t)`).
