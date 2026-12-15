@@ -2022,7 +2022,21 @@ function createKit(THREE, renderer) {
         float n = fract(sin(floor(a*44.)*91.7)*43758.5), rays = step(.58, n)*smoothstep(.06, .3, r)*smoothstep(1.4, .5, r);
         float l = dot(c, vec3(.3,.59,.11)), z0 = lin(vUv), near = step(z0, uImpactPos.z);   // everything up to just behind the hit becomes the shape
         vec2 px = 1.5/uLow; float e = max(max(abs(lin(vUv + vec2(px.x, 0.)) - z0), abs(lin(vUv - vec2(px.x, 0.)) - z0)), max(abs(lin(vUv + vec2(0., px.y)) - z0), abs(lin(vUv - vec2(0., px.y)) - z0)));
-        float ink = step(.25 + z0*.04, e) + step(l, .16);                                   // silhouettes outlined in ink, dark lines (eyes, hair) stay ink
+        // ink that follows the form, like a hand-inked key frame: outline, inner lines, solid shadow side, hatching in the half-tone
+        vec2 sp = vec2(px.x, 0.), tp = vec2(0., px.y);
+        float zr = lin(vUv + sp), zl = lin(vUv - sp), zu = lin(vUv + tp), zd = lin(vUv - tp);
+        float crease = step(.018*z0, max(abs(zr + zl - 2.*z0), abs(zu + zd - 2.*z0)));      // folds and corners: depth bends sharply (arm over body, box edges)
+        vec3 W = vec3(.3,.59,.11); float gx = dot(texture2D(tDiffuse, vUv + sp).rgb - texture2D(tDiffuse, vUv - sp).rgb, W), gy = dot(texture2D(tDiffuse, vUv + tp).rgb - texture2D(tDiffuse, vUv - tp).rgb, W);
+        float inner = step(.2, length(vec2(gx, gy)));                                       // colour borders: clothes, face, panels
+        // surface normal from the depth slope (world size of a texel ≈ depth × .8 × uv step), lit from the upper left like the inked key
+        vec2 tn = clamp(vec2((zr - zl)/(z0*.8*px.x*uLow.x/uLow.y*2.), (zu - zd)/(z0*.8*px.y*2.)), -4., 4.);
+        float nl = dot(normalize(vec3(tn, 1.)), normalize(vec3(-.55, .5, .65)));
+        float hz = z0*22., hl = abs(fract(hz) - .5)/max(fwidth(hz), 1e-4);                  // depth contours wrap around each shape, so the hatching bends with it
+        float hd = fract((gl_FragCoord.x + gl_FragCoord.y)*.16);                             // diagonal hatch where the contours run too sparse
+        float hatch = max((1. - smoothstep(.5, 1.5, hl))*step(fwidth(hz), .5), step(.62, hd));
+        float tone = step(nl, .05) + hatch*step(nl, .38) + step(l, .12);                   // turned-away side solid ink, half-tone hatched, darkest colours stay ink
+        float floor_ = smoothstep(.9, 1.8, tn.y - abs(tn.x));                              // ground seen at a grazing angle: keep it clean so the figure reads
+        float ink = step(.25 + z0*.04, e) + crease + (inner + tone)*(1. - floor_);
         float s = max(near > .5 ? 1. - min(1., ink) : rays, smoothstep(.09, .03, r));
         vec3 fg = uImpact > 2.5 ? uImpactTint : vec3(1.), bg = uImpact > 2.5 ? uImpactTint*.06 : vec3(0.);
         c = uImpact > 1.5 && uImpact < 2.5 ? mix(fg, bg, s) : mix(bg, fg, s); }
