@@ -8,7 +8,7 @@ Usage:
 - The Remotion add-on provides the local Three.js copy. Missing packages install on first run.
 - Exits nonzero on page errors, context loss or blank images. Inspect out_dir/sheet.png.
 """
-import argparse, asyncio, pathlib, re, sys
+import argparse, asyncio, pathlib, re, sys, time
 from PIL import Image, ImageStat
 from runtime import LOCAL, ensure_three
 from playwright.async_api import async_playwright
@@ -18,10 +18,12 @@ def blank(im):
     w, h = im.size
     return ImageStat.Stat(im.crop((0, h // 10, w, h * 3 // 5)).convert('L')).stddev[0] < 2
 
+SHOT_TIMEOUT_MS = 240_000
+
 async def main(a):
     ensure_three()
     out = pathlib.Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
-    w, h = map(int, (a.size or {'9:16': '360x640', '4:5': '384x480', '1:1': '480x480', '16:9': '640x360'}[a.aspect]).split('x')); errs, shots, lint = [], [], []
+    w, h = map(int, (a.size or {'9:16': '360x640', '4:5': '384x480', '1:1': '480x480', '16:9': '640x360'}[a.aspect]).split('x')); errs, shots, lint, slow = [], [], [], []
     source = pathlib.Path(a.page).resolve()
     base = source.as_uri()
     # kit.js includes a commented usage example even on standalone canvas pages.
@@ -51,7 +53,12 @@ async def main(a):
             await pg.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
             return pg
         async def capture(pg, q, path):
-            await pg.screenshot(path=str(path))
+            # Software WebGL (SwiftShader, no GPU) draws heavy sets such as the rainy night slowly,
+            # so allow far more than Playwright's 30 s default and say how long it took.
+            t0 = time.monotonic()
+            await pg.screenshot(path=str(path), timeout=SHOT_TIMEOUT_MS)
+            took = time.monotonic() - t0
+            if took > 10: slow.append(f'[{q}] screenshot took {took:.0f} s (software rendering?)')
             shots.append(path)
             lost, notes = await pg.evaluate("""() => [
                 !!(window.__lost || window.vibe?.contextLost ||
@@ -90,6 +97,8 @@ async def main(a):
         with Image.open(shot) as im:
             sheet.paste(im, ((i % cols) * w, (i // cols) * h))
     sheet.save(out / 'sheet.png')
+    for note in slow:
+        print('slow:', note)
     for warning in warnings:
         print('warning:', warning)
     for h in plan:   # which hits got the impact frame, and why (kit impact director)
