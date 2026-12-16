@@ -25,6 +25,7 @@ If you also have `vibe-video` or `audio` as separate skills in your account, tur
 Follow the [Windows walkthrough](skills/vibe-video/references/short-form.md) to check dependencies and render the sample with timed dialogue. Keep production assets and voice profiles outside the plugin directory.
 
 Run `python -m unittest discover -s tests -v` after setup. The browser tests use local Three.js and Playwright Chromium. The eSpeak test skips when its optional package is absent.
+`tests/test_examples.py` builds every example page and the playground and opens each at about 20 %, 50 % and 80 % of the clip; GitHub Actions runs the whole suite on every push to `main` and every pull request.
 
 ## Credits and licences
 

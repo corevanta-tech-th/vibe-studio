@@ -1,0 +1,45 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: skills/vibe-video/assets/remotion-addon/package-lock.json
+
+      - name: Python packages
+        run: python -m pip install -r requirements.txt
+
+      - name: Playwright Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Remotion add-on (local Three.js)
+        working-directory: skills/vibe-video/assets/remotion-addon
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit and browser tests
+        run: python -m unittest discover -s tests -v

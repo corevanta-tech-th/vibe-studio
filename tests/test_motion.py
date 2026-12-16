@@ -20,7 +20,7 @@ class Motion(unittest.TestCase):
             subprocess.run([sys.executable, ADDON/'prepare.py', page, '--public-dir', root], check=True)
             self.assertEqual(json.loads((root/'vibe.json').read_text())['duration'], 6.5)
             with sync_playwright() as pw:
-                browser = pw.chromium.launch(channel='chrome', args=['--allow-file-access-from-files','--enable-unsafe-swiftshader'])
+                browser = pw.chromium.launch(args=['--allow-file-access-from-files','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
                 tab = browser.new_page(viewport={'width':360,'height':640})
                 errors = []
                 tab.on('pageerror', lambda err: errors.append(str(err)))
