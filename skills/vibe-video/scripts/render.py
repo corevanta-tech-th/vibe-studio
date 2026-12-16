@@ -8,6 +8,8 @@ Usage:
 --sfx  builds a soundtrack (scripts/soundtrack.py): music (--music file or procedural), scene ambience, whooshes on whip
        cuts, pops on narration captions, footsteps on every logged step, impacts on falls, a closing sting; uses earshot /
        sfxwright when installed; ducks under --audio voices; writes <out>.credits.txt.
+--sfx-lib <folder>  with --sfx: real recorded sound effects from a local library (scripts/sfxlib.py), synthesized sound fills gaps;
+       writes <out>.sfx-files.json (file, role, source, licence) next to the credits.
 --audio-skill <path>  with --sfx: the separate audio skill makes the soundtrack instead (timeline → mix → loudness
        target → QC report); voices from --lines lines.json or --audio.
 --ss   supersampling for smooth styles (2 = default, clean edges; 1 = faster). --draft: --ss 1, CRF 23, veryfast, JPEG frames.
@@ -72,10 +74,14 @@ def soundtrack(a, base, cues):
         subprocess.run([sys.executable, str(sk / 'mix_audio.py'), work + '/timeline.json', sfx], check=True)
         subprocess.run([sys.executable, str(sk / 'check_audio.py'), sfx, '--timeline', work + '/timeline.json'], check=True)
         audio = None
+        if a.sfx_lib: print('note: --sfx-lib is used by soundtrack.py only; the audio skill picks its own sounds')
     else:
         cmd = [sys.executable, str(HERE / 'soundtrack.py'), base + '.cues.json', sfx]
         if a.music: cmd += ['--music', a.music, '--music-credit', a.music_credit]
+        if a.sfx_lib: cmd += ['--sfx-lib', a.sfx_lib]
         subprocess.run(cmd, check=True)
+        files = pathlib.Path(base + '.sfx.sfx-files.json')
+        if files.exists(): files.replace(base + '.sfx-files.json')
     track = sfx
     if audio:   # voices on top, soundtrack ducked under them
         track = base + '.mix.wav'
@@ -138,5 +144,6 @@ ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from'
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
 ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
+ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder of recorded sound effects (scripts/sfxlib.py scan); used with --sfx')
 ap.add_argument('--verbose', action='store_true', help='include browser logs and GPU name')
 main(ap.parse_args())
