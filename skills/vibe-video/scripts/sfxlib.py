@@ -88,6 +88,11 @@ def tags_of(rel):
     return {t for t, kws in TAGS.items() if any((' ' + k + ' ') in text for k in kws)}
 
 
+def fits(tags, want):
+    """'wet' = the file must say wet; '!wet' = it must not (dry footsteps never pick a puddle splash)."""
+    return all((t[1:] not in tags) if t.startswith('!') else (t in tags) for t in want)
+
+
 def relax(roles, want):
     """Search order for one hit: every role with all wanted tags, then drop the least important tag, ... then any file.
     roles: one role or a list (best first); want: tags, most important first."""
@@ -228,7 +233,7 @@ class Library:
         """First (role, tags) in options with a readable file that has all those tags → the next file from its bag.
         Returns the audio, or None so the caller falls back to synthesis."""
         for role, want in options:
-            files = [k for k in self.roles.get(role) or [] if k not in self.bad and set(want) <= tags_of(k[1])]
+            files = [k for k in self.roles.get(role) or [] if k not in self.bad and fits(tags_of(k[1]), want)]
             while files:
                 key = self._deal(role, tuple(want), files)
                 try:

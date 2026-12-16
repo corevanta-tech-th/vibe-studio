@@ -171,7 +171,7 @@ FOOT = {'walk': 1.0, 'run': 1.2}                                            # ru
 def step_sound(gait, who=None, bags={}, feet={}):
     side = feet[who] = 1 - feet.get(who, 0)                                 # alternate left / right per character
     if lib:
-        x = lib.pick(sfxlib.relax(['step.' + surface, 'step'], ('wet' if variant == 'rain' else '', gait)))
+        x = lib.pick(sfxlib.relax(['step.' + surface, 'step'], ('wet' if variant == 'rain' else '!wet', gait)))
         if x is not None: used.add('library'); x = x * .7                  # recordings are peak-normalized, louder than the synthesized takes
     else: x = None
     if x is None:

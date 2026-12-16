@@ -120,6 +120,8 @@ class SfxLibrary(unittest.TestCase):
         self.assertEqual(runs, {int(44100 * s) for s in (.41, .46, .51)})               # only the run takes for running
         self.assertEqual(len(lib.take('step.stone', ('wet', 'walk'))), int(44100 * .33))
         self.assertIsNotNone(lib.take('step.stone', ('snow',)))                       # nothing fits: widen to the whole role
+        dry = {len(lib.take('step.stone', ('!wet', 'walk'))) for _ in range(12)}
+        self.assertNotIn(int(44100 * .33), dry)                                       # dry ground never picks the wet take
 
     def test_vary_stays_subtle(self):
         x = np.sin(np.arange(44100) / 44100 * 2 * np.pi * 440)
