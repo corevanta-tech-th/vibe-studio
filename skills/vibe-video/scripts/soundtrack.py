@@ -14,13 +14,16 @@ Layers:
            character takes, impact when one falls, a sting under the last line
   master   follows fade-in/out cues, ends with a short fade; writes <out>.credits.txt
 
+Recorded sound effects: --sfx-lib <folder> (or VIBE_SFX_LIB) uses real recordings from a local library first, role by
+role (scripts/sfxlib.py scan <folder> maps file names to roles once); roles with no file use the engines below.
+
 SFX engines (picked automatically, best first; --engine forces one):
   earshot    code-made SFX bank (pip install "earshot @ git+https://github.com/Leonxlnx/earshot") — whooshes, pops, hits, stings
   sfxwright  procedural footsteps by surface (git clone https://github.com/m4bwav/sfxwright; set SFXWRIGHT=<path to sfx.py>
              or keep the clone in ~/sfxwright) — also checks picture/sound sync: sfx.py avsync --video out.mp4
   builtin    numpy synthesis in this file (always available)
 """
-import argparse, json, pathlib
+import argparse, json, os, pathlib, sys
 import numpy as np
 from scipy.signal import butter, sosfilt
 
@@ -32,9 +35,17 @@ ap.add_argument('--seed', type=int, default=7)
 ap.add_argument('--music', help='audio file to use as the music bed instead of the procedural loop')
 ap.add_argument('--music-credit', default='', help='attribution line for --music (openverse.py prints it)')
 ap.add_argument('--engine', choices=['auto', 'earshot', 'sfxwright', 'builtin'], default='auto')
+ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None,
+                help='folder with recorded sound effects and its sfx-library.json (sfxlib.py scan); recorded files win per role')
 a = ap.parse_args()
 C = json.loads(pathlib.Path(a.cues).read_text(encoding='utf-8-sig')); dur = float(C['duration']); N = int(dur * SR) + SR // 2
 rng = np.random.default_rng(a.seed); t = np.arange(N) / SR
+lib = None
+if a.sfx_lib:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import sfxlib
+    lib = sfxlib.Library(a.sfx_lib, SR, seed=a.seed)
+    if lib.missing: print(f'sfx-lib: {len(lib.missing)} file(s) in sfx-library.json are missing, skipped (first: {lib.missing[0]})')
 mood = C.get('mood', 'light'); scene = (C.get('scene') or {}).get('name', 'city'); variant = (C.get('scene') or {}).get('variant', 'day')
 
 def bp(x, lo, hi, order=2): return sosfilt(butter(order, [lo, hi], btype='band', fs=SR, output='sos'), x)
@@ -99,11 +110,18 @@ elif scene == 'office':
     amb += lp(white, 300) * .03 + np.sin(2 * np.pi * 100 * t) * .004
 else:                                                                                                       # canyon, site: wind
     amb += bp(white, 250, 1400) * .02 * (1.2 + np.sin(2 * np.pi * .13 * t) + .5 * np.sin(2 * np.pi * .31 * t))
+bed = lib.take('amb.rain' if variant == 'rain' and lib.has('amb.rain') else 'amb.' + scene) if lib else None
+if bed is not None and len(bed) > SR // 2:                                                                  # recorded ambience: loop with crossfades
+    xf = min(SR // 2, len(bed) // 4); out = np.zeros(N); i = 0; ramp = np.linspace(0, 1, xf)
+    while i < N:
+        seg = bed.copy(); seg[:xf] *= ramp if i else 1; seg[-xf:] *= ramp[::-1]
+        j = min(N, i + len(seg)); out[i:j] += seg[:j - i]; i += len(seg) - xf
+    amb = out / (np.sqrt(np.mean(out ** 2)) or 1) * .03
 if variant == 'night': amb *= .6
 amb = hp(amb, 30, 4)                                                                                        # no DC drift from the random-walk rumble
 
 # ---------------- sfx ----------------
-import os, shutil, subprocess, tempfile, pathlib
+import shutil, subprocess, tempfile
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 cache = pathlib.Path(tempfile.gettempdir()) / 'vibe_sfx_cache'; cache.mkdir(exist_ok=True)
@@ -129,6 +147,8 @@ EAR = {'swish': ('swish/soft', []), 'whoosh': ('whoosh_fast/whip', ['--dur', '0.
        'impact': ('impact/punch', ['--dur', '1.2']), 'sting': ('mallet/flourish', [])}
 used = set()
 def sfx(kind):
+    x = lib.take(kind) if lib else None
+    if x is not None: used.add('library'); return x
     if have_earshot:
         try: x = earshot(EAR[kind][0], EAR[kind][1]); used.add('earshot'); return x
         except Exception as e: print('earshot failed for', kind, '-', e)
@@ -136,6 +156,8 @@ def sfx(kind):
 SURF = {'soi': 'stone', 'city': 'stone', 'office': 'wood', 'forest': 'grass', 'canyon': 'gravel', 'site': 'gravel'}
 def footsteps(gait):
     surface = 'snow' if variant == 'snow' else SURF.get(scene, 'stone')
+    rec = lib and (lib.takes('step.' + surface) or lib.takes('step'))
+    if rec: used.add('library'); return [x * .7 for x in rec]
     if have_sfxw:
         d = cache / f'steps_{surface}_{gait}'
         if not d.exists():
@@ -145,7 +167,6 @@ def footsteps(gait):
         if takes: used.add('sfxwright'); return takes
     used.add('builtin')
     return [bp(rng.standard_normal(int(.12 * SR)), 150, 2500) * np.exp(-np.arange(int(.12 * SR)) / SR * 45) * (.8 + .4 * rng.random()) for _ in range(6)]
-import sys
 fx = np.zeros(N)
 cues = C.get('cues', []); events = C.get('events', [])
 caps = [c for c in cues if c['type'] == 'caption']
@@ -161,9 +182,20 @@ def noise_env(d, lo, hi, att=.02, rel=.3, crackle=0):
     env = np.minimum(1, tt / att) * np.minimum(1, (d - tt) / rel)
     if crackle: env *= (rng.random(n) < crackle * 40 / SR) * 6 + .35
     return x * np.clip(env, 0, 1)
+REC = {'explosion': 'explosion', 'sparks': 'sparks', 'fire': 'fire', 'smoke': 'steam', 'steam': 'steam', 'spray': 'spray',
+       'dust': 'dust', 'rain': 'rain', 'lightning': 'thunder', 'charge': 'charge', 'release': 'release'}   # vfx cue → recorded role
 for c in cues:
     if c['type'] != 'vfx': continue
     n, d = c['name'], max(.2, float(c.get('dur') or 1))
+    if lib and n in REC and lib.has(REC[n]):                                  # a recording of the real thing beats the synthesized one
+        x = lib.take(REC[n]); used.add('library')
+        if n in ('fire', 'smoke', 'steam', 'rain', 'charge'):                 # lasts as long as the effect, fades out at its end
+            x = x[:int(d * SR)].copy(); f = min(len(x), int(.25 * SR)); x[-f:] *= np.linspace(1, 0, f)
+            place(fx, x, c['t'], {'charge': .35, 'rain': .15}.get(n, .25))
+        else:
+            pw = min(2.5, max(.4, float(c.get('power') or 1)))
+            place_peak(fx, x, c['t'] + (.15 if n == 'release' else .02), {'explosion': .85, 'thunder': .7}.get(REC[n], .45) * (.8 + .2 * min(pw, 1.6)))
+        continue
     # impact / explosion cues come from kit.impact(); planImpacts() tags each with a tier
     # ('frame' = the chosen anime impact frame, 'heavy', 'light') and a power — the sound scales with both
     pw = min(2.5, max(.4, float(c.get('power') or 1))); tier = c.get('tier', 'heavy')
@@ -215,6 +247,9 @@ import wave
 with wave.open(a.out, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 if 'earshot' in used: credits.append('Sound effects: earshot SFX bank (https://github.com/Leonxlnx/earshot), code-made')
 if 'sfxwright' in used: credits.append('Footsteps: sfxwright footstep recipe (https://github.com/m4bwav/sfxwright), procedural')
+if lib and lib.used:
+    lines, rows = lib.credits(); credits.extend(lines)
+    pathlib.Path(a.out).with_suffix('.sfx-files.json').write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding='utf-8')
 if 'builtin' in used or not a.music: credits.append('Other sound: vibe-video procedural synthesis')
 pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n', encoding='utf-8')
 print(f'wrote {a.out}: {dur:.1f}s, mood={mood}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')

@@ -25,6 +25,26 @@ Measured: cut swishes and whip whooshes land within 10 ms of the cut; footsteps 
 - **builtin**: numpy synthesis inside soundtrack.py, always available. `--engine builtin` forces it.
 Without earshot/sfxwright the clip still gets every layer, just simpler sounds. `<out>.credits.txt` lists what was used.
 
+## Recorded sound effects from your own library
+Real recordings sound better than any synthesis. Point the soundtrack at a folder of sound files on your machine (the free
+Sonniss GDC Game Audio Bundle, Freesound files filtered to CC0, your own recordings); nothing is downloaded, copied or
+committed to this repository.
+```
+python3 scripts/sfxlib.py scan "D:/SFX/Sonniss GDC 2026" --source "Sonniss GDC 2026 Game Audio Bundle" --licence "<copy the terms from the bundle's licence file>"
+python3 scripts/sfxlib.py show "D:/SFX/Sonniss GDC 2026"          # which file each role got, which roles stay synthesized
+python3 scripts/render.py page.html out.mp4 --sfx --sfx-lib "D:/SFX/Sonniss GDC 2026"   # or set VIBE_SFX_LIB once
+```
+- `scan` reads only file and folder names (UCS codes such as `WHSH`, `IMPT`, `FEETConc`, `AMBUrbn` work too) and writes
+  `sfx-library.json` in that folder: up to 12 files per role. Edit it to swap files; `scan` never overwrites it without `--force`.
+- Roles: `whoosh` `swish` `hit` `impact` `pop` `sting` (cuts, captions, falls), `explosion` `sparks` `fire` `steam` `spray`
+  `dust` `thunder` `charge` `release` `rain` (VFX cues), `step` / `step.<surface>` (footsteps by set), `amb.<scene>` (looped
+  ambience bed). A role with no file keeps the earshot / sfxwright / built-in sound, so a small library is fine.
+- Several files per role rotate in a fixed order: repeated hits vary, and the same page always gets the same soundtrack.
+- Licences: set `licence` (and `source`) for the library, or per file under `files` (a Freesound file's own licence and URL).
+  `<out>.credits.txt` lists every recorded file used with its licence, `<out>.sfx-files.json` is the same as data for your
+  release folder, and a file with no licence shows `LICENCE NOT SET` so it is caught before a commercial release.
+- `--sfx-lib` works with `soundtrack.py` (the default); with `--audio-skill` the audio skill picks its own sounds.
+
 ## Openverse music / SFX (needs internet to api.openverse.org)
 ```
 python3 scripts/openverse.py search "lofi chill" --category music --length medium        # commercial-safe licences by default

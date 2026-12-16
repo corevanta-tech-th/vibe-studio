@@ -35,6 +35,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
 | `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
+| `scripts/sfxlib.py` | real recorded SFX from a local folder (Sonniss GDC bundle, Freesound CC0, your own): `scan <folder>` maps file names to sound roles in `sfx-library.json`; `render.py --sfx --sfx-lib <folder>` uses them, synthesis fills gaps, credits list each file's licence |
 | `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot + sfxwright engines |
 
 **References** (read the one the step needs)
@@ -70,7 +71,7 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
    - Draft: `python3 scripts/render.py page.html draft.mp4 --sfx --draft` (full size, `--ss 1`, CRF 23, JPEG frames; `--from 4 --to 8` renders one part).
    - Other ratios: add `--aspect 4:5 | 1:1 | 16:9` (1080×1350, 1080×1080, 1920×1080). For one page that serves both 16:9 and 9:16, compose with `?protect=9:16` (references/camera.md "Aspect ratios").
    - Final: `python3 scripts/render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "…"] [--fps 60] [--params "style=soft"]` → Remotion on the GPU, `--ss 2`, PNG frames, x264 CRF 14 `slow`, bt709 (section "Final master"). There is no other MP4 path: never record the screen or pipe screenshots into ffmpeg. Before a long render, look at one full-size still (`npx remotion still`).
-   - `--sfx` adds music, ambience, cut swishes, whip whooshes, footsteps, fall impacts and a closing sting, synced to the page (references/audio.md). Better sounds: `scripts/setup_audio.sh`. Music: `scripts/openverse.py`.
+   - `--sfx` adds music, ambience, cut swishes, whip whooshes, footsteps, fall impacts and a closing sting, synced to the page (references/audio.md). Better sounds: `scripts/setup_audio.sh`. Real recordings: `--sfx-lib <folder>` after `scripts/sfxlib.py scan <folder>` (references/audio.md "Recorded sound effects"). Music: `scripts/openverse.py`.
    - Send the MP4 with the file tool, plus `<out>.credits.txt` when it lists third-party music.
 7. **Voice and lip-sync** (only when characters speak)
    - Write `lines.json` (who, t, text, optional audio); example `assets/example-soi.lines.json`.
