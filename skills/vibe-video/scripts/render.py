@@ -9,6 +9,7 @@ Usage:
        cuts, pops on narration captions, footsteps on every logged step, impacts on falls, a closing sting; uses earshot /
        sfxwright when installed; ducks under --audio voices; writes <out>.credits.txt.
 --sfx-lib <folder>  with --sfx: real recorded sound effects from a local library (scripts/sfxlib.py), synthesized sound fills gaps;
+       several folders joined with ';' (Windows) or ':' (macOS/Linux);
        writes <out>.sfx-files.json (file, role, source, licence) next to the credits.
 --audio-skill <path>  with --sfx: the separate audio skill makes the soundtrack instead (timeline → mix → loudness
        target → QC report); voices from --lines lines.json or --audio.
@@ -144,6 +145,6 @@ ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from'
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
 ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
-ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder of recorded sound effects (scripts/sfxlib.py scan); used with --sfx')
+ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder(s) of recorded sound effects (scripts/sfxlib.py scan), several joined with the path separator; used with --sfx')
 ap.add_argument('--verbose', action='store_true', help='include browser logs and GPU name')
 main(ap.parse_args())

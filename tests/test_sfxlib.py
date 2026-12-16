@@ -1,6 +1,7 @@
 """Recorded sound-effect library (scripts/sfxlib.py) and its use in soundtrack.py. Synthetic WAV files only, no network."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -85,6 +86,63 @@ class SfxLibrary(unittest.TestCase):
         x = sfxlib.read_pcm_wav(self.lib / 'Footsteps/FEETConc_Footstep Concrete Walk 01.wav', 44100)
         self.assertAlmostEqual(len(x) / 44100, .5, places=2)
         self.assertAlmostEqual(float(np.max(np.abs(x))), .5, places=2)
+
+    def test_tags_read_whole_words_only(self):
+        self.assertEqual(sfxlib.tags_of('Impacts/IMPT_Light Tap 02.wav'), {'light'})
+        self.assertEqual(sfxlib.tags_of('Weather/Lightning Strike Big.wav'), {'heavy'})          # 'lightning' is not 'light'
+        self.assertEqual(sfxlib.tags_of('FEETConc_Running Wet Puddle 04.wav'), {'run', 'wet'})
+        self.assertEqual(sfxlib.relax(['step.stone', 'step'], ('wet', 'run')),
+                         [('step.stone', ('wet', 'run')), ('step', ('wet', 'run')), ('step.stone', ('wet',)), ('step', ('wet',)),
+                          ('step.stone', ()), ('step', ())])
+
+    def many_steps(self):
+        for k in range(4):
+            tone(self.lib / f'Footsteps/FEETConc_Concrete Walk {k:02}.wav', secs=.2 + .05 * k)
+        for k in range(3):
+            tone(self.lib / f'Footsteps/FEETConc_Concrete Run {k:02}.wav', secs=.41 + .05 * k)
+        tone(self.lib / 'Footsteps/FEETConc_Concrete Wet Walk.wav', secs=.33)
+        self.scan('--licence', 'CC0')
+        return sfxlib.Library(self.lib, 44100)
+
+    def test_pool_plays_every_file_before_repeating_and_never_twice_in_a_row(self):
+        lib = self.many_steps()
+        n = len(lib.roles['step.stone'])
+        picks = [len(lib.take('step.stone')) for _ in range(3 * n)]
+        for k in range(3):
+            self.assertEqual(len(set(picks[k * n:(k + 1) * n])), n)                     # a full round before any repeat
+        self.assertFalse(any(a == b for a, b in zip(picks, picks[1:])))               # never the same file twice in a row
+        again = sfxlib.Library(self.lib, 44100)
+        self.assertEqual([len(again.take('step.stone')) for _ in range(3 * n)], picks)  # same seed, same soundtrack
+
+    def test_picks_fit_the_moment_first(self):
+        lib = self.many_steps()
+        runs = {len(lib.take('step.stone', ('run',))) for _ in range(9)}
+        self.assertEqual(runs, {int(44100 * s) for s in (.41, .46, .51)})               # only the run takes for running
+        self.assertEqual(len(lib.take('step.stone', ('wet', 'walk'))), int(44100 * .33))
+        self.assertIsNotNone(lib.take('step.stone', ('snow',)))                       # nothing fits: widen to the whole role
+
+    def test_vary_stays_subtle(self):
+        x = np.sin(np.arange(44100) / 44100 * 2 * np.pi * 440)
+        rng = np.random.default_rng(1)
+        for _ in range(50):
+            y = sfxlib.vary(x, rng, .35, 1)
+            self.assertLess(abs(len(y) / len(x) - 1), .021)                          # under a third of a semitone
+            self.assertLess(abs(20 * np.log10(np.max(np.abs(y)) / np.max(np.abs(x)))), 1.01)
+
+    def test_several_libraries_keep_their_own_licence(self):
+        self.scan('--source', 'Bundle A', '--licence', 'Licence A')
+        other = self.tmp / 'second'
+        tone(other / 'Impacts/Punch Light 01.wav')
+        p = subprocess.run([sys.executable, SCRIPTS / 'sfxlib.py', 'scan', other, '--source', 'Bundle B', '--licence', 'CC0'],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        lib = sfxlib.Library(os.pathsep.join([str(self.lib), str(other)]), 44100)
+        self.assertEqual(len(lib.roles['impact']), 2)
+        lib.take('impact', ('light',)); lib.take('impact', ('heavy',))
+        rows = {r['file']: r for r in lib.credits()[1]}
+        self.assertEqual(rows['Impacts/Punch Light 01.wav']['licence'], 'CC0')
+        self.assertEqual(rows['Impacts/IMPTWood_Heavy Thud 03.wav']['source'], 'Bundle A')
+        self.assertEqual(rows['Impacts/Punch Light 01.wav']['library'], str(other.resolve()))
 
     @unittest.skipUnless(importlib.util.find_spec('scipy'), 'soundtrack.py needs scipy')
     def test_soundtrack_uses_recordings_and_falls_back(self):
