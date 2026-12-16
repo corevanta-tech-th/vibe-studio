@@ -9,6 +9,9 @@ Usage:
       Each role, how many files it has, and the roles with no file (those keep the synthesized sound).
   soundtrack.py ... --sfx-lib <folder>   ·   render.py page.html out.mp4 --sfx --sfx-lib <folder>   (or set VIBE_SFX_LIB)
       Recorded files win; any role with no file falls back to earshot / sfxwright / the built-in synthesis.
+      Several libraries: scan each folder once with its own --source and --licence, then join the folders with the
+      path separator (";" on Windows, ":" on macOS/Linux), e.g. --sfx-lib "D:/sfx/sonniss;D:/sfx/pixabay".
+      Every file a clip uses is credited with its own library's source and licence.
 
 sfx-library.json:
   {"version": 1,
@@ -18,6 +21,12 @@ sfx-library.json:
 Paths are relative to the folder. A file with no licence (library-wide or per file) is still used, but the credits say
 "LICENCE NOT SET" so it is caught before a commercial release.
 
+Variety that still fits the moment: each hit picks a file at random (seeded, so a render is repeatable) and never the
+same file twice in a row. The pick first keeps to files whose names fit the hit: light or heavy for an impact's
+strength, walk or run and wet ground for footsteps, a body fall for a character falling, night for a night
+ambience. Only when no file fits does it widen to the whole role. soundtrack.py then varies each hit's pitch and
+level a little (vary()), on recorded and synthesized sounds alike.
+
 Role names: see ROLES below (one-shots), "step" + "step.<surface>" (stone wood grass gravel snow) and "amb.<scene>"
 (soi city office forest canyon site rain).
 """
@@ -26,7 +35,7 @@ import numpy as np
 
 AUDIO = {'.wav', '.flac', '.ogg', '.mp3', '.aif', '.aiff', '.m4a'}
 MANIFEST = 'sfx-library.json'
-PER_ROLE = 12
+PER_ROLE = 40   # files kept per role: more files, less repetition
 # role: (words that pick a file, words that rule it out, longest piece kept in seconds)
 # Words match whole words in the path, or the start of a word, so UCS category codes (WHSH, IMPT, FEET, AMB…) work too.
 ROLES = {
@@ -53,6 +62,12 @@ STEP = (['footstep', 'footsteps', 'feet', 'step', 'steps', 'walk', 'walking', 'r
 SCENES = {'soi': ['street', 'traffic', 'urban', 'urbn', 'city', 'market', 'asia', 'bangkok', 'thai'], 'city': ['city', 'traffic', 'urban', 'urbn', 'street', 'downtown'],
           'office': ['office', 'room tone', 'roomtone', 'air con', 'aircon', 'hvac', 'interior', 'offc'], 'forest': ['forest', 'frst', 'birds', 'jungle', 'woods', 'nature'],
           'canyon': ['wind', 'desert', 'canyon', 'mountain'], 'site': ['construction', 'site', 'wind', 'industrial'], 'rain': ['rain', 'storm', 'downpour']}
+# Context tags read from a file's name (whole words only, so 'light' never matches 'lightning').
+TAGS = {'light': ['light', 'lght', 'soft', 'small', 'sml', 'tap', 'gentle', 'quiet', 'tiny', 'weak'],
+        'heavy': ['heavy', 'hvy', 'hard', 'big', 'large', 'huge', 'massive', 'strong', 'brutal'],
+        'walk': ['walk', 'walking', 'stroll', 'slow'], 'run': ['run', 'running', 'jog', 'jogging', 'sprint', 'fast'],
+        'wet': ['wet', 'puddle', 'puddles', 'splash', 'water', 'rain', 'rainy', 'mud', 'muddy'],
+        'body': ['body', 'bodyfall', 'fall', 'falls', 'flesh'], 'night': ['night', 'nighttime', 'evening', 'crickets']}
 AMB = ['amb', 'ambience', 'ambiance', 'atmos', 'atmosphere', 'background', 'room tone', 'roomtone', 'loop']
 
 
@@ -66,6 +81,35 @@ def words(rel):
 
 def hit(text, kws):
     return any((' ' + k + ' ') in text or (' ' + k) in text and len(k) >= 4 for k in kws)
+
+
+def tags_of(rel):
+    text = words(rel)
+    return {t for t, kws in TAGS.items() if any((' ' + k + ' ') in text for k in kws)}
+
+
+def fits(tags, want):
+    """'wet' = the file must say wet; '!wet' = it must not (dry footsteps never pick a puddle splash)."""
+    return all((t[1:] not in tags) if t.startswith('!') else (t in tags) for t in want)
+
+
+def relax(roles, want):
+    """Search order for one hit: every role with all wanted tags, then drop the least important tag, ... then any file.
+    roles: one role or a list (best first); want: tags, most important first."""
+    roles = [roles] if isinstance(roles, str) else list(roles)
+    want = tuple(t for t in want if t)
+    return [(r, want[:k]) for k in range(len(want), -1, -1) for r in roles]
+
+
+def vary(x, rng, semis=0.0, db=0.0):
+    """A slightly different copy for each hit: pitch up or down by up to `semis` semitones, level by up to `db` dB."""
+    if x is None or len(x) < 2:
+        return x
+    y = x
+    if semis:
+        r = 2 ** (rng.uniform(-semis, semis) / 12)                  # >1 plays faster and higher
+        y = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
+    return y * 10 ** (rng.uniform(-db, db) / 20) if db else y
 
 
 def score(rel, kws, bad):
@@ -133,65 +177,99 @@ def read_audio(path, sr):
 
 
 class Library:
-    """Hands out recorded takes per role, in a fixed order (same cues → same files → same soundtrack)."""
+    """Hands out recorded takes per role from one or more library folders, game style: for each hit it keeps to the
+    files that fit the moment, deals them from a shuffled bag so every file plays once before any repeats, and never
+    plays the same file twice in a row. Same cues and seed → same files → same soundtrack."""
 
-    def __init__(self, folder, sr, seed=7):
-        self.root = pathlib.Path(folder).expanduser().resolve()
-        self.sr, self.m = sr, load_manifest(self.root)
-        self.roles = {k: [f for f in v if (self.root / f).is_file()] for k, v in (self.m.get('roles') or {}).items()}
-        self.missing = sorted({f for v in (self.m.get('roles') or {}).values() for f in v if not (self.root / f).is_file()})
-        self.seed, self.count, self.cache, self.used = seed, {}, {}, {}
+    def __init__(self, folders, sr, seed=7):
+        if isinstance(folders, (str, os.PathLike)):
+            folders = [f for f in str(folders).split(os.pathsep) if f.strip()]
+        self.libs = []                                               # (root, manifest), in the order given: earlier folders list first
+        for f in folders:
+            root = pathlib.Path(f).expanduser().resolve()
+            self.libs.append((root, load_manifest(root)))
+        self.sr, self.roles, self.missing = sr, {}, []
+        for i, (root, m) in enumerate(self.libs):
+            for role, files in (m.get('roles') or {}).items():
+                for rel in files:
+                    if (root / rel).is_file(): self.roles.setdefault(role, []).append((i, rel))
+                    else: self.missing.append(rel if len(self.libs) == 1 else str(root / rel))
+        self.missing = sorted(set(self.missing))
+        self.seed, self.cache, self.used, self.last, self.bad, self.rngs, self.bags = seed, {}, {}, {}, set(), {}, {}
 
     def has(self, role):
         return bool(self.roles.get(role))
 
-    def _load(self, rel, limit):
-        key = (rel, limit)
-        if key not in self.cache:
-            x = read_audio(self.root / rel, self.sr)
+    def _load(self, key, limit):
+        if (key, limit) not in self.cache:
+            i, rel = key
+            x = read_audio(self.libs[i][0] / rel, self.sr)
             if limit and len(x) > limit * self.sr:
                 x = x[:int(limit * self.sr)].copy()
                 f = min(len(x), int(.06 * self.sr)); x[-f:] *= np.linspace(1, 0, f)   # no click where it was cut
             pk = float(np.max(np.abs(x))) if len(x) else 0
-            self.cache[key] = x / pk * .9 if pk > 1e-6 else None
-        return self.cache[key]
+            self.cache[(key, limit)] = x / pk * .9 if pk > 1e-6 else None
+        return self.cache[(key, limit)]
 
     def _limit(self, role):
         return ROLES[role][2] if role in ROLES else (1.0 if role.startswith('step') else None)
 
-    def take(self, role, role_for_credit=None):
-        """Next file for a role (cycles through them in a seeded order), or None when the role has no usable file."""
-        files = self.roles.get(role) or []
-        if not files:
-            return None
-        i = self.count.get(role, 0); self.count[role] = i + 1
-        start = int(hashlib.sha1(f'{self.seed}:{role}'.encode()).hexdigest(), 16) % len(files)
-        for k in range(len(files)):
-            rel = files[(start + i + k) % len(files)]
-            try:
-                x = self._load(rel, self._limit(role))
-            except Exception as e:
-                print('sfx-lib: could not read', rel, '-', e); x = None
-            if x is not None:
-                self.used.setdefault(rel, set()).add(role_for_credit or role)
+    def _rng(self, role):
+        if role not in self.rngs:                                    # one stream per role: adding a cue elsewhere never reshuffles this role
+            self.rngs[role] = np.random.default_rng(int(hashlib.sha1(f'{self.seed}:{role}'.encode()).hexdigest()[:12], 16))
+        return self.rngs[role]
+
+    def _deal(self, role, want, files):
+        """Next file from this role's shuffled bag for these tags; a new bag never starts with the file just played."""
+        bag = self.bags.get((role, want))
+        if not bag or not set(bag) <= set(files):
+            bag = [files[j] for j in self._rng(role).permutation(len(files))]
+            if len(bag) > 1 and bag[-1] == self.last.get(role):     # bag is dealt from the end
+                bag[0], bag[-1] = bag[-1], bag[0]
+            self.bags[(role, want)] = bag
+        return bag.pop()
+
+    def pick(self, options, credit=None):
+        """First (role, tags) in options with a readable file that has all those tags → the next file from its bag.
+        Returns the audio, or None so the caller falls back to synthesis."""
+        for role, want in options:
+            files = [k for k in self.roles.get(role) or [] if k not in self.bad and fits(tags_of(k[1]), want)]
+            while files:
+                key = self._deal(role, tuple(want), files)
+                try:
+                    x = self._load(key, self._limit(role))
+                except Exception as e:
+                    print('sfx-lib: could not read', key[1], '-', e); x = None
+                if x is None:
+                    self.bad.add(key); files.remove(key); continue
+                self.last[role] = key
+                self.used.setdefault(key, set()).add(credit or role)
                 return x
         return None
+
+    def take(self, role, want=(), role_for_credit=None):
+        """A file for one hit of a role, fitting the wanted tags where any file does, or None when the role has none."""
+        return self.pick(relax(role, want), role_for_credit)
 
     def takes(self, role, n=8):
         files = self.roles.get(role) or []
         out = [x for x in (self.take(role) for _ in range(min(n, len(files)))) if x is not None]
         return out or None
 
-    def licence_of(self, rel):
-        per = (self.m.get('files') or {}).get(rel) or {}
-        return per.get('source') or self.m.get('source') or '', per.get('licence') or self.m.get('licence') or ''
+    def licence_of(self, key):
+        i, rel = key
+        m = self.libs[i][1]
+        per = (m.get('files') or {}).get(rel) or {}
+        return per.get('source') or m.get('source') or '', per.get('licence') or m.get('licence') or ''
 
     def credits(self):
         """Credit lines for the files actually used, and a manifest (file, roles, source, licence) for the release folder."""
         rows = []
-        for rel in sorted(self.used):
-            src, lic = self.licence_of(rel)
-            rows.append({'file': rel, 'roles': sorted(self.used[rel]), 'source': src, 'licence': lic or 'LICENCE NOT SET'})
+        for key in sorted(self.used):
+            src, lic = self.licence_of(key)
+            row = {'file': key[1], 'roles': sorted(self.used[key]), 'source': src, 'licence': lic or 'LICENCE NOT SET'}
+            if len(self.libs) > 1: row['library'] = str(self.libs[key[0]][0])
+            rows.append(row)
         lines = []
         if rows:
             groups = {}
@@ -230,7 +308,11 @@ def main():
     roles = m.get('roles') or {}
     every = list(ROLES) + ['step'] + ['step.' + s for s in SURFACES] + ['amb.' + s for s in SCENES]
     for r in every:
-        print(f'{r:<14} {len(roles.get(r) or []):>3}  ' + (roles[r][0] if roles.get(r) else '(synthesized)'))
+        fs = roles.get(r) or []
+        tg = {}
+        for f in fs:
+            for t in tags_of(f): tg[t] = tg.get(t, 0) + 1
+        print(f'{r:<14} {len(fs):>3}  ' + (fs[0] if fs else '(synthesized)') + ('   [' + ' '.join(f'{t} {n}' for t, n in sorted(tg.items())) + ']' if tg else ''))
     print('source:', m.get('source') or '-', '| licence:', m.get('licence') or 'NOT SET')
 
 

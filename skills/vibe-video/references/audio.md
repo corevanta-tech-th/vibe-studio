@@ -35,15 +35,33 @@ python3 scripts/sfxlib.py show "D:/SFX/Sonniss GDC 2026"          # which file e
 python3 scripts/render.py page.html out.mp4 --sfx --sfx-lib "D:/SFX/Sonniss GDC 2026"   # or set VIBE_SFX_LIB once
 ```
 - `scan` reads only file and folder names (UCS codes such as `WHSH`, `IMPT`, `FEETConc`, `AMBUrbn` work too) and writes
-  `sfx-library.json` in that folder: up to 12 files per role. Edit it to swap files; `scan` never overwrites it without `--force`.
+  `sfx-library.json` in that folder: up to 40 files per role. Edit it to swap files; `scan` never overwrites it without `--force`.
 - Roles: `whoosh` `swish` `hit` `impact` `pop` `sting` (cuts, captions, falls), `explosion` `sparks` `fire` `steam` `spray`
   `dust` `thunder` `charge` `release` `rain` (VFX cues), `step` / `step.<surface>` (footsteps by set), `amb.<scene>` (looped
   ambience bed). A role with no file keeps the earshot / sfxwright / built-in sound, so a small library is fine.
-- Several files per role rotate in a fixed order: repeated hits vary, and the same page always gets the same soundtrack.
+- Variety that still fits the moment, game style. Each hit first keeps to the files whose names fit it: `light` / `heavy`
+  for an impact's strength (from its tier and power), `walk` / `run` and `wet` (rainy sets) for footsteps, `body` for a
+  character falling, `night` for night ambience. Only when no file fits does it widen to the whole role. Within that
+  group the files are dealt from a shuffled pool: every file plays once before any repeats, never twice in a row.
+- Footsteps: the left and right foot differ slightly in tone, running lands harder than walking, and each step gets its
+  own small pitch and level change. Other hits get the same small change (about a third of a semitone and 1 dB, stings
+  stay in tune), so even a role with one file never sounds identical twice. A one-file ambience starts at a new point.
+- The same page and `--seed` always give the same soundtrack. `show` lists how many files of each role carry each tag;
+  naming files with these words (e.g. `Punch Light 03`, `Concrete Run Wet 02`) gives the picks more to work with.
+- Several libraries: scan each folder once with its own `--source` and `--licence`, then join them with the path
+  separator (`;` on Windows, `:` on macOS/Linux): `--sfx-lib "D:/SFX/Sonniss GDC 2026;D:/SFX/Pixabay"`.
 - Licences: set `licence` (and `source`) for the library, or per file under `files` (a Freesound file's own licence and URL).
   `<out>.credits.txt` lists every recorded file used with its licence, `<out>.sfx-files.json` is the same as data for your
   release folder, and a file with no licence shows `LICENCE NOT SET` so it is caught before a commercial release.
 - `--sfx-lib` works with `soundtrack.py` (the default); with `--audio-skill` the audio skill picks its own sounds.
+- More free libraries for commercial video with no credit required (terms read on each site on 2026-12-16; read them again
+  before you rely on them, and keep each download in its own folder with its own `--licence`):
+  - Pixabay sound effects: Pixabay Content License, https://pixabay.com/pt/service/terms/ (English text)
+  - Mixkit sound effects: Mixkit Sound Effects Free License, https://mixkit.co/terms/
+  - BigSoundBank: only files marked "Free and Royalty Free", https://bigsoundbank.com/licenses.html
+  - 99Sounds: royalty-free, no redistribution, https://99sounds.org/license/
+  - Kenney audio packs: CC0, https://kenney.nl/support
+  None of them lets you pass the files on as a sound library, and Sonniss and Pixabay also rule out AI training.
 
 ## Openverse music / SFX (needs internet to api.openverse.org)
 ```
