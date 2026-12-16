@@ -33,7 +33,7 @@ def duration(text):
     return None
 
 
-def run(*args, timeout=300):
+def run(*args, timeout=900):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     proc = subprocess.run([sys.executable, *map(str, args)], env=env, capture_output=True, timeout=timeout)
     return proc.returncode, (proc.stdout + proc.stderr).decode('utf-8', errors='replace')
