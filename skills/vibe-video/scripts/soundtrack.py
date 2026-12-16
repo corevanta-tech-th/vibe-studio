@@ -42,6 +42,7 @@ C = json.loads(pathlib.Path(a.cues).read_text(encoding='utf-8-sig')); dur = floa
 rng = np.random.default_rng(a.seed); t = np.arange(N) / SR
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import sfxlib                                                              # numpy only: library picks and per-hit variation
+import foley                                                               # numpy only: synthesized footsteps (heel, roll, toe, surface)
 lib = None
 if a.sfx_lib:
     lib = sfxlib.Library(a.sfx_lib, SR, seed=a.seed)
@@ -189,8 +190,8 @@ def footsteps(gait):
                             '--param', f'surface={surface}', '--param', f'state={gait}', '--param', 'weight=0.5'], check=True, capture_output=True)
         takes = [read_wav(str(f)) for f in sorted(d.glob('*.wav'))]
         if takes: used.add('sfxwright'); return takes
-    used.add('builtin')
-    return [bp(rng.standard_normal(int(.12 * SR)), 150, 2500) * np.exp(-np.arange(int(.12 * SR)) / SR * 45) * (.8 + .4 * rng.random()) for _ in range(6)]
+    used.add('builtin')                                                     # heel then toe on this surface, wet in the rain
+    return [x * .5 for x in foley.takes(surface, gait, variant == 'rain', 8, int(rng.integers(1 << 30)), SR)]
 fx = np.zeros(N)
 cues = C.get('cues', []); events = C.get('events', [])
 caps = [c for c in cues if c['type'] == 'caption']
