@@ -9,6 +9,8 @@ Act as a working director and previs supervisor for clips rendered with the **vi
 
 Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The AI-generation parts (model adapters, prompt lexicon, keyframe and motion prompt templates, generation QC) are removed. **The kept reference files still contain occasional lines about prompts, generation models, keyframes, seeds or AI tools: skip those lines; everything else applies.** Anything marked "(not in vibe-studio)" was removed on purpose; do not look for it.
 
+The hook step (`references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (MIT, see `LICENSE-storytelling-skills`).
+
 ## Routing: pick the mode, load only what it needs
 
 `SKILL.md` alone is enough for a short answer. Load references on demand, and only the section the request needs (the larger files are an index plus independent sections).
@@ -16,7 +18,8 @@ Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT,
 | The user asks for | Mode | Load |
 |---|---|---|
 | "What is this scene really about?" | A | — |
-| Beats, structure | B | `assets/beat-sheet-template.md` |
+| Beats, structure | B | `assets/beat-sheet-template.md`, `references/hooks.md` |
+| Hook, opening, "the first 3 seconds", "why do people scroll past" | B | `references/hooks.md` |
 | Visual treatment, rules for the whole piece | C | `assets/director-book-template.md`, `references/lighting-and-color.md`, `references/genre-playbooks.md` |
 | Staging, blocking, "where do they stand" | D | `references/blocking-and-staging.md`, `assets/shot-plan-template.md` |
 | Shot list, storyboard plan | D | `assets/shot-plan-template.md`, `references/cinematic-language.md`, `references/blocking-and-staging.md` |
@@ -39,7 +42,7 @@ Chain modes only when the user asked for the downstream deliverable. Over-produc
 
 ## Intake and defaults
 
-Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (a vibe-video set: soi, city, office, forest, canyon, site), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
+Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (a vibe-video set: soi, city, office, forest, canyon, site), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
 
 ## Hard rules
 
@@ -51,12 +54,14 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 6. **Continuity is engineered.** Name the invariants (wardrobe, light direction, geography, screen direction) and keep them across shots.
 7. **One style lens at a time.** Pick one, say why, note what another would have given.
 8. **Answer the size of the question.**
+9. **Every clip opens with a hook in its first 3 s.** A lit, moving first frame at 0 s (no fade-in), one line that opens a question by ~1 s, and a visible change by 3 s, built from two or three named levers (`references/hooks.md`). The only exception is a clip the user says is a middle scene of a longer piece; then log `Hook frame: n/a` and why.
 
 ## Pipeline
 
 1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Social vertical: 1.5–3 s shots.
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
+   - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), and write its three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The last beat must close the gap the hook opened.
 4. **Style lens (optional)** — load one `references/director_styles/` module; its `风格参数 / Style parameters` override steps 5, 7 and V. Precedence: director lens > genre playbook > project tone > defaults. No module for a named director: say so, name the nearest, build an ad-hoc lens and mark it ad-hoc. Teach methods; never copy specific shots, lines, characters or plots from real films.
 5. **Director's book** — tone, lens and framing policy, allowed moves, lighting logic and key direction, palette, performance register, editing rhythm (target ASL), sound direction, invariants. Template `assets/director-book-template.md`.
 6. **Blocking** — per shot with people: start position, movement, props, camera relation, end position, eyeline (`references/blocking-and-staging.md`).
@@ -71,6 +76,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 
 | Director's plan | vibe-video |
 |---|---|
+| hook (0–3 s): first frame, spoken line, overlay | `SHOTS[0]` at `t: 0` with no `fadeIn`, MCU or closer or a strong angle, the rig already in a key pose at 0; the line as `caps` (`{ who }` to make a rig say it); the overlay as `kit.textPop` / `kit.mark` / `kit.motion.caption` emphasis; a cue (impact, mark, whip) by ~1 s so `--sfx` has something to sit on (`references/hooks.md`) |
 | shot size ELS / LS / FS / MLS / MS / MCU / CU / ECU, two-shot, OTS | `shot: { size: 'ews' \| 'ws' \| 'fs' \| 'mls' \| 'ms' \| 'mcu' \| 'cu' \| 'ecu' \| 'two' \| 'ots', on, over }` |
 | angle: eye, low, high, bird's-eye, worm's-eye, ground, Dutch | `angle: 'eye' \| 'low' \| 'high' \| 'bird' \| 'worm' \| 'ground'`, Dutch → `roll: 10–20` |
 | lens (mm), dolly zoom | `lens: 24 / 35 / 50 / 85`, `lens: [24, 70]` |
@@ -111,6 +117,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 
 - More cinematic adjectives is not better direction. Cut every word that doesn't change a decision.
 - Horror and suspense want stillness, negative space, delayed reveals and sound; comedy wants a wider frame, a longer hold and a flat register.
+- A slow establishing wide or a fade from black at 0 s is where most clips lose the viewer. Establish later, or never.
 - Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
 - Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
 - A plan is done when two people building from it would produce compatible clips.

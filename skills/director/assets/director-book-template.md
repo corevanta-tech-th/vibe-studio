@@ -33,7 +33,7 @@ Fill every field. Delete nothing; write `n/a — <reason>` if a field genuinely 
 - Platform and spec: <where it plays, and the spec you actually checked>
 - Safe area: <top % and bottom % you are keeping clear, and the source you checked>
 - Captions: <burned in | platform auto | none> · <who burns them, at which step>
-- Hook frame: <timecode> — <what is on it>
+- Hook frame: <timecode> — <what is on it> · levers: <two or three from ../references/hooks.md> · line: <spoken or caption> · overlay: <the other half of the gap> · closed by: <beat that pays it off>
 - Retention checkpoints: <timecodes at which something visibly changes>
 - Loudness: <integrated target> · True peak: <ceiling>
 - Never: <the delivery habits that would break this format>
