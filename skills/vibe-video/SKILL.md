@@ -24,13 +24,14 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
 | `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
 | `assets/example-hdri.src.html` | 8 s real-light demo: a Poly Haven HDRI as sun + sky light + backdrop (`kit.environment`), scanned asphalt (`kit.surface`) and a CC0 model (`kit.model`); `?env=0` compares with the kit's own light. **Template for photoreal skies and CC0 assets.** |
+| `assets/example-textures.src.html` + `texture-library.json` | 14 s walk past one panel per texture category (wood, brick, stone, metal, fabric, ground, wall, roof, floor, road) and brick next to its hand-painted `~paint` version. **Template for dressing a set with library textures.** |
 | `assets/playground.src.html` | try every scene × variant × rig × pose × face × style (and a 4-rig lineup) |
 
 **Scripts**
 | file | what it does |
 |---|---|
 | `scripts/build.py` | pastes kit.js (`/*@KIT*/`), the Kanit font (`/*@FONTS*/`) and CC0 assets (`/*@ASSETS*/`) into a page → one self-contained HTML (`--voices voices.js`, `--offline`) + `<out>.credits.txt` |
-| `scripts/cc0.py` | CC0 assets from Poly Haven and ambientCG: `search hdri sunny`, `fetch hdri:<id>`; downloads once into a cache, turns an HDRI into sun + sky light + backdrop, textures into colour/normal/roughness, models into one GLB |
+| `scripts/cc0.py` | CC0 assets from Poly Haven and ambientCG: `search hdri sunny`, `fetch hdri:<id>`; downloads once into a cache, turns an HDRI into sun + sky light + backdrop, textures into colour/normal/roughness, models into one GLB. Curated library: `library [wood …]` lists 50 CC0 textures in 10 categories (`tex:lib:<category>/<name>`), `prefetch` downloads them for offline builds, `sheet out.png` draws a contact sheet to pick by eye; `~paint` makes any texture hand-painted |
 | `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet |
 | `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
@@ -83,6 +84,7 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 ## Rules that bite
 
 - Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch. Real-world assets too: `kit.environment` / `kit.surface` / `kit.pbr` / `kit.model` feed the same shader (references/api.md "Real-world CC0 assets"); never add GLTFLoader, RGBELoader or PMREM.
+- Need a material (wood, brick, rusty metal, cloth, roof tiles…)? Take it from the library first: `python3 scripts/cc0.py library` → `"wall": "tex:lib:brick/red"` in `/*@ASSETS*/` → `kit.pbr(ASSETS.wall, { fallback: '#9c4a36' })` or `kit.surface('wood', …)`. For toon, paper or painted styles (Arcane-like) add `~paint` so a photo texture doesn't fight the drawn look.
 - CC0 assets are fetched at build time, never committed and never loaded at play time (render.py blocks the network). If one can't be fetched the page still builds and keeps the kit look; ship `<out>.credits.txt` with the clip (Poly Haven asks for "Powered by Poly Haven").
 - Characters face **+z**; joint `rotation.x` negative = swing forward, positive = backward (knee bend).
 - All randomness through `kit.rnd()` (seeded) — needed for repeatable frames in render.py.

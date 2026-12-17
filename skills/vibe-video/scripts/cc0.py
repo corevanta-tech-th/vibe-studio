@@ -5,6 +5,9 @@ Usage:
   python3 cc0.py search tex asphalt [--ambientcg]
   python3 cc0.py search model bench
   python3 cc0.py fetch hdri:kloofendal_48d_partly_cloudy [tex:aerial_asphalt_01 …]   # download, process, cache, print a summary
+  python3 cc0.py library [wood brick …]       # the curated texture library: categories, names, what each is good for
+  python3 cc0.py prefetch [wood brick …] [--paint]   # download library textures now, so pages build offline later
+  python3 cc0.py sheet out.png [wood …] [--paint]    # contact sheet (PNG) of the library's colour maps, to pick by eye
 
 Asset specs (used in a page's /*@ASSETS*/{…} block, see references/api.md "Real-world CC0 assets"):
   hdri:<polyhaven id>[@1k|2k|4k]         sky backdrop + sun + ambient light (default 2k)
@@ -12,6 +15,9 @@ Asset specs (used in a page's /*@ASSETS*/{…} block, see references/api.md "Rea
   tex:<polyhaven id>[@1k|2k]             colour + normal + roughness maps (default 1k)
   tex:ambientcg:<Id>[@1k|2k]             the same from ambientCG (e.g. tex:ambientcg:Asphalt026C)
   tex:<folder>                           local folder with *color*/*diff*, *normal*/*nor_gl*, *rough* images
+  tex:lib:<category>/<name>              an entry of the curated library assets/texture-library.json (wood, brick, stone,
+                                         metal, fabric, ground, wall, roof, floor, road; `python3 cc0.py library`)
+  tex:…~paint                            any texture made hand-painted: flat colour patches, softer bumps (toon / Arcane looks)
   model:<polyhaven id>[@1k|2k]           glTF model packed into one GLB (default 1k)
   model:<path to .glb>                   a local GLB
 
@@ -290,15 +296,116 @@ def to_jpeg(data, max_side=2048, quality=88, gray=False):
     return out.getvalue()
 
 
-def texture_payload(files, res):
+def texture_payload(files, res, style=None):
     side = {'1k': 1024, '2k': 2048, '4k': 4096}.get(res, 1024)
     out = {}
     for kind in MAPS:
         name = pick_map(list(files), kind)
-        out[kind] = data_uri(to_jpeg(files[name], side, gray=kind == 'rough'), 'image/jpeg') if name else None
+        data = files[name] if name else None
+        if data is not None and style == 'paint':
+            data = PAINT[kind](data)
+        out[kind] = data_uri(to_jpeg(data, side, gray=kind == 'rough'), 'image/jpeg') if name else None
     if not out['color']:
         raise AssetError('no colour map found among ' + ', '.join(sorted(files)))
+    if style:
+        out['style'] = style
     return out
+
+
+# ---------------------------------------------------------------- ~paint: hand-painted textures (toon / Arcane looks)
+def _wrap_filter(im, filt, pad=8):
+    """Apply a PIL filter with wrap-around edges, so a tiling texture still tiles afterwards."""
+    from PIL import Image
+    a = np.asarray(im)
+    padded = np.pad(a, [(pad, pad), (pad, pad)] + [(0, 0)] * (a.ndim - 2), mode='wrap')
+    out = np.asarray(Image.fromarray(padded).filter(filt))
+    return Image.fromarray(np.ascontiguousarray(out[pad:-pad, pad:-pad]))
+
+
+def _open(data, mode):
+    from PIL import Image
+    return Image.open(io.BytesIO(data)).convert(mode)
+
+
+def _png(im):
+    out = io.BytesIO()
+    im.save(out, 'PNG')
+    return out.getvalue()
+
+
+def paint_color(data, colours=14):
+    """Photo → painted: small details melt into flat patches of a few colours, edges stay soft. Keeps the texture tiling."""
+    from PIL import Image, ImageFilter
+    im = _open(data, 'RGB')
+    w, h = im.size
+    small = im.resize((max(16, w // 2), max(16, h // 2)), Image.LANCZOS)
+    small = _wrap_filter(small, ImageFilter.MedianFilter(5))
+    small = small.quantize(colors=colours, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+    small = _wrap_filter(small, ImageFilter.ModeFilter(5))
+    return _png(_wrap_filter(small.resize((w, h), Image.LANCZOS), ImageFilter.GaussianBlur(.7)))
+
+
+def paint_normal(data, keep=.45):
+    """Bumps of a painted surface: the big shapes stay, the photo's fine grain goes."""
+    from PIL import Image, ImageFilter
+    im = _wrap_filter(_open(data, 'RGB'), ImageFilter.GaussianBlur(2))
+    a = np.asarray(im, np.float32)
+    a = a * keep + np.array([128, 128, 255], np.float32) * (1 - keep)
+    return _png(Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)))
+
+
+def paint_rough(data):
+    """Paint is matte: roughness pulled up and smoothed."""
+    from PIL import Image, ImageFilter
+    im = _wrap_filter(_open(data, 'L'), ImageFilter.GaussianBlur(2))
+    a = np.asarray(im, np.float32) * .4 + 215 * .6
+    return _png(Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8)))
+
+
+PAINT = {'color': paint_color, 'normal': paint_normal, 'rough': paint_rough}
+STYLES = ('paint',)
+
+
+# ---------------------------------------------------------------- curated texture library (assets/texture-library.json)
+LIBRARY_FILE = pathlib.Path(__file__).resolve().parents[1] / 'assets' / 'texture-library.json'
+
+
+def library():
+    """{category: {'th': …, 'items': {name: entry}}}. VIBE_TEXTURE_LIBRARY names an extra JSON file of the same shape
+    whose categories and entries are added (or replace ours); a local path in its specs is relative to that file."""
+    cats = {}
+    files = [LIBRARY_FILE] + ([pathlib.Path(os.environ['VIBE_TEXTURE_LIBRARY'])] if os.environ.get('VIBE_TEXTURE_LIBRARY') else [])
+    for f in files:
+        try:
+            doc = json.loads(f.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError) as e:
+            raise AssetError(f'cannot read texture library {f}: {e}') from None
+        for cat, c in doc.get('categories', {}).items():
+            slot = cats.setdefault(cat, {'th': c.get('th', cat), 'items': {}})
+            for name, entry in c.get('items', {}).items():
+                slot['items'][name] = dict(entry, _base=str(f.parent))
+    return cats
+
+
+def library_items(categories=None):
+    """[(category, name, entry)] in library order, optionally only some categories (unknown names raise)."""
+    cats = library()
+    for c in categories or []:
+        if c not in cats:
+            raise AssetError(f'no texture category {c!r} (have: {" ".join(cats)})')
+    return [(c, n, e) for c, v in cats.items() if not categories or c in categories for n, e in v['items'].items()]
+
+
+def library_entry(ref):
+    """'wood/planks' → the entry, or AssetError naming what exists."""
+    cats = library()
+    cat, _, name = ref.partition('/')
+    if cat not in cats:
+        raise AssetError(f'tex:lib:{ref}: no category {cat!r} (have: {" ".join(cats)})')
+    items = cats[cat]['items']
+    if name not in items:
+        raise AssetError(f'tex:lib:{ref}: no texture {name!r} in {cat} (have: {" ".join(items)})')
+    return items[name]
 
 
 # ---------------------------------------------------------------- glTF → GLB
@@ -446,20 +553,33 @@ def local_texture(folder):
 
 
 # ---------------------------------------------------------------- resolve
-SPEC = re.compile(r'^(hdri|tex|model):(.+?)(?:@(\dk))?$')
+SPEC = re.compile(r'^(hdri|tex|model):(.+?)(?:@(\dk))?(?:~(\w+))?$')
 
 
 def parse(spec):
+    """'tex:lib:wood/planks@2k~paint' → ('tex', 'lib:wood/planks', '2k', 'paint')."""
     m = SPEC.match(spec.strip())
     if not m:
-        raise AssetError(f'bad asset spec {spec!r} (want hdri:<id>, tex:<id>, tex:ambientcg:<Id> or model:<id>)')
-    kind, ref, res = m.groups()
-    return kind, ref, res or ('2k' if kind == 'hdri' else '1k')
+        raise AssetError(f'bad asset spec {spec!r} (want hdri:<id>, tex:<id>, tex:ambientcg:<Id>, tex:lib:<category>/<name> '
+                         'or model:<id>)')
+    kind, ref, res, style = m.groups()
+    if style and (kind != 'tex' or style not in STYLES):
+        raise AssetError(f'bad asset spec {spec!r}: ~{style} only works on textures (tex:…~paint)')
+    return kind, ref, res or ('2k' if kind == 'hdri' else '1k'), style
 
 
 def resolve(spec, base=pathlib.Path('.'), offline=False):
     """spec → JSON-ready payload for kit.js. Raises AssetError."""
-    kind, ref, res = parse(spec)
+    kind, ref, res, style = parse(spec)
+    if kind == 'tex' and ref.startswith('lib:'):
+        entry = library_entry(ref[4:])
+        ikind, iref, ires, istyle = parse(entry['spec'])
+        if ikind != 'tex':
+            raise AssetError(f'tex:{ref}: library entry is not a texture ({entry["spec"]})')
+        inner = f'tex:{iref}@{res if SPEC.match(spec.strip()).group(3) else ires}' + (f'~{style or istyle}' if style or istyle else '')
+        out = dict(resolve(inner, pathlib.Path(entry['_base']), offline))
+        out['library'] = ref[4:]
+        return out
     local = pathlib.Path(ref) if pathlib.Path(ref).is_absolute() else base / ref
     is_local = ('/' in ref or '\\' in ref or ref.endswith(('.hdr', '.glb'))) and local.exists()
     source = 'local' if is_local else ('ambientCG' if ref.startswith('ambientcg:') else 'Poly Haven')
@@ -480,7 +600,7 @@ def resolve(spec, base=pathlib.Path('.'), offline=False):
             files = ambientcg_texture(ident, res, offline)
         else:
             files = polyhaven_texture(ident, res, offline)
-        out.update(texture_payload(files, res))
+        out.update(texture_payload(files, res, style))
     else:
         glb = local.read_bytes() if is_local else polyhaven_model(ident, res, offline)
         if glb[:4] != b'glTF':
@@ -506,7 +626,8 @@ def summary(p):
         return (f'hdri {p["id"]}: sun dir {s["dir"]} strength {s["strength"]} ({"sunny" if p.get("sunny") else "overcast"}), '
                 f'horizon {p["horizon"]}, backdrop {len(p["backdrop"]) * 3 // 4 // 1024} KB')
     if p['kind'] == 'tex':
-        return f'tex {p["id"]}: ' + ', '.join(f'{k} {len(v) * 3 // 4 // 1024} KB' for k in MAPS if (v := p.get(k)))
+        name = (f'lib:{p["library"]} = ' if p.get('library') else '') + p['id'] + (f' ~{p["style"]}' if p.get('style') else '')
+        return f'tex {name}: ' + ', '.join(f'{k} {len(v) * 3 // 4 // 1024} KB' for k in MAPS if (v := p.get(k)))
     return f'model {p["id"]}: {len(p["glb"]) * 3 // 4 // 1024} KB GLB'
 
 
@@ -531,6 +652,61 @@ def search(kind, words, use_acg=False, limit=20):
     return [(s, n) for _, s, n in sorted(hits, reverse=True)[:limit]]
 
 
+# ---------------------------------------------------------------- library commands
+def print_library(categories=None):
+    cats = library()
+    last = None
+    for c, n, e in library_items(categories):
+        if c != last:
+            print(f'\n{c} ({cats[c]["th"]})')
+            last = c
+        print(f'  tex:lib:{c}/{n:<17} {e.get("th", "")}: {e.get("use", "")}  [{e["spec"]}]')
+    print('\nAdd @2k for 2K maps and ~paint for a hand-painted look, e.g. tex:lib:brick/red~paint. All CC0.')
+
+
+def prefetch(categories=None, paint=False, offline=False, res='1k'):
+    """Download and process library textures into the cache. Returns the specs that failed."""
+    failed = []
+    for c, n, _ in library_items(categories):
+        spec = f'tex:lib:{c}/{n}@{res}' + ('~paint' if paint else '')
+        try:
+            print(summary(resolve(spec, offline=offline)))
+        except AssetError as e:
+            print(f'FAILED {spec}: {e}', file=sys.stderr)
+            failed.append(spec)
+    return failed
+
+
+def contact_sheet(path, categories=None, paint=False, offline=False, tile=192, cols=6):
+    """PNG grid of every library texture's colour map (2×2 repeats, so seams show), labelled category/name.
+    Missing textures (offline, failed download) are drawn as a grey tile marked 'missing'."""
+    from PIL import Image, ImageDraw
+    items = library_items(categories)
+    rows = math.ceil(len(items) / cols)
+    label = 18
+    sheet = Image.new('RGB', (cols * tile, rows * (tile + label)), (24, 24, 24))
+    draw = ImageDraw.Draw(sheet)
+    missing = []
+    for i, (c, n, _) in enumerate(items):
+        x, y = (i % cols) * tile, (i // cols) * (tile + label)
+        spec = f'tex:lib:{c}/{n}' + ('~paint' if paint else '')
+        try:
+            p = resolve(spec, offline=offline)
+            im = Image.open(io.BytesIO(base64.b64decode(p['color'].split(',', 1)[1]))).convert('RGB')
+            half = im.resize((tile // 2, tile // 2), Image.LANCZOS)
+            for dx in (0, tile // 2):
+                for dy in (0, tile // 2):
+                    sheet.paste(half, (x + dx, y + dy))
+        except AssetError:
+            draw.rectangle([x + 2, y + 2, x + tile - 3, y + tile - 3], fill=(70, 70, 70))
+            draw.text((x + 8, y + tile // 2 - 6), 'missing', fill=(230, 230, 230))
+            missing.append(spec)
+        draw.text((x + 4, y + tile + 3), f'{c}/{n}', fill=(235, 235, 235))
+    pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
+    return missing
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -541,6 +717,17 @@ def main():
     f = sub.add_parser('fetch')
     f.add_argument('specs', nargs='+')
     f.add_argument('--offline', action='store_true')
+    lb = sub.add_parser('library', help='list the curated texture library')
+    lb.add_argument('categories', nargs='*')
+    pf = sub.add_parser('prefetch', help='download library textures into the cache now')
+    pf.add_argument('categories', nargs='*')
+    pf.add_argument('--paint', action='store_true', help='also make the ~paint versions')
+    pf.add_argument('--res', default='1k', choices=['1k', '2k'])
+    sh = sub.add_parser('sheet', help='contact sheet PNG of the library')
+    sh.add_argument('out')
+    sh.add_argument('categories', nargs='*')
+    sh.add_argument('--paint', action='store_true')
+    sh.add_argument('--offline', action='store_true')
     a = ap.parse_args()
     try:
         if a.cmd == 'search':
@@ -548,6 +735,17 @@ def main():
                 print(spec, ('  ' + name) if name else '')
             if not a.ambientcg:
                 print('(Powered by Poly Haven, CC0)')
+        elif a.cmd == 'library':
+            print_library(a.categories)
+        elif a.cmd == 'prefetch':
+            failed = prefetch(a.categories, a.paint, res=a.res)
+            if a.paint:
+                failed += prefetch(a.categories, False, res=a.res)
+            if failed:
+                sys.exit(f'{len(failed)} texture(s) could not be fetched (see above); pages fall back to the kit look for them')
+        elif a.cmd == 'sheet':
+            missing = contact_sheet(a.out, a.categories, a.paint, a.offline)
+            print(f'wrote {a.out}' + (f' ({len(missing)} missing: {" ".join(missing)})' if missing else ''))
         else:
             for spec in a.specs:
                 print(summary(resolve(spec, offline=a.offline)))

@@ -1,0 +1,106 @@
+{
+  "about": "Curated CC0 texture library for vibe-video. Use an entry in a page's /*@ASSETS*/ block as \"tex:lib:<category>/<name>\" (add @2k for 2K, ~paint for a hand-painted look). Nothing is stored in the repository: scripts/cc0.py downloads each texture the first time a page uses it and keeps it in the asset cache. Every id below was checked against the Poly Haven and ambientCG catalogues on 2026-12-17.",
+  "license": "Every entry is CC0 1.0 (public domain): free for any use, commercial too, no credit required. Poly Haven asks API clients to say 'Powered by Poly Haven'; build.py writes that into <page>.credits.txt.",
+  "categories": {
+    "wood": {
+      "th": "ไม้",
+      "items": {
+        "planks":     {"spec": "tex:brown_planks_03",        "th": "ไม้กระดานสีน้ำตาล",   "use": "ผนังบ้านไม้ รั้ว ลังไม้", "kit": "wood"},
+        "floor":      {"spec": "tex:laminate_floor_02",      "th": "พื้นไม้ลามิเนต",       "use": "พื้นห้อง คอนโด ออฟฟิศ"},
+        "dark_floor": {"spec": "tex:dark_wooden_planks",     "th": "พื้นไม้กระดานสีเข้ม",  "use": "บ้านไม้เก่า ร้านกาแฟ"},
+        "rough":      {"spec": "tex:rough_wood",             "th": "ไม้ดิบผิวหยาบ",       "use": "โต๊ะช่าง ลังไม้ ประตูเก่า"},
+        "bark":       {"spec": "tex:bark_brown_02",          "th": "เปลือกไม้",           "use": "ลำต้นไม้ ท่อนไม้"}
+      }
+    },
+    "brick": {
+      "th": "อิฐ",
+      "items": {
+        "red":          {"spec": "tex:red_brick_03",          "th": "อิฐแดง",               "use": "ผนังอิฐ ตึกแถว กำแพง"},
+        "large_red":    {"spec": "tex:large_red_bricks",      "th": "อิฐแดงก้อนใหญ่",       "use": "โกดัง อาคารเก่า"},
+        "factory":      {"spec": "tex:factory_brick",         "th": "อิฐโรงงานเก่า",        "use": "โรงงาน ซอยเปลี่ยว"},
+        "stone_blocks": {"spec": "tex:medieval_blocks_03",    "th": "บล็อกหินก่อ",          "use": "ปราสาท กำแพงหิน ฉากแฟนตาซี"}
+      }
+    },
+    "stone": {
+      "th": "หิน",
+      "items": {
+        "rock_face":   {"spec": "tex:rock_face_03",           "th": "หน้าผาหิน",            "use": "หน้าผา ถ้ำ ภูเขา", "kit": "rock"},
+        "boulder":     {"spec": "tex:rock_boulder_dry",       "th": "หินก้อนใหญ่ผิวแห้ง",    "use": "ก้อนหิน โขดหิน"},
+        "mossy":       {"spec": "tex:mossy_rock",             "th": "หินมีมอส",             "use": "ป่า ลำธาร สวน"},
+        "pebbles":     {"spec": "tex:ganges_river_pebbles",   "th": "กรวดแม่น้ำ",           "use": "ริมน้ำ ทางเดินสวน"},
+        "cobblestone": {"spec": "tex:cobblestone_floor_04",   "th": "พื้นหินก้อน",          "use": "ถนนเมืองเก่า ลานหน้าวัด"}
+      }
+    },
+    "metal": {
+      "th": "โลหะ",
+      "items": {
+        "plate":        {"spec": "tex:metal_plate",           "th": "แผ่นเหล็ก",            "use": "พื้นโรงงาน ยานอวกาศ ประตูเหล็ก"},
+        "rusty":        {"spec": "tex:rusty_metal_02",        "th": "เหล็กขึ้นสนิม",         "use": "ของเก่า ท่าเรือ โกดังร้าง"},
+        "painted_rust": {"spec": "tex:green_metal_rust",      "th": "เหล็กทาสีเขียวขึ้นสนิม", "use": "รั้ว ตู้ เสา"},
+        "shutter":      {"spec": "tex:painted_metal_shutter", "th": "ประตูเหล็กม้วนทาสี",    "use": "หน้าร้าน ตึกแถวตอนปิด"}
+      }
+    },
+    "fabric": {
+      "th": "ผ้า",
+      "items": {
+        "denim":   {"spec": "tex:denim_fabric",               "th": "ผ้ายีนส์",             "use": "เบาะ กระเป๋า ผ้าใบ"},
+        "pattern": {"spec": "tex:fabric_pattern_07",          "th": "ผ้าลายพิมพ์",          "use": "ผ้าม่าน ผ้าปูโต๊ะ หมอน"},
+        "leather": {"spec": "tex:brown_leather",              "th": "หนังสีน้ำตาล",          "use": "โซฟา เบาะรถ กระเป๋า"},
+        "velvet":  {"spec": "tex:velour_velvet",              "th": "กำมะหยี่",             "use": "ม่านเวที โซฟาหรู"},
+        "linen":   {"spec": "tex:rough_linen",                "th": "ผ้าลินินหยาบ",         "use": "ผ้าปู กระสอบ ผ้าใบบังแดด"},
+        "carpet":  {"spec": "tex:dirty_carpet",               "th": "พรมเก่า",              "use": "พื้นห้องพัก ออฟฟิศเก่า"}
+      }
+    },
+    "ground": {
+      "th": "พื้นดิน",
+      "items": {
+        "grass":      {"spec": "tex:ambientcg:Grass004",       "th": "หญ้า",                "use": "สนาม สวน ทุ่ง", "kit": "grass"},
+        "forest":     {"spec": "tex:forrest_ground_01",        "th": "พื้นป่า",             "use": "ป่า ทางเดินในป่า"},
+        "mud_leaves": {"spec": "tex:brown_mud_leaves_01",      "th": "ดินโคลนมีใบไม้",       "use": "ป่าหลังฝน สวนรก", "kit": "dirt"},
+        "dry_mud":    {"spec": "tex:brown_mud_dry",            "th": "ดินแห้ง",             "use": "ทุ่งแล้ง ลานดิน"},
+        "beach":      {"spec": "tex:aerial_beach_01",          "th": "ทรายชายหาด",          "use": "ทะเล ชายหาด", "kit": "sand"},
+        "sand_rocks": {"spec": "tex:coast_sand_rocks_02",      "th": "ทรายปนหิน",           "use": "ชายฝั่ง ทะเลทราย"}
+      }
+    },
+    "wall": {
+      "th": "ผนังปูน",
+      "items": {
+        "beige":            {"spec": "tex:beige_wall_001",       "th": "ผนังปูนสีครีม",      "use": "บ้าน ห้องนอน ตึกแถว"},
+        "plaster":          {"spec": "tex:painted_plaster_wall", "th": "ผนังปูนทาสี",       "use": "ห้องในบ้าน ร้านค้า"},
+        "grey_plaster":     {"spec": "tex:grey_plaster",         "th": "ผนังปูนเทา",        "use": "อาคาร ห้องเก็บของ"},
+        "cracked_concrete": {"spec": "tex:cracked_concrete_wall","th": "ผนังคอนกรีตร้าว",    "use": "ตึกร้าง ซอยเปลี่ยว"},
+        "concrete":         {"spec": "tex:concrete_wall_003",    "th": "ผนังคอนกรีต",       "use": "ลานจอดรถ อาคารสมัยใหม่"}
+      }
+    },
+    "roof": {
+      "th": "หลังคา",
+      "items": {
+        "clay_tiles":  {"spec": "tex:clay_roof_tiles_02",            "th": "กระเบื้องดินเผา",   "use": "บ้าน วัด ศาลา"},
+        "tiles":       {"spec": "tex:ambientcg:RoofingTiles006",     "th": "กระเบื้องหลังคา",   "use": "บ้านจัดสรร"},
+        "slates":      {"spec": "tex:roof_slates_03",                "th": "หลังคาหินชนวน",     "use": "บ้านยุโรป ปราสาท"},
+        "metal_sheet": {"spec": "tex:box_profile_metal_sheet",       "th": "เมทัลชีท",          "use": "โกดัง โรงรถ หลังคาร้าน"},
+        "corrugated":  {"spec": "tex:corrugated_iron",               "th": "สังกะสีลอน",        "use": "เพิงร้านค้า บ้านริมคลอง"},
+        "thatch":      {"spec": "tex:thatch_roof_angled",            "th": "หลังคามุงหญ้า/จาก",  "use": "กระท่อม ศาลาไร่"}
+      }
+    },
+    "floor": {
+      "th": "พื้นในอาคาร",
+      "items": {
+        "tiles":    {"spec": "tex:floor_tiles_06",               "th": "กระเบื้องปูพื้น",      "use": "ห้องน้ำ ครัว ร้านอาหาร", "kit": "tiles"},
+        "tiles_b":  {"spec": "tex:ambientcg:Tiles107",           "th": "กระเบื้อง (ambientCG)", "use": "ห้องน้ำ ผนังครัว"},
+        "granite":  {"spec": "tex:granite_tile",                 "th": "แกรนิต",              "use": "ล็อบบี้ ธนาคาร ห้าง"},
+        "concrete": {"spec": "tex:concrete_floor_worn_001",      "th": "พื้นปูนเปลือย",         "use": "โกดัง คาเฟ่ลอฟท์ ลานจอดรถ"},
+        "parquet":  {"spec": "tex:herringbone_parquet",          "th": "ปาร์เก้ลายก้างปลา",     "use": "ห้องนั่งเล่น ห้องประชุม"}
+      }
+    },
+    "road": {
+      "th": "ถนนและทางเท้า",
+      "items": {
+        "asphalt":   {"spec": "tex:asphalt_02",                  "th": "ถนนยางมะตอย",          "use": "ถนน ซอย", "kit": "asphalt"},
+        "paving":    {"spec": "tex:ambientcg:PavingStones138",   "th": "ทางเท้าบล็อก",          "use": "ทางเท้า ลานหน้าร้าน", "kit": "sidewalk"},
+        "gravel":    {"spec": "tex:gravel_embedded_concrete",    "th": "คอนกรีตผสมกรวด",       "use": "ลานบ้าน ทางเข้าโรงงาน"},
+        "brushed":   {"spec": "tex:brushed_concrete",            "th": "คอนกรีตขัดหยาบ",       "use": "ทางเท้า ลานกว้าง"}
+      }
+    }
+  }
+}

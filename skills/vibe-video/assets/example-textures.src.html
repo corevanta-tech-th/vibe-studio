@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · CC0 texture library</title>
+<style>
+/*@FONTS*/
+.render .bar,.render .tag{display:none}.render .cap.pop{animation:none}
+/* DEMO: the curated texture library (assets/texture-library.json) — one texture from each of the 10 categories on a wall
+   of panels, plus brick next to its hand-painted version (~paint). Build with scripts/build.py; --offline uses only cached
+   assets (missing ones keep a plain colour). See every texture at once with: python3 scripts/cc0.py sheet sheet.png */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0f0a;overflow:hidden;font-family:"Press Start 2P",monospace}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:fixed;left:0;right:0;top:70%;text-align:center;font:800 clamp(30px,8vw,44px)/1.15 "Kanit",sans-serif;color:#fff;
+  -webkit-text-stroke:7px #111;paint-order:stroke fill;padding:0 16px;pointer-events:none;text-wrap:balance}
+.cap.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(1.18)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cap.pop{animation:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.prog{height:6px;background:rgba(0,0,0,.45)}.prog i{display:block;height:100%;width:0;background:#ffd23f}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:11px;min-height:44px;padding:0 14px;border:3px solid #1a0f0a;background:#ffd23f;color:#1a0f0a;cursor:pointer;box-shadow:3px 3px 0 #1a0f0a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tag{position:fixed;top:12px;left:12px;font-size:10px;color:#fff;text-shadow:2px 2px 0 #000;line-height:1.8}
+
+/* aspect: 9:16 keeps captions at 70%; square and landscape frame the subject taller, so captions drop to the lower third */
+@media (min-aspect-ratio:4/5){.cap{top:min(80%,calc(100% - 150px))}.render .cap{top:80%}}
+@media (min-aspect-ratio:3/2){.cap{top:min(83%,calc(100% - 150px));font-size:clamp(24px,6vh,64px)}.render .cap{top:83%}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="tag"><span id="tagName">SOFT 3D</span> · <span id="shotName">SHOT 1/4</span></div>
+<div class="cap" id="cap"></div>
+<div class="bar">
+  <div class="prog"><i id="prog"></i></div>
+  <div class="btns">
+    <button id="bStyle">STYLE: SOFT 3D</button>
+    <button id="bPlay">หยุด</button>
+    <button id="bRestart">เริ่มใหม่</button>
+    <button id="bRig">ตัวละคร: PAPER</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// Library textures: "tex:lib:<category>/<name>" (list them: python3 scripts/cc0.py library). Add "~paint" for a hand-painted
+// version (flat colour patches, softer bumps: toon / Arcane looks) and "@2k" for sharper maps. All CC0, downloaded once.
+const ASSETS = /*@ASSETS*/{"wood": "tex:lib:wood/planks", "brick": "tex:lib:brick/red", "stone": "tex:lib:stone/cobblestone", "metal": "tex:lib:metal/shutter", "fabric": "tex:lib:fabric/pattern", "ground": "tex:lib:ground/grass", "wall": "tex:lib:wall/plaster", "roof": "tex:lib:roof/clay_tiles", "floor": "tex:lib:floor/tiles", "road": "tex:lib:road/paving", "brickPaint": "tex:lib:brick/red~paint"};
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'human', hero;
+
+// one panel per category, left to right; the colour is the fallback when the texture isn't in the cache
+const PANELS = [
+  ['WOOD', 'wood', '#8a5a36'], ['BRICK', 'brick', '#9c4a36'], ['STONE', 'stone', '#7d786f'], ['METAL', 'metal', '#5f7a86'],
+  ['FABRIC', 'fabric', '#6c5a8a'], ['GROUND', 'ground', '#5d7f3a'], ['WALL', 'wall', '#d8cdb8'], ['ROOF', 'roof', '#a8553a'],
+  ['FLOOR', 'floor', '#c9c4ba'], ['BRICK', 'brick', '#9c4a36'], ['PAINTED', 'brickPaint', '#b0573e']
+];
+const GAP = 3, X0 = -(PANELS.length - 1) * GAP / 2;
+const GALLERY = (variant, k) => {
+  k.plane(44, 16, kit.pbr(ASSETS.road, { scale: 1, fallback: '#9a958c' }), 0, 0, 2, [11, 4]);
+  PANELS.forEach(([label, key, colour], i) => {
+    const x = X0 + i * GAP;
+    k.box(2.4, 2.6, .2, kit.pbr(ASSETS[key], { scale: 1.5, fallback: colour }), x, 1.3, 0);
+    k.box(2.6, .12, .3, k.mat('#2b2622'), x, 2.66, 0);                     // cap, so each panel reads as an object
+    const s = k.props.sign(label, { w: 1.6, h: .4, bg: key === 'brickPaint' ? '#ffd23f' : '#1a0f0a', fg: key === 'brickPaint' ? '#1a0f0a' : '#ffffff', post: null, y: 3.05 });
+    s.position.x = x;
+  });
+  k.box(44, 5, .3, k.mat('#3a3f4a'), 0, 2.5, -1.2);                          // backdrop wall
+  return { fog: '#b8c3cf', outdoor: true, light: { sun: [.4, .8, .6], sunColor: '#fff4e0', sky: '#d4e2ff', ground: '#9a8a7a' } };
+};
+
+const HERO = kit.keys({
+  0:  { pos: [X0 - 2, 0, 2.2], yaw: 'path', pose: 'walk', ease: 'linear' },
+  12: { pos: [X0 + (PANELS.length - 1) * GAP + 1, 0, 2.2] }
+}, { mass: 'normal', smooth: true });
+
+function build() {
+  kit.buildScene(GALLERY, 'day'); kit.clearCast();
+  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#5b6b8a', sleeve: '#5b6b8a', pants: '#2f3542', hair: '#1c1c1c', skin: '#f1cfae' });
+}
+
+const DUR = 14, LX = X0 + (PANELS.length - 1) * GAP;
+const SHOTS = [
+  { t: [0, 4], caption: 'ไม้ อิฐ หิน โลหะ', keys: kit.keys({ 0: { pos: [X0 - 1, 1.6, 7], look: [X0 + 2, 1.3, 0], lens: 30 }, 4: { pos: [X0 + 6, 1.6, 7], look: [X0 + 8, 1.3, 0] } }, { smooth: true }) },
+  { t: [4, 8], caption: 'ผ้า พื้นดิน ผนัง หลังคา', keys: kit.keys({ 4: { pos: [X0 + 10, 1.6, 7], look: [X0 + 12, 1.3, 0], lens: 30 }, 8: { pos: [X0 + 20, 1.6, 7], look: [X0 + 21, 1.3, 0] } }, { smooth: true }) },
+  { t: [8, 11], caption: 'พื้นกระเบื้อง กับทางเท้า', keys: kit.keys({ 8: { pos: [X0 + 24, 3.2, 6], look: [X0 + 24, .4, 1], lens: 32 }, 11: { pos: [X0 + 26, 2.8, 6], look: [X0 + 26, .6, 1] } }, { smooth: true }) },
+  { t: [11, 14], caption: 'ภาพถ่าย กับแบบลายมือ ~paint', keys: kit.keys({ 11: { pos: [LX - 1.5, 1.5, 5.5], look: [LX - 1.5, 1.3, 0], lens: 34 }, 14: { pos: [LX - 1.5, 1.5, 4.6], look: [LX - 1.5, 1.3, 0] } }, { smooth: true }) }
+];
+
+let lastCap = '', lastShot = -1;
+function frameAt(T) {
+  HERO.apply(hero, T);
+  const r = kit.runShots(SHOTS, T);
+  if (r.caption !== lastCap) { const c = $('cap'); c.textContent = r.caption; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); lastCap = r.caption; }
+  if (r.index !== lastShot) { $('shotName').textContent = 'SHOT ' + (r.index + 1) + '/' + SHOTS.length; lastShot = r.index; }
+  $('prog').style.width = (T / DUR * 100).toFixed(2) + '%';
+}
+
+const setStyle = s => { style = s; kit.applyStyle(s); $('bStyle').textContent = 'STYLE: ' + kit.STYLES[s].label; $('tagName').textContent = kit.STYLES[s].label; };
+$('bStyle').onclick = () => { const k = Object.keys(kit.STYLES); setStyle(k[(k.indexOf(style) + 1) % k.length]); };
+$('bRig').onclick = () => { rig = kit.RIGS[(kit.RIGS.indexOf(rig) + 1) % kit.RIGS.length]; build(); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase(); };
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+build(); setStyle(style); $('bRig').textContent = 'ตัวละคร: ' + rig.toUpperCase();
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'light' });
+const syncPlay = () => { $('bPlay').textContent = player.playing ? 'หยุด' : 'เล่น'; };
+$('bPlay').onclick = () => { player.toggle(); syncPlay(); };
+$('bRestart').onclick = () => { player.restart(); syncPlay(); };
+renderer.domElement.addEventListener('click', () => { player.toggle(); syncPlay(); });
+}
+</script>
+</body>
+</html>
