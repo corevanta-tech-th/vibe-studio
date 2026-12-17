@@ -13,15 +13,19 @@ Usage:
        writes <out>.sfx-files.json (file, role, source, licence) next to the credits.
 --audio-skill <path>  with --sfx: the separate audio skill makes the soundtrack instead (timeline → mix → loudness
        target → QC report); voices from --lines lines.json or --audio.
---ss   supersampling for smooth styles (2 = default, clean edges; 1 = faster). --draft: --ss 1, CRF 23, veryfast, JPEG frames.
+--ss   supersampling for smooth styles (2 = default, clean edges; 1 = faster). --draft: --ss 1, CRF 23, veryfast, JPEG q90 frames.
+--concurrency N|auto  browser tabs rendering frames side by side (auto = half the CPU threads, 2 to 4; if a tab loses its
+       WebGL context the render is retried once with 2). --browser <chrome>  use this Chrome / Chromium for both the sound pass
+       and Remotion (also env VIBE_BROWSER) instead of downloading one. --gl angle|angle-egl|vulkan|swangle|swiftshader.
 
 How it works: (1) with --sfx, headless Chromium steps the page once at a tiny size only to log the shot cues and the
 footstep / impact events, and the soundtrack is built from them; (2) remotion-addon/prepare.py copies the page (+ track)
-into Remotion and `npx remotion render` draws every frame on the GPU (remotion.config.ts: PNG frames, H.264 CRF 14 slow,
-bt709). There is no other video path. First run installs the add-on (npm install in assets/remotion-addon).
-The log line "[vibe] WebGL renderer: …" must name the GPU, not SwiftShader (SKILL.md "Final master").
+into Remotion and `npx remotion render` draws every frame on the GPU (remotion.config.ts: raw frames from Remotion's own
+Chrome, else JPEG q100; H.264 CRF 14 medium, bt709). There is no other video path. First run installs the add-on (npm install
+in assets/remotion-addon). render.py prints the "[vibe] WebGL renderer: …" line and warns when it is not a GPU (SwiftShader /
+Basic Render Driver): that alone makes a render 10-100x slower (SKILL.md "Final master").
 """
-import argparse, asyncio, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, asyncio, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 from runtime import LOCAL, ensure_three
 ASPECTS = ['9:16', '4:5', '1:1', '16:9']
 HERE = pathlib.Path(__file__).resolve().parent
@@ -34,7 +38,7 @@ async def collect_cues(a, t0, t1):
     url = pathlib.Path(a.page).resolve().as_uri() + '?render=1&nodraw=1' + ('&' + a.params if a.params else '')
     errs = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], **({'executable_path': a.browser} if a.browser else {}))
         pg = await b.new_page(viewport={'width': 180, 'height': 320}, device_scale_factor=1)
         pg.on('pageerror', lambda e: errs.append(str(e)))
         async def route(r):
@@ -106,6 +110,44 @@ def soundtrack(a, base, cues):
             credits.write('\nDialogue tracks: ' + ', '.join(engines) + '\n')
     return track
 
+SOFTWARE_GL = ('swiftshader', 'basic render', 'llvmpipe', 'software')
+
+def auto_concurrency():
+    """Half the CPU threads, 2 to 4: each tab is one WebGL context (~0.5 GB of VRAM at --ss 2) plus a share of the encoder."""
+    return max(2, min(4, (os.cpu_count() or 4) // 2))
+
+KEEP = re.compile(r'^(Rendered |Encoded |Bundling done|Stitching done|\+ |Slowest frames|  Frame |Render performance|  capture)|error|warn|timed out|💡', re.I)
+
+def run_remotion(cmd, cwd, verbose):
+    """Run `remotion render` with its verbose log, but print only progress, errors and the GPU line (all of it with --verbose).
+    The rest is shown only if the render fails. Returns (exit code, whether a WebGL context was lost)."""
+    proc = subprocess.Popen(cmd + ['--log=verbose'], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, encoding='utf-8', errors='replace', bufsize=1)
+    lost, gpu_seen, last_progress, hidden = False, set(), 0.0, []
+    for line in proc.stdout:
+        low = line.lower()
+        if 'webgl context lost' in low: lost = True
+        if verbose: print(line, end='', flush=True); continue
+        if '[vibe] webgl renderer:' in low:
+            name = line.split('WebGL renderer:', 1)[-1].strip()
+            if name in gpu_seen: continue
+            gpu_seen.add(name); print('[vibe] WebGL renderer:', name, flush=True)
+            if any(k in name.lower() for k in SOFTWARE_GL):
+                print('WARNING: Chrome is drawing on the CPU, not the GPU, so every frame is slow. Windows laptop: set Remotion\'s '
+                      'chrome-headless-shell.exe to "High performance" in Settings > System > Display > Graphics; Linux with a GPU: '
+                      '--gl angle-egl (SKILL.md "Final master").', flush=True)
+            continue
+        if line.startswith('[') or not KEEP.search(line):   # verbose detail: tabs, chrome, ffmpeg, bundler
+            hidden.append(line); del hidden[:-60]; continue
+        if line.startswith(('Rendered ', 'Encoded ')):
+            now = time.monotonic()
+            if now - last_progress < 3 and not re.search(r'(\d+)/\1\b', line): continue
+            last_progress = now
+        print(line, end='', flush=True)
+    code = proc.wait()
+    if code and not verbose: print('--- last log lines ---\n' + ''.join(hidden), flush=True)
+    return code, lost
+
 def remotion(a, track, dur):
     npx = shutil.which('npx') or sys.exit('render.py needs Node.js (npx) for Remotion')
     if not (ADDON / 'node_modules' / '@remotion' / 'cli').exists():
@@ -116,11 +158,19 @@ def remotion(a, track, dur):
     if a.params: prep += ['--query', a.params]
     f0 = round(a.t_from * a.fps); f1 = round((a.t_to if a.t_to is not None else dur) * a.fps) - 1
     cmd = [npx, 'remotion', 'render', 'src/index.ts', 'Vibe', str(pathlib.Path(a.out).resolve()), f'--frames={f0}-{f1}']
-    if a.verbose: cmd.append('--log=verbose')
-    if a.draft: cmd += ['--crf=23', '--x264-preset=veryfast', '--image-format=jpeg']
+    if a.browser: cmd.append('--browser-executable=' + str(pathlib.Path(a.browser).resolve()))
+    if a.gl: cmd.append('--gl=' + a.gl)
+    if a.draft: cmd += ['--crf=23', '--x264-preset=veryfast', '--image-format=jpeg', '--jpeg-quality=90']
+    conc = auto_concurrency() if a.concurrency == 'auto' else int(a.concurrency)
     with tempfile.TemporaryDirectory(prefix='vibe-public-') as public:
         subprocess.run(prep + ['--public-dir', public], check=True, cwd=ADDON, env={**os.environ, 'PYTHONUTF8': '1'})
-        subprocess.run(cmd + ['--public-dir=' + public], check=True, cwd=ADDON)
+        t = time.monotonic()
+        code, lost = run_remotion(cmd + ['--public-dir=' + public, f'--concurrency={conc}'], ADDON, a.verbose)
+        if code and lost and conc > 2:   # not enough VRAM for that many tabs: the safe old setting
+            print(f'WebGL context lost with {conc} tabs; rendering again with 2', flush=True)
+            code, lost = run_remotion(cmd + ['--public-dir=' + public, '--concurrency=2'], ADDON, a.verbose)
+        if code: sys.exit(f'remotion render failed (exit {code})')
+        print(f'frames + encode: {time.monotonic() - t:.0f} s for {f1 - f0 + 1} frames with {conc} tabs', flush=True)
 
 def main(a):
     os.environ['PYTHONUTF8'] = '1'  # children, including the standalone audio tools
@@ -146,5 +196,8 @@ ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes
 ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
 ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder(s) of recorded sound effects (scripts/sfxlib.py scan), several joined with the path separator; used with --sfx')
-ap.add_argument('--verbose', action='store_true', help='include browser logs and GPU name')
+ap.add_argument('--concurrency', default='auto', help='browser tabs rendering at once: a number, or auto (half the CPU threads, 2 to 4)')
+ap.add_argument('--browser', default=os.environ.get('VIBE_BROWSER') or None, help='Chrome / Chromium to use instead of downloading one (sound pass and Remotion)')
+ap.add_argument('--gl', choices=['angle', 'angle-egl', 'vulkan', 'swangle', 'swiftshader', 'egl'], help='WebGL backend for Remotion (default: angle, from remotion.config.ts)')
+ap.add_argument('--verbose', action='store_true', help='print the whole Remotion log (browser logs, ffmpeg)')
 main(ap.parse_args())
