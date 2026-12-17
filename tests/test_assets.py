@@ -155,6 +155,11 @@ class Assets(unittest.TestCase):
     def test_bad_spec_and_bad_json(self):
         with self.assertRaises(cc0.AssetError):
             cc0.parse('picture:foo')
+        with self.assertRaises(cc0.AssetError):
+            cc0.parse('hdri:sky~paint')                   # ~paint is for textures only
+        with self.assertRaises(cc0.AssetError):
+            cc0.parse('tex:asphalt_02~sketch')            # unknown style
+        self.assertEqual(cc0.parse('tex:lib:wood/planks@2k~paint'), ('tex', 'lib:wood/planks', '2k', 'paint'))
         src = self.tmp / 'page.src.html'
         src.write_text("<script>/*@KIT*/\nconst ASSETS = /*@ASSETS*/{'sky': 'hdri:x'};</script>", encoding='utf-8')
         self.assertIn('strict JSON', build(src, self.tmp / 'o.html', success=False))
@@ -165,6 +170,129 @@ class Assets(unittest.TestCase):
         text = out.read_text(encoding='utf-8')
         self.assertIn('kit.environment(ASSETS.sky', text)
         self.assertIn('"sky":null', text)
+
+    # ------------------------------------------------------------ curated texture library + ~paint
+    def noisy_texture(self, folder, size=128, seed=3):
+        """A tiling 'photo' texture: brick-ish blocks plus per-pixel grain, with normal and roughness maps."""
+        rng = np.random.default_rng(seed)
+        y, x = np.mgrid[:size, :size]
+        blocks = (((y // 16) % 2 == 0) ^ (((x + 16 * ((y // 16) % 2)) // 32) % 2 == 0)).astype(np.float32)
+        base = np.stack([150 + 40 * blocks, 70 + 20 * blocks, 50 + 10 * blocks], -1)
+        img = np.clip(base + rng.normal(0, 22, (size, size, 3)), 0, 255).astype(np.uint8)
+        nor = np.clip(np.array([128, 128, 255]) + rng.normal(0, 40, (size, size, 3)), 0, 255).astype(np.uint8)
+        rough = np.clip(120 + rng.normal(0, 40, (size, size)), 0, 255).astype(np.uint8)
+        folder.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(img).save(folder / 'brick_diff_1k.png')
+        Image.fromarray(nor).save(folder / 'brick_nor_gl_1k.png')
+        Image.fromarray(rough).save(folder / 'brick_rough_1k.png')
+        return folder
+
+    def override_library(self):
+        """VIBE_TEXTURE_LIBRARY pointing at a library file whose entries use local folders (no network)."""
+        self.noisy_texture(self.tmp / 'lib' / 'brick')
+        f = self.tmp / 'lib' / 'library.json'
+        f.write_text(json.dumps({'categories': {
+            'test': {'th': 'ทดสอบ', 'items': {'brick': {'spec': 'tex:./brick', 'th': 'อิฐทดสอบ', 'use': 'tests'}}},
+            'brick': {'items': {'red': {'spec': 'tex:./brick', 'th': 'อิฐแดง (local)', 'use': 'tests'}}}}}), encoding='utf-8')
+        os.environ['VIBE_TEXTURE_LIBRARY'] = str(f)
+        self.addCleanup(os.environ.pop, 'VIBE_TEXTURE_LIBRARY', None)
+
+    def test_library_file_is_valid(self):
+        doc = json.loads((ASSETS / 'texture-library.json').read_text(encoding='utf-8'))
+        self.assertIn('CC0', doc['license'])
+        cats = doc['categories']
+        self.assertGreaterEqual(len(cats), 8)
+        for want in ('wood', 'brick', 'stone', 'metal', 'fabric', 'ground', 'wall', 'roof'):
+            self.assertIn(want, cats)
+        specs = []
+        for cat, c in cats.items():
+            self.assertRegex(cat, r'^[a-z]+$')
+            self.assertTrue(c.get('th'), cat)
+            self.assertGreaterEqual(len(c['items']), 3, cat)
+            for name, e in c['items'].items():
+                self.assertRegex(name, r'^[a-z][a-z_]*$')
+                self.assertRegex(e['spec'], r'^tex:(ambientcg:[A-Za-z]+\d+[A-Z]?|[a-z0-9_]+)$', f'{cat}/{name}')
+                self.assertTrue(e.get('th') and e.get('use'), f'{cat}/{name}')
+                if 'kit' in e:
+                    self.assertIn(e['kit'], ('sand', 'snow', 'grass', 'dirt', 'asphalt', 'rock', 'tiles', 'wood', 'sidewalk'))
+                kind, ref, res, style = cc0.parse(e['spec'])
+                self.assertEqual((kind, style), ('tex', None))
+                specs.append(e['spec'])
+        self.assertEqual(len(specs), len(set(specs)), 'a texture is listed twice')
+
+    def test_library_listing_and_errors(self):
+        items = cc0.library_items(['wood', 'roof'])
+        self.assertTrue(items and all(c in ('wood', 'roof') for c, _, _ in items))
+        with self.assertRaisesRegex(cc0.AssetError, 'have: .*wood'):
+            cc0.library_items(['nope'])
+        with self.assertRaisesRegex(cc0.AssetError, 'no texture .*planks'):
+            cc0.resolve('tex:lib:wood/no_such_thing', offline=True)
+        with self.assertRaisesRegex(cc0.AssetError, 'no category'):
+            cc0.resolve('tex:lib:candy/stripes', offline=True)
+        out = subprocess.run([sys.executable, SCRIPTS / 'cc0.py', 'library', 'roof'], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn('tex:lib:roof/clay_tiles', out.stdout)
+
+    def test_library_entry_resolves_and_keeps_its_name(self):
+        self.override_library()
+        p = cc0.resolve('tex:lib:test/brick')
+        self.assertEqual((p['kind'], p['library'], p['source']), ('tex', 'test/brick', 'local'))
+        self.assertTrue(p['color'].startswith('data:image/jpeg;base64,'))
+        self.assertIn('lib:test/brick', cc0.summary(p))
+        self.assertEqual(cc0.resolve('tex:lib:brick/red')['library'], 'brick/red')     # an override replaces a built-in entry
+
+    def decode(self, uri, mode):
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))).convert(mode), np.float32)
+
+    def test_paint_flattens_colour_and_bumps_and_still_tiles(self):
+        self.override_library()
+        photo, paint = cc0.resolve('tex:lib:test/brick'), cc0.resolve('tex:lib:test/brick~paint')
+        self.assertEqual(paint.get('style'), 'paint')
+        self.assertNotIn('style', photo)
+        c0, c1 = self.decode(photo['color'], 'RGB'), self.decode(paint['color'], 'RGB')
+        grain = lambda a: float(np.abs(np.diff(a, axis=1)).mean())
+        self.assertLess(grain(c1), grain(c0) * .5)                                    # fine grain is gone
+        self.assertLess(np.abs(c1.mean((0, 1)) - c0.mean((0, 1))).max(), 12)          # same overall colour
+        self.assertGreater(c1[:, :, 0].std(), 8)                                     # the block pattern survives
+        n0, n1 = self.decode(photo['normal'], 'RGB'), self.decode(paint['normal'], 'RGB')
+        flat = np.array([128, 128, 255], np.float32)
+        self.assertLess(np.abs(n1 - flat).mean(), np.abs(n0 - flat).mean() * .5)      # softer bumps
+        self.assertGreater(self.decode(paint['rough'], 'L').mean(), self.decode(photo['rough'], 'L').mean() + 30)   # matte
+        seam = float(np.abs(c1[:, 0] - c1[:, -1]).mean())                            # wrap-around edge vs any neighbour pair
+        inner = float(np.abs(c1[:, 60] - c1[:, 61]).mean())
+        self.assertLess(seam, inner + 8)
+
+    def test_build_with_library_and_paint(self):
+        self.override_library()
+        src = self.tmp / 'page.src.html'
+        src.write_text('<script type="module">/*@KIT*/\nconst ASSETS = /*@ASSETS*/{"a": "tex:lib:test/brick", "b": "tex:lib:test/brick~paint"};\n</script>',
+                       encoding='utf-8')
+        out = self.tmp / 'page.html'
+        log = build(src, out)
+        self.assertIn('lib:test/brick', log)
+        line = next(l for l in out.read_text(encoding='utf-8').splitlines() if l.startswith('const ASSETS = '))
+        assets = json.loads(line[len('const ASSETS = '):].rstrip(';'))
+        self.assertEqual(assets['a']['library'], 'test/brick')
+        self.assertEqual(assets['b']['style'], 'paint')
+        self.assertNotEqual(assets['a']['color'], assets['b']['color'])
+
+    def test_contact_sheet(self):
+        self.override_library()
+        png = self.tmp / 'sheet.png'
+        self.assertEqual(cc0.contact_sheet(png, ['test'], cols=2, tile=64), [])
+        im = Image.open(png)
+        self.assertEqual(im.size, (128, 64 + 18))
+        self.assertGreater(np.asarray(im.convert('L'))[:64, :64].std(), 5)           # a real picture, not the grey 'missing' tile
+        missing = cc0.contact_sheet(self.tmp / 'sheet2.png', ['wood'], offline=True, tile=64)
+        self.assertEqual(len(missing), len(cc0.library_items(['wood'])))             # empty cache + offline: every tile marked
+
+    def test_textures_example_builds_offline(self):
+        out = self.tmp / 'textures.html'
+        log = build(ASSETS / 'example-textures.src.html', out, '--offline')
+        text = out.read_text(encoding='utf-8')
+        self.assertIn('kit.pbr(ASSETS[key]', text)
+        self.assertIn('"brickPaint":null', text)                                     # nothing cached: plain colours, no crash
+        self.assertIn('not embedded', log)
 
     def test_kit_syntax(self):
         node = subprocess.run(['node', '--version'], capture_output=True)

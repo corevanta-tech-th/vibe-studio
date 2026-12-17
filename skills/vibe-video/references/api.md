@@ -43,6 +43,34 @@ const ASSETS = /*@ASSETS*/{"sky": "hdri:kloofendal_48d_partly_cloudy_puresky", "
 
 Spec: `hdri:<id>` (Poly Haven, default `@2k`), `tex:<id>` (Poly Haven, `@1k`), `tex:ambientcg:<AssetId>`, `model:<id>` (Poly Haven glTF → GLB), or a local path (`hdri:./sky.hdr`, `tex:./folder-or.zip`, `model:./chair.glb`). Find ids with `python3 scripts/cc0.py search hdri sunny city` (`--ambientcg` for ambientCG textures). An asset that fails (offline, unknown id) becomes `null`: the calls below warn `[vibe-assets]` in the console and keep the kit look. `--offline` uses only the cache.
 
+### Texture library (`tex:lib:<category>/<name>`)
+
+`assets/texture-library.json` lists 50 CC0 textures checked against both sites, a few per category, each with what it suits:
+
+| category | names |
+|---|---|
+| `wood` | planks floor dark_floor rough bark |
+| `brick` | red large_red factory stone_blocks |
+| `stone` | rock_face boulder mossy pebbles cobblestone |
+| `metal` | plate rusty painted_rust shutter |
+| `fabric` | denim pattern leather velvet linen carpet |
+| `ground` | grass forest mud_leaves dry_mud beach sand_rocks |
+| `wall` | beige plaster grey_plaster cracked_concrete concrete |
+| `roof` | clay_tiles tiles slates metal_sheet corrugated thatch |
+| `floor` | tiles tiles_b granite concrete parquet |
+| `road` | asphalt paving gravel brushed |
+
+```js
+const ASSETS = /*@ASSETS*/{"wall": "tex:lib:brick/red", "door": "tex:lib:metal/shutter~paint", "yard": "tex:lib:ground/grass@2k"};
+k.box(6, 3, .3, kit.pbr(ASSETS.wall, { scale: 2, fallback: '#9c4a36' }), 0, 1.5, -3);   // fallback colour if it isn't cached
+kit.surface('grass', ASSETS.yard, { scale: 2 });                                         // or swap a kit texture everywhere
+```
+
+- `python3 scripts/cc0.py library [category …]` lists names, Thai labels and uses; `prefetch [category …] [--paint]` downloads them now so later builds work with `--offline`; `sheet out.png [category …] [--paint]` draws every colour map in a grid (2×2 repeats, so bad seams show) to choose by eye.
+- `~paint` (textures only, also on plain `tex:<id>`): colour is simplified into flat patches of a few colours, bumps are softened and the surface goes matte, still tiling. Use it with the `toon`, `paper` and painted styles, where photo grain looks out of place.
+- Your own entries: point `VIBE_TEXTURE_LIBRARY` at a JSON file of the same shape; its categories and names are added to (or replace) the built-in ones, and local paths in it are relative to that file.
+- Entries with a `kit` field match a kit texture name, for `kit.surface(entry.kit, …)`.
+
 | call | does |
 |---|---|
 | `environment(a, { intensity, sun, ambient, rotate, background, backgroundIntensity, fog })` | HDRI → sun direction/colour/strength (shadows follow it), sky light as spherical harmonics, horizon-coloured fog and, on outdoor sets, the photo as the sky backdrop. `rotate` (degrees) turns the HDRI and its sun together. Stays on through later `buildScene` calls and wins over the variant's light; `environment(null)` + `buildScene` turns it off |
