@@ -4,12 +4,13 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 
 | Skill | What it does |
 |---|---|
-| `/clip` | One command: direct → build → check → sound → render → deliver |
-| `director` | Subtext, a required hook for the first 3 seconds, beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
+| `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
+| `director` | Subtext, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
 | `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, sets (Thai soi, city, office, forest, canyon, site), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, VFX, Thai captions and voices |
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
+| `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
 
 | Agent | What it does |
 |---|---|
@@ -31,6 +32,7 @@ Run `python -m unittest discover -s tests -v` after setup. The browser tests use
 
 - `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
 - The hook step in `director` (`skills/director/references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, included as `skills/director/LICENSE-storytelling-skills`. Rewritten for vibe-video clips and a Thai audience.
+- The hook formula bank and scorer in `director` and the `shorts` skill (packaging, pace, retention, outlier and audit ideas, channel profile) are adapted from **youtube-agent-skill** by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, included as `skills/director/LICENSE-youtube-agent-skill` and `skills/shorts/LICENSE-youtube-agent-skill`. Rebuilt for 3D vertical clips and Thai; the comment-reply, upload-planning and chapter skills were left out.
 - `vibe-video` and `audio` by ManaphatDev.
 - `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).

@@ -11,6 +11,8 @@ Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT,
 
 The hook step (`references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (MIT, see `LICENSE-storytelling-skills`).
 
+The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hookscore.py`) are adapted from **yt-script** in *youtube-agent-skill* by Jake Schincariol (MIT, see `LICENSE-youtube-agent-skill`).
+
 ## Routing: pick the mode, load only what it needs
 
 `SKILL.md` alone is enough for a short answer. Load references on demand, and only the section the request needs (the larger files are an index plus independent sections).
@@ -20,6 +22,8 @@ The hook step (`references/hooks.md`) is adapted from **storytelling-hooks** in 
 | "What is this scene really about?" | A | — |
 | Beats, structure | B | `assets/beat-sheet-template.md`, `references/hooks.md` |
 | Hook, opening, "the first 3 seconds", "why do people scroll past" | B | `references/hooks.md` |
+| "Give me hook options", "score this hook", "which opening is better" | B | `references/hooks.md` **Score the hooks**, `scripts/hookscore.py` |
+| Title, cover text, caption, hashtags, retention after upload, "what works in my niche" | — | the **shorts** skill |
 | Visual treatment, rules for the whole piece | C | `assets/director-book-template.md`, `references/lighting-and-color.md`, `references/genre-playbooks.md` |
 | Staging, blocking, "where do they stand" | D | `references/blocking-and-staging.md`, `assets/shot-plan-template.md` |
 | Shot list, storyboard plan | D | `assets/shot-plan-template.md`, `references/cinematic-language.md`, `references/blocking-and-staging.md` |
@@ -54,14 +58,14 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 6. **Continuity is engineered.** Name the invariants (wardrobe, light direction, geography, screen direction) and keep them across shots.
 7. **One style lens at a time.** Pick one, say why, note what another would have given.
 8. **Answer the size of the question.**
-9. **Every clip opens with a hook in its first 3 s.** A lit, moving first frame at 0 s (no fade-in), one line that opens a question by ~1 s, and a visible change by 3 s, built from two or three named levers (`references/hooks.md`). The only exception is a clip the user says is a middle scene of a longer piece; then log `Hook frame: n/a` and why.
+9. **Every clip opens with a hook in its first 3 s.** A lit, moving first frame at 0 s (no fade-in), one line that opens a question by ~1 s, and a visible change by 3 s, built from two or three named levers (`references/hooks.md`), chosen from five candidates scored with `scripts/hookscore.py`, with the top three shown to the user. The only exception is a clip the user says is a middle scene of a longer piece; then log `Hook frame: n/a` and why.
 
 ## Pipeline
 
 1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Social vertical: 1.5–3 s shots.
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
-   - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), and write its three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The last beat must close the gap the hook opened.
+   - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), score five candidate lines with `scripts/hookscore.py` and show the top three (**Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The last beat must close the gap the hook opened.
 4. **Style lens (optional)** — load one `references/director_styles/` module; its `风格参数 / Style parameters` override steps 5, 7 and V. Precedence: director lens > genre playbook > project tone > defaults. No module for a named director: say so, name the nearest, build an ad-hoc lens and mark it ad-hoc. Teach methods; never copy specific shots, lines, characters or plots from real films.
 5. **Director's book** — tone, lens and framing policy, allowed moves, lighting logic and key direction, palette, performance register, editing rhythm (target ASL), sound direction, invariants. Template `assets/director-book-template.md`.
 6. **Blocking** — per shot with people: start position, movement, props, camera relation, end position, eyeline (`references/blocking-and-staging.md`).

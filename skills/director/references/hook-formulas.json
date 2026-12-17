@@ -1,0 +1,403 @@
+{
+ "version": "1.0",
+ "note": "21 hook formulas for code-built 3D vertical clips and a Thai audience. Adapted from hooks.json in youtube-agent-skill by Jake Schincariol (MIT, see ../LICENSE-youtube-agent-skill): each formula keeps its shape and failure mode, and gains the six-lever tags from hooks.md, a Thai example line, the first frame it calls for in vibe-video, and Thai patterns for hookscore.py. A formula is a judgement about the words, not a promise about views.",
+ "rules": [
+  "Confirm the title in the first line. A hook that ignores the title or cover the viewer just saw is why they swipe at 1 s.",
+  "One gap. A hook carrying two promises keeps neither.",
+  "Specific beats big: '฿0', '3 วัน', 'สี่ทุ่ม' beat 'เยอะมาก'.",
+  "Show the thing inside the first shots if you promised it.",
+  "Never open with who you are or what the clip is. The follow ask has not been earned.",
+  "Never invent a number, a date, a person or a source. Ask for it or write the line without it."
+ ],
+ "hooks": [
+  {
+   "id": "the-statistic",
+   "name": "The Statistic",
+   "th": "ตัวเลขที่คนดูไม่รู้",
+   "levers": [
+    1
+   ],
+   "shape": "A number the viewer did not know, said flat, then what it costs them.",
+   "line": "7 ใน 10 คนโอนเงินผิดบัญชีอย่างน้อยครั้งหนึ่ง แล้วคุณล่ะ?",
+   "frame": "The number itself on screen at 0 s (kit.textPop) beside a character mid-reaction.",
+   "fails_when": "Dies if the number is vague or made up. Use only a figure the user gave or can source, and say the source in the caption or description.",
+   "match": [
+    "\\b\\d+(\\.\\d+)?\\s?%",
+    "\\d+\\s?(ใน|จาก|out of|in)\\s?\\d+",
+    "เปอร์เซ็นต์",
+    "\\b\\d{2,}(,\\d{3})+\\b"
+   ]
+  },
+  {
+   "id": "someone-elses-result",
+   "name": "Someone Else's Result",
+   "th": "ผลลัพธ์ของคนอื่น",
+   "levers": [
+    1,
+    4
+   ],
+   "shape": "A named person's outcome, then how they got it.",
+   "line": "ป้าข้างบ้านเปิดร้านส้มตำ จากวันละ 5 จาน เป็น 200 จานในเดือนเดียว",
+   "frame": "The named character already at the \"after\" state, with the before visible behind them.",
+   "fails_when": "Never invent the person or the number. If it is a made-up character, the result must read as story, not as a claim.",
+   "match": [
+    "จาก.{1,24}เป็น",
+    "went from .* to",
+    "\\bthis (channel|guy|creator|account)\\b",
+    "ใน(เดือน|ปี|สัปดาห์|อาทิตย์)เดียว"
+   ]
+  },
+  {
+   "id": "the-mistake",
+   "name": "The Mistake",
+   "th": "ความผิดพลาดที่คนดูกำลังทำ",
+   "levers": [
+    3,
+    4
+   ],
+   "shape": "Name the error the viewer is probably making right now.",
+   "line": "คุณกำลังทำผิดอยู่ทุกเช้า ตอนกดปลุกครั้งที่สอง",
+   "frame": "The character caught in the act of the mistake, frozen mid-action, with kit.mark(\"!\").",
+   "fails_when": "Only works when the mistake is common and the viewer can check it in one second.",
+   "match": [
+    "(กำลัง)?ทำผิด",
+    "ผิดอยู่",
+    "^(เลิก|หยุด)ทำ",
+    "you('re| are) (probably |still )?(doing|making)",
+    "\\bstop (doing )?"
+   ]
+  },
+  {
+   "id": "contrarian-flip",
+   "name": "Contrarian Flip",
+   "th": "ทุกคนบอกว่า… แต่",
+   "levers": [
+    5,
+    1
+   ],
+   "shape": "State the advice everyone repeats, then reject it.",
+   "line": "ทุกคนบอกให้เก็บเงินก่อนใช้ แต่ต้นรวยขึ้นตอนเลิกทำแบบนั้น",
+   "frame": "The calm \"expected\" setup for one beat, then a whip or impact that breaks it before 3 s.",
+   "fails_when": "Needs its proof in the next few seconds or it reads as contrarian for its own sake.",
+   "match": [
+    "ทุกคน(บอก|คิด|พูด)",
+    "(บอก|คิด)(ว่า|ให้)?.{0,30}แต่",
+    "ใครๆ ?ก็(บอก|คิด|พูด)",
+    "ไม่ใช่อย่างที่คิด",
+    "everyone (says|thinks|tells you)",
+    "is (actually )?wrong"
+   ]
+  },
+  {
+   "id": "the-reveal",
+   "name": "The Reveal",
+   "th": "จะให้ดูของจริง",
+   "levers": [
+    1
+   ],
+   "shape": "Promise one specific thing will be shown, then show it early.",
+   "line": "เดี๋ยวให้ดูข้างในกล่องที่ป้าซ่อนไว้ใต้โต๊ะ",
+   "frame": "The hidden thing half-visible in the first frame: a box edge, a lit phone face-down, a door ajar.",
+   "fails_when": "You must actually show it, and before the middle. A reveal held to the end is a swipe-away at 4 s.",
+   "match": [
+    "(จะ|เดี๋ยว)(ให้ดู|พาไปดู|โชว์)",
+    "(ให้|มา)ดู(กัน)?ว่า",
+    "i('m| am) going to show",
+    "watch (this|what)"
+   ]
+  },
+  {
+   "id": "the-superlative",
+   "name": "The Superlative",
+   "th": "ที่สุดของหมวด",
+   "levers": [
+    1
+   ],
+   "shape": "The single best, worst or fastest of something, with what it beat.",
+   "line": "ซอยที่แคบที่สุดในกรุงเทพ รถตุ๊กตุ๊กยังต้องถอยออกมา",
+   "frame": "Exaggerate the measure in the set itself: walls that nearly touch the camera, a tiny rig beside a giant prop.",
+   "fails_when": "Superlatives are cheap. Earn it by naming what it beat; \"ที่สุด\" on its own counts as a vague word.",
+   "match": [
+    "ที่สุดใน",
+    "(เร็ว|ถูก|แพง|แคบ|ยาว|เล็ก|ใหญ่|แย่|ดี)ที่สุด",
+    "\\b(best|worst|fastest|cheapest|biggest)\\b"
+   ]
+  },
+  {
+   "id": "the-clock",
+   "name": "The Clock",
+   "th": "นับเวลา",
+   "levers": [
+    1,
+    3
+   ],
+   "shape": "Bound the payoff in time, and run the clock on screen.",
+   "line": "มีเวลา 10 วินาทีก่อนรถไฟออก แต่บัตรหายไปไหน?",
+   "frame": "A visible clock or countdown (kit.textPop with a number) and the character already moving.",
+   "fails_when": "The clock has to be true to the clip. If the scene runs past it, the next hook is not believed.",
+   "match": [
+    "\\d+\\s?(วินาที|นาที|ชั่วโมง)",
+    "(ก่อน|ภายใน)(ที่)?.{0,8}(หมด|ออก|ปิด)",
+    "\\bin \\d+ (seconds|minutes|hours)\\b",
+    "มีเวลา"
+   ]
+  },
+  {
+   "id": "i-tried-it",
+   "name": "I Tried It",
+   "th": "ลองเองมาแล้ว",
+   "levers": [
+    6,
+    4
+   ],
+   "shape": "A first-person experiment with a stated cost.",
+   "line": "ผมลองกินข้าวมื้อละ 20 บาทมา 30 วัน วันที่ 12 ทุกอย่างเปลี่ยน",
+   "frame": "The character on day N: tired pose, the tally on a wall or phone.",
+   "fails_when": "Needs a real cost (time, money, risk) or there is no stake.",
+   "match": [
+    "(ลอง|ทดลอง).{0,20}\\d+\\s?(วัน|สัปดาห์|เดือน)",
+    "วันที่\\s?\\d+",
+    "\\bi tried\\b",
+    "for \\d+ days"
+   ]
+  },
+  {
+   "id": "the-question",
+   "name": "The Question",
+   "th": "คำถามที่คนดูพิมพ์ค้น",
+   "levers": [
+    1,
+    4
+   ],
+   "shape": "Ask the exact question the viewer would type into search.",
+   "line": "ทำไมเงินเดือนออกวันเดียว แต่หมดก่อนสิ้นเดือนทุกที?",
+   "frame": "The character asking it to camera or to a phone, with the key word lifted in the caption (emphasis).",
+   "fails_when": "Must be the viewer's question, not yours. Pull it from comments or searches.",
+   "match": [
+    "^(ทำไม|ยังไง|อย่างไร|อะไร)",
+    "(ทำไม|ยังไง|เพราะอะไร).*\\?",
+    "^(why|how|what)\\b.*\\?"
+   ]
+  },
+  {
+   "id": "before-and-after",
+   "name": "Before and After",
+   "th": "ก่อน/หลัง",
+   "levers": [
+    5,
+    6
+   ],
+   "shape": "Two states, one cut between them.",
+   "line": "ห้องเดิม ไฟดวงเดิม เปลี่ยนแค่อย่างเดียว ห้องดูใหญ่ขึ้นสองเท่า",
+   "frame": "A split: two rigs or two lamps side by side, or a whip from before to after inside 2 s.",
+   "fails_when": "Only works with a visible change. Do not use it when the change is invisible on a phone.",
+   "match": [
+    "ก่อน.{0,20}หลัง",
+    "(ห้อง|ของ|ตัว)เดิม",
+    "เปลี่ยนแค่",
+    "before (and|&|vs\\.?) after"
+   ]
+  },
+  {
+   "id": "the-teardown",
+   "name": "The Teardown",
+   "th": "แกะให้ดูทีละชิ้น",
+   "levers": [
+    1
+   ],
+   "shape": "Take a real thing apart in public, and say how many parts.",
+   "line": "แกะบิลค่าไฟให้ดูทีละบรรทัด มี 3 บรรทัดที่คุณจ่ายเกิน",
+   "frame": "The object exploded into its parts mid-air (kit.motion.pose), parts labelled.",
+   "fails_when": "Name what you pulled apart and how many. A teardown of one example is an anecdote.",
+   "match": [
+    "แกะ.{0,16}(ทีละ|ให้ดู)",
+    "ทีละ(บรรทัด|ชิ้น|ขั้น)",
+    "\\bteardown\\b",
+    "\\bbroke(n)? down\\b"
+   ]
+  },
+  {
+   "id": "the-stack",
+   "name": "The Stack",
+   "th": "สองอย่างรวมกัน",
+   "levers": [
+    5
+   ],
+   "shape": "Two named things combined into one outcome.",
+   "line": "หม้อหุงข้าว + ไข่ 2 ฟอง = ข้าวเช้าใน 5 นาที",
+   "frame": "The two objects entering frame from both sides and meeting at the centre on the first cue.",
+   "fails_when": "Both must be nameable and the outcome must need both.",
+   "match": [
+    "\\+",
+    "\\S\\s?=\\s?\\S",
+    "รวมกับ",
+    "บวกกับ",
+    "\\b(plus|combined with)\\b"
+   ]
+  },
+  {
+   "id": "the-warning",
+   "name": "The Warning",
+   "th": "คำเตือน",
+   "levers": [
+    3,
+    2
+   ],
+   "shape": "A cost the viewer is about to pay.",
+   "line": "อย่ากดลิงก์นี้ใน LINE ก่อนดูคลิปนี้จบ",
+   "frame": "The danger in the first frame: a thumb hovering over the button, a phone screen glowing red.",
+   "fails_when": "If the cost is small the hook is a lie. Reserve it for real costs.",
+   "match": [
+    "^อย่า",
+    "ระวัง",
+    "ก่อน(ที่)?จะสาย",
+    "\\b(don't|do not|never)\\b",
+    "\\bwarning\\b"
+   ]
+  },
+  {
+   "id": "the-list",
+   "name": "The List",
+   "th": "นับข้อ",
+   "levers": [
+    1,
+    6
+   ],
+   "shape": "A counted set, with the count in the first line.",
+   "line": "3 อย่างในห้องนอนที่ทำให้คุณตื่นมาเหนื่อย ข้อ 3 ไม่มีใครคิดถึง",
+   "frame": "The count on screen (textPop) and the first item already in frame.",
+   "fails_when": "The count must be exact and every item different in kind. In 15 s, three is the ceiling.",
+   "match": [
+    "^\\d+\\s?(อย่าง|ข้อ|วิธี|เรื่อง|ที่)",
+    "ข้อ(ที่)?\\s?\\d",
+    "^\\d+\\s(things|ways|reasons|mistakes)"
+   ]
+  },
+  {
+   "id": "the-receipt",
+   "name": "The Receipt",
+   "th": "หลักฐานมาก่อน",
+   "levers": [
+    1
+   ],
+   "shape": "Show the artifact first, explain second.",
+   "line": "นี่คือสลิปที่ป้าส่งมาตอนตีสาม ดูยอดสิ",
+   "frame": "The artifact filling the frame at 0 s (a slip, a chat, a screen) in an insert shot, then the reaction.",
+   "fails_when": "Requires a real artifact in the clip. A described receipt is not a receipt; never fake a real bank or app.",
+   "match": [
+    "^(นี่คือ|นี่)(สลิป|แชท|ข้อความ|บิล|ใบ)",
+    "ดู(ยอด|ตัวเลข|นี่)",
+    "\\b(here is|this is) the (receipt|screenshot|email)\\b"
+   ]
+  },
+  {
+   "id": "the-insider",
+   "name": "The Insider",
+   "th": "คนในเล่า",
+   "levers": [
+    1
+   ],
+   "shape": "Information from inside a system the viewer cannot see.",
+   "line": "พนักงานร้านสะดวกซื้อรู้กันหมด ว่าทำไมชั้นล่างสุดถูกกว่า",
+   "frame": "A behind-the-counter or backstage angle the viewer never gets: over the shoulder of staff.",
+   "fails_when": "Never claim access the creator does not have. In a story clip, make it a character who is inside.",
+   "match": [
+    "(พนักงาน|คนใน|เจ้าของ).{0,16}(รู้|บอก)",
+    "รู้กันหมด",
+    "(เบื้องหลัง|หลังร้าน)",
+    "\\b(insider|behind the scenes)\\b"
+   ]
+  },
+  {
+   "id": "the-impossible-claim",
+   "name": "The Impossible Claim",
+   "th": "เรื่องที่ฟังดูเป็นไปไม่ได้",
+   "levers": [
+    5,
+    1
+   ],
+   "shape": "Say something that sounds untrue, then prove it.",
+   "line": "ร้านนี้ขายทุกอย่าง ยกเว้นของกิน",
+   "frame": "The proof starting in shot 2: the impossible thing visibly true in the set.",
+   "fails_when": "The proof must start inside a few seconds or it reads as clickbait.",
+   "match": [
+    "ยกเว้น",
+    "(ไม่น่าเชื่อ|เป็นไปไม่ได้)",
+    "(โดย)?ไม่ต้อง.{0,12}(เลย|สักบาท)",
+    "\\b(without|zero|no) (money|effort|code)\\b"
+   ]
+  },
+  {
+   "id": "the-comparison",
+   "name": "The Comparison",
+   "th": "เทียบสองทาง",
+   "levers": [
+    3
+   ],
+   "shape": "Two named options, one winner.",
+   "line": "ขึ้น BTS หรือวินมอไซค์ ตอนแปดโมงเช้า อันไหนถึงก่อน?",
+   "frame": "Two rigs side by side at a start line, the same distance to go.",
+   "fails_when": "Say the losing option out loud. A comparison with no loser is an advert.",
+   "match": [
+    ".{2,}หรือ.{2,}(อันไหน|แบบไหน|ใคร)",
+    "\\bvs\\.?\\b",
+    "เทียบ",
+    "\\bor\\b.*\\bwhich\\b"
+   ]
+  },
+  {
+   "id": "the-origin",
+   "name": "The Origin",
+   "th": "ที่มาของเรื่อง",
+   "levers": [
+    2,
+    6
+   ],
+   "shape": "Where a result really came from.",
+   "line": "ทุกอย่างเริ่มจากข้อความเดียวตอนสี่ทุ่ม",
+   "frame": "The small first cause in close-up (one message, one coin) before the consequence is shown.",
+   "fails_when": "Works once per channel or character. Save it.",
+   "match": [
+    "(ทุกอย่าง)?เริ่มจาก",
+    "ต้นเหตุ",
+    "(it|this) (all )?started (with|when)"
+   ]
+  },
+  {
+   "id": "the-deadline",
+   "name": "The Deadline",
+   "th": "มีวันเปลี่ยน",
+   "levers": [
+    3
+   ],
+   "shape": "Something is changing on a date.",
+   "line": "ตั้งแต่ 1 มกราคม ค่าส่งของออนไลน์จะไม่เหมือนเดิม",
+   "frame": "A calendar page or a date on screen, the character reacting to it.",
+   "fails_when": "Only with a real, checkable date. This formula loses trust fastest; never invent the date.",
+   "match": [
+    "ตั้งแต่(วันที่)?\\s?\\d",
+    "(มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม)",
+    "\\b(starting|from) (january|february|march|april|may|june|july|august|september|october|november|december)\\b"
+   ]
+  },
+  {
+   "id": "the-direct-address",
+   "name": "The Direct Address",
+   "th": "เรียกคนดูตรงตัว",
+   "levers": [
+    2,
+    4
+   ],
+   "shape": "Name the exact viewer in the first words.",
+   "line": "ถ้าเปิดแอปธนาคารแล้วใจหล่นวูบ คลิปนี้สำหรับคุณ",
+   "frame": "The character performs the viewer: the same face, the same phone, the same posture.",
+   "fails_when": "Narrow beats broad. 'ถ้าคุณทำงาน' addresses nobody; 'มนุษย์เงินเดือนที่ OT ทุกวัน' addresses someone.",
+   "match": [
+    "สำหรับคุณ",
+    "^ถ้า(คุณ)?",
+    "^(มนุษย์เงินเดือน|เด็กจบใหม่|คนขายของ|แม่ค้า|ฟรีแลนซ์|พนักงาน)",
+    "^if you\\b"
+   ]
+  }
+ ]
+}
