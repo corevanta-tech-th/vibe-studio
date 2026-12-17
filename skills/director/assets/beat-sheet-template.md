@@ -86,7 +86,7 @@ Boundaries:
 
 ## Self-check
 
-Run all seven before handing the sheet on. Any failure is a rewrite, not a note.
+Run all eight before handing the sheet on. Any failure is a rewrite, not a note.
 
 1. Does every row have `state in ≠ state out` and a non-zero Δ?
 2. Can you name the agent for every Δ without using the words mood, tone, or atmosphere?
@@ -95,3 +95,4 @@ Run all seven before handing the sheet on. Any failure is a rewrite, not a note.
 5. Does the running tension actually rise, and do the plotted curves equal the running sum of the Δ column? Flat or sawtoothing without net rise means the scene has no shape yet; curves that do not sum mean the Δs are decoration.
 6. Does the largest single *rise* land at or after the 60% mark? If the biggest jump is beat 1, everything after it is downhill.
 7. Do the seconds sum to the target duration within ±15%? If not, cut a beat rather than shaving every row.
+8. For a clip watched on its own: is B1 the hook beat (0–3 s, "open the question", see [hooks](../references/hooks.md)), and does the last beat close that question? The hook opens a gap at a modest Δ; it does not move the largest rise, which still belongs at or after 60% (check 6).
