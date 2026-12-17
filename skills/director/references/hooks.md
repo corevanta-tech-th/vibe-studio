@@ -4,6 +4,8 @@ Load this at Step 3 (beat map) for every clip meant to be watched on its own: Sh
 
 Adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, notice in `../LICENSE-storytelling-skills`. Rewritten for code-built 3D story clips and a Thai audience; the generic script-writing workflow is left out.
 
+The formula bank (`hook-formulas.json`) and the scorer (`../scripts/hookscore.py`) are adapted from **yt-script** in *youtube-agent-skill* by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, notice in `../LICENSE-youtube-agent-skill`. Rebuilt for 3-second vertical hooks, Thai text and the six levers below.
+
 ## The rule
 
 By 3.0 s the viewer has seen something odd or mid-action, heard or read one line that opens a question, and noticed a change. If any of the three is missing, the clip has no hook yet.
@@ -90,10 +92,34 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 ## Building the hook in the plan
 
 1. **Audience in one line.** Who should keep watching, in the user's words or inferred and stated with the other assumptions.
-2. **Write three candidate hooks** in one line each, levers labelled. For a one-line brief, show only the chosen one.
-3. **Pick one** and say in a clause which gap it opens and who it qualifies.
+2. **Write five candidate hooks**, each from a different formula in [the formula bank](hook-formulas.json), in the channel's words. See **Score the hooks** below.
+3. **Score them and show the top three**, numbered, with score, formula and levers. Recommend #1 and say in a clause which gap it opens and who it qualifies; the user may pick another by number.
 4. **Put it in the plan:** beat B1 is the hook beat (story function "open the question", 0–3 s); the shot list's first row names its first frame, spoken line and overlay; the director's book fills `Hook frame`; the edit plan has no fade-in at 0.
 5. **Pay it off.** Every gap opened in the hook is closed by the last beat, ideally by repeating its key word or number (the bookend).
+
+## Score the hooks
+
+A hook is judged in about a second, so judge it with numbers before the clip is built around it.
+
+1. Pick five formulas from `hook-formulas.json` that fit the story (each entry has a Thai name, an example line, the first frame it needs in vibe-video, and when it fails). Different formulas, not five wordings of one.
+2. Write one line per formula into `hooks.txt` and run:
+   ```bash
+   python scripts/hookscore.py hooks.txt   # from the director skill folder --overlay "<overlay text>" --audience "<who>"
+   ```
+   Add `--channel ~/.claude/vibe-studio/channel.md` when it exists (its audience words count). After `voices.py` has run, re-score the chosen line with `--timeline out/voices/timeline.json` to use the real timing instead of the estimate.
+3. Each line gets five properties, 0–100: **SPECIFIC** (a number, a time, a name), **VIEWER** (it speaks to or names the viewer, or an everyday Thai moment they recognise), **STAKES** (what it costs them or what is in the way), **GAP** (a question left open) and **FIT** (said inside 3 s). The verdict is 60 % the mean and 40 % the weakest property, because a hook leaks at its weakest point. STRONG ≥ 68, WORKABLE ≥ 45, WEAK below.
+4. Fix the weakest property of the top line once (the tool prints the fix) and re-score. Show the top three to the user in this form:
+
+   ```
+   1. เงินเดือนเพิ่งเข้าเมื่อวาน แล้วทำไมเหลือศูนย์บาท?   79 STRONG · คำถามที่คนดูพิมพ์ค้น · curiosity gap, relatability
+   2. ...
+   3. ...
+   ```
+5. If the top two are within 5 points, say so: either works, pick by which first frame is easier to build.
+
+The scores are a structured second opinion, not a prediction of views; they are not calibrated on view data. A WEAK line the user likes is their call; say which property is weak and build it.
+
+**Never invent a number, a date, a person or a source** to raise SPECIFIC. If the brief has no figure, ask for one or write the line without it. The tool flags every digit as "check this is real".
 
 ## Common mistakes
 
@@ -121,4 +147,6 @@ Copy into the plan and tick every line before handing it to vibe-video.
 - [ ] Is the overlay the other half of the gap, not a copy?
 - [ ] Is there a visible change and a sound by 3 s?
 - [ ] Are the levers named in the plan (two or three)?
+- [ ] Were five candidates scored with `hookscore.py`, the top three shown, and the weakest property of the chosen line fixed or accepted on purpose?
+- [ ] Is every number, date and name in the hook real, from the brief or the user?
 - [ ] Does the last beat close the gap, ideally bookending the hook's key word or number?
