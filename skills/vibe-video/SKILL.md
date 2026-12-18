@@ -36,6 +36,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
 | `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
+| `scripts/musiclib.py` | With --sfx, VIBE_MUSIC_LIB or --music-lib selects music by shot mood (calm, tense, action, fun/light, sad), falling back to kit.run mood. Adjacent equal moods continue. --music overrides. See .music-files.json for sources. Rebuild older HTML for shot moods. |
 | `scripts/sfxlib.py` | real recorded SFX from a local folder (Sonniss GDC bundle, Freesound CC0, your own): `scan <folder>` maps file names to sound roles in `sfx-library.json`; `render.py --sfx --sfx-lib <folder>` uses them, synthesis fills gaps, credits list each file's licence |
 | `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot + sfxwright engines |
 

@@ -1,4 +1,4 @@
-# vibe-studio
+# Vibe Studio by ManaphatDev
 
 Make short 3D story clips entirely in code, from idea to MP4 — no AI image or video generation.
 
@@ -47,3 +47,20 @@ See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](
 python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
 python skills/vibe-video/scripts/render.py outputs/motion-lab/demo.html outputs/motion-lab/Vibe-Motion.mp4 --aspect 9:16 --draft --sfx
 ```
+
+## Automatic music (v0.7.0)
+
+Set VIBE_MUSIC_LIB to a directory containing Calm, Tension, Action, Fun and Sad subfolders.
+On Windows run `setx VIBE_MUSIC_LIB "C:\music"` and reopen your terminal.
+Use `render.py page.html out.mp4 --sfx` with the built-in soundtrack engine.
+Use `--music-lib PATH` for a different root or `--music track.mp3` to override the selection.
+
+Set `mood` on each shot, for example `{t:[0,3], mood:'tense', ...}` then
+`{t:[3,6], mood:'action', ...}`. Rebuild existing pages with build.py.
+Unmarked shots use the clip mood. Supported values are calm, tense/tension, action,
+light/fun and sad. Matching consecutive shots share one track. A missing required
+folder falls back to synthesized music for the clip. The separate --audio-skill path
+uses its own music settings.
+
+Provide your own licensed tracks. Include the filename and credit on one line in
+each folder's LICENCES.md for the .music-files.json report. No media library is bundled.

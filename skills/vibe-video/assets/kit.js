@@ -2769,7 +2769,7 @@ function createKit(THREE, renderer) {
     // cues for scripts/soundtrack.py: shot cuts, whips, caption changes (with speaker), fades, scene
     const cues = [];
     (o.shots || []).forEach((S, i) => {
-      cues.push({ t: S.t[0], type: i ? 'cut' : 'start', whip: !!S.whip, shake: !!S.shake });
+      cues.push({ t: S.t[0], type: i ? 'cut' : 'start', mood: S.mood, whip: !!S.whip, shake: !!S.shake });
       if (S.fadeIn) cues.push({ t: S.t[0], type: 'fadein', dur: S.fadeIn }); if (S.fadeOut) cues.push({ t: S.t[1] - S.fadeOut, type: 'fadeout', dur: S.fadeOut });
       if (!o.captionElement || !captions.length) (S.caps || []).forEach((c, j, arr) => { const t = S.t[0] + (S.t[1] - S.t[0]) * j / arr.length;
         cues.push({ t, type: 'caption', who: c && typeof c === 'object' ? c.who || null : null, len: (S.t[1] - S.t[0]) / arr.length }); });

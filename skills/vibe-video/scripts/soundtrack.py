@@ -35,6 +35,7 @@ ap.add_argument('--seed', type=int, default=7)
 ap.add_argument('--music', help='audio file to use as the music bed instead of the procedural loop')
 ap.add_argument('--music-credit', default='', help='attribution line for --music (openverse.py prints it)')
 ap.add_argument('--engine', choices=['auto', 'earshot', 'sfxwright', 'builtin'], default='auto')
+ap.add_argument('--music-lib', default=os.environ.get('VIBE_MUSIC_LIB'), help='mood folders; --music takes precedence')
 ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None,
                 help='folder(s) with recorded sound effects, each scanned by sfxlib.py (join several with ";" on Windows, ":" elsewhere); recorded files win per role')
 a = ap.parse_args()
@@ -69,7 +70,12 @@ def load_audio(path):
     import subprocess as sp
     raw = sp.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-if a.music and not a.no_music:
+import musiclib
+rows = musiclib.plan(a.music_lib, C.get('cues', []), mood, dur, a.seed) if a.music_lib and not a.music and not a.no_music else []
+if rows:
+    music = musiclib.mix(rows, load_audio, N, SR) * a.music_vol
+    credits.extend('Music: ' + row['file'] + ' ' + row['credit'] for row in rows)
+elif a.music and not a.no_music:
     m = load_audio(a.music); reps = int(np.ceil(N / max(1, len(m)))); m = np.tile(m, reps)[:N]
     music = m / (np.max(np.abs(m)) or 1) * .35 * a.music_vol
     credits.append('Music: ' + (a.music_credit or a.music))
@@ -273,8 +279,9 @@ with wave.open(a.out, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setfra
 if 'earshot' in used: credits.append('Sound effects: earshot SFX bank (https://github.com/Leonxlnx/earshot), code-made')
 if 'sfxwright' in used: credits.append('Footsteps: sfxwright footstep recipe (https://github.com/m4bwav/sfxwright), procedural')
 if lib and lib.used:
-    lines, rows = lib.credits(); credits.extend(lines)
-    pathlib.Path(a.out).with_suffix('.sfx-files.json').write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding='utf-8')
-if 'builtin' in used or not a.music: credits.append('Other sound: vibe-video procedural synthesis')
+    lines, sfx_rows = lib.credits(); credits.extend(lines)
+    pathlib.Path(a.out).with_suffix('.sfx-files.json').write_text(json.dumps(sfx_rows, indent=1, ensure_ascii=False), encoding='utf-8')
+pathlib.Path(a.out).with_suffix('.music-files.json').write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding='utf-8')
+if 'builtin' in used or (not rows and not a.music): credits.append('Other sound: vibe-video procedural synthesis')
 pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n', encoding='utf-8')
 print(f'wrote {a.out}: {dur:.1f}s, mood={mood}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')

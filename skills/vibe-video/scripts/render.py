@@ -83,8 +83,11 @@ def soundtrack(a, base, cues):
     else:
         cmd = [sys.executable, str(HERE / 'soundtrack.py'), base + '.cues.json', sfx]
         if a.music: cmd += ['--music', a.music, '--music-credit', a.music_credit]
+        if a.music_lib is not None: cmd += ['--music-lib', a.music_lib]
         if a.sfx_lib: cmd += ['--sfx-lib', a.sfx_lib]
         subprocess.run(cmd, check=True)
+        report = pathlib.Path(base + '.sfx.music-files.json')
+        if report.exists(): report.replace(base + '.music-files.json')
         files = pathlib.Path(base + '.sfx.sfx-files.json')
         if files.exists(): files.replace(base + '.sfx-files.json')
     track = sfx
@@ -195,6 +198,7 @@ ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from'
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
 ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
+ap.add_argument('--music-lib', default=os.environ.get('VIBE_MUSIC_LIB'), help='mood folders; --music takes precedence')
 ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder(s) of recorded sound effects (scripts/sfxlib.py scan), several joined with the path separator; used with --sfx')
 ap.add_argument('--concurrency', default='auto', help='browser tabs rendering at once: a number, or auto (half the CPU threads, 2 to 4)')
 ap.add_argument('--browser', default=os.environ.get('VIBE_BROWSER') or None, help='Chrome / Chromium to use instead of downloading one (sound pass and Remotion)')
