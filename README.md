@@ -2,6 +2,46 @@
 
 Make short 3D story clips entirely in code, from idea to MP4 — no AI image or video generation.
 
+## Quick start
+
+**1. Install the plugin** in Claude Code (the repository is private, so your GitHub account needs access to it):
+
+```
+/plugin marketplace add corevanta-tech-th/vibe-studio
+/plugin install vibe-studio@vibe-studio
+```
+
+**2. Install what the scripts need** (once per computer): Python 3.10 or newer, Node.js 20 or newer, and FFmpeg with ffprobe on your PATH.
+
+| System | Command |
+|---|---|
+| Windows | `winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg` (then open a new terminal) |
+| macOS | `brew install python node ffmpeg` |
+| Ubuntu / Debian | `sudo apt install python3 python3-venv nodejs npm ffmpeg` |
+
+**3. Set up the plugin folder** (run in the folder where the plugin lives; on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`):
+
+```
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m playwright install chromium
+npm ci --prefix skills/vibe-video/assets/remotion-addon
+.venv/bin/python skills/vibe-video/scripts/doctor.py
+```
+
+`doctor.py` prints OK or FAIL for every part, with the command that fixes each FAIL.
+
+**4. Make your first clip.** In Claude Code type `/clip a 15 second rainy night in a Thai soi, two friends share one umbrella`. Or render the built-in example yourself:
+
+```
+.venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-rain.src.html outputs/rain/rain.html
+.venv/bin/python skills/vibe-video/scripts/render.py outputs/rain/rain.html outputs/rain/rain.mp4 --sfx --draft
+```
+
+The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level YouTube Shorts, TikTok and Reels play at (`--no-loudness` keeps the raw mix). Drop `--draft` for the final quality render. Windows users with a voiced clip can follow the [Windows walkthrough](skills/vibe-video/references/short-form.md).
+
+**Characters.** The kit's own rigs (`human`, `chibi`, `block`, `paper`, `psx`) need nothing extra. For rigged, animated CC0 characters (Quaternius or Kenney packs), see "CC0 characters" in [references/characters.md](skills/vibe-video/references/characters.md).
+
 | Skill | What it does |
 |---|---|
 | `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
@@ -11,6 +51,7 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
+| `motion-graphics` | Code-driven motion graphics: Thai kinetic captions timed to words, orbit cameras and object-based match cuts for explainers, launches and short videos (`kit.motion`) |
 
 | Agent | What it does |
 |---|---|
@@ -21,14 +62,15 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 
 If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
 
-## Local setup
-
-Follow the [Windows walkthrough](skills/vibe-video/references/short-form.md) to check dependencies and render the sample with timed dialogue. Keep production assets and voice profiles outside the plugin directory.
+## Tests
 
 Run `python -m unittest discover -s tests -v` after setup. The browser tests use local Three.js and Playwright Chromium. The eSpeak test skips when its optional package is absent.
-`tests/test_examples.py` builds every example page and the playground and opens each at about 20 %, 50 % and 80 % of the clip; GitHub Actions runs the whole suite on every push to `main` and every pull request.
+`tests/test_examples.py` builds every example page and the playground and opens each at about 20 %, 50 % and 80 % of the clip; GitHub Actions runs the whole suite on every push to `main` and every pull request. Keep production assets and voice profiles outside the plugin directory.
 
 ## Credits and licences
+
+vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from other projects keep their own licences, listed in `THIRD_PARTY_NOTICES.md`.
+
 
 - `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
 - The hook step in `director` (`skills/director/references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, included as `skills/director/LICENSE-storytelling-skills`. Rewritten for vibe-video clips and a Thai audience.
