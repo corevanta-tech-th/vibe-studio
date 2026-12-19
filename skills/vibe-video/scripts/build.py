@@ -52,7 +52,8 @@ if m:
     blob = json.dumps(payloads, separators=(',', ':')).replace('<', r'\u003c')
     src = src[:m.start()] + blob + src[m.end():]
     if credits:
-        lines = ['Assets used in this clip (CC0, free for any use):'] + ['- ' + c for c in credits]
+        all_cc0 = all('CC0' in p.get('licence', 'CC0') for p in payloads.values() if p)
+        lines = ['Assets used in this clip' + (' (CC0, free for any use):' if all_cc0 else ' (keep this list with the clip: not all are CC0):')] + ['- ' + c for c in credits]
         if any('Poly Haven' in c for c in credits):
             lines.append('Powered by Poly Haven (polyhaven.com)')
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -45,7 +45,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 |---|---|
 | `references/api.md` | every kit function and option, and "Extending" |
 | `references/camera.md` | `shot: { size, on, angle, side, lens, move, roll }` auto-framing, thirds and look room, 180° rule, lenses, moves, 9:16 safe zones, which shot for which beat |
-| `references/styles.md`, `characters.md`, `scenes.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, set recipes and the shot-list format |
+| `references/styles.md`, `characters.md`, `scenes.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, imported CC0 characters (`kit.actor`), set recipes and the shot-list format |
 | `references/animation.md` | `kit.keys()` keyframes (characters, props, camera), eases, `mass` / anticipation / follow-through / squash / lean, the 12 principles, physics timings for falls and bounces |
 | `references/vfx.md` | impact, spell, lightning, glow, particles, cartoon marks, text pops, screen effects, `?calm=1` reduced motion, budgets |
 | `references/audio.md` | sound layers, triggers, engines, Openverse licensing |

@@ -13,6 +13,9 @@ Usage:
        writes <out>.sfx-files.json (file, role, source, licence) next to the credits.
 --audio-skill <path>  with --sfx: the separate audio skill makes the soundtrack instead (timeline → mix → loudness
        target → QC report); voices from --lines lines.json or --audio.
+--target shorts|youtube|podcast|broadcast|game|master  loudness of the final track (default shorts: -14 LUFS, true peak
+       -1 dBTP, two-pass ffmpeg loudnorm). Applied to every soundtrack render.py makes (--sfx, with or without --audio);
+       the audio skill applies it itself. --no-loudness keeps the mix as it is (also skipped with --target master).
 --ss   supersampling for smooth styles (2 = default, clean edges; 1 = faster). --draft: --ss 1, CRF 23, veryfast, JPEG q90 frames.
 --concurrency N|auto  browser tabs rendering frames side by side (auto = half the CPU threads, 2 to 4; if a tab loses its
        WebGL context the render is retried once with 2). --browser <chrome>  use this Chrome / Chromium for both the sound pass
@@ -60,6 +63,27 @@ async def collect_cues(a, t0, t1):
         await b.close()
     if errs: sys.exit('page errors: ' + '; '.join(errs))
     return cues, dur
+
+LOUDNESS = {'shorts': -14, 'youtube': -14, 'spotify': -14, 'podcast': -16, 'apple': -16, 'broadcast': -23, 'game': -18, 'master': None}
+
+def loudness(track, out, target='shorts', tp=-1.0):
+    """Two-pass EBU R 128 loudnorm to the platform target (same presets as the audio skill). Returns out, or track unchanged."""
+    try: lufs = LOUDNESS[target] if target in LOUDNESS else float(target)
+    except ValueError: sys.exit(f'--target {target!r}: use one of {", ".join(LOUDNESS)} or a number in LUFS')
+    if lufs is None: return track
+    spec = f'loudnorm=I={lufs}:TP={tp}:LRA=11'
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', track, '-af', spec + ':print_format=json', '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    m = re.search(r'\{[^{}]*"input_i"[^{}]*\}', r.stderr)
+    if r.returncode or not m:
+        print(f'loudness: could not measure {track}; keeping the mix as it is', flush=True); return track
+    k = json.loads(m.group(0))
+    if float(k['input_i']) < -70: return track   # silent track: nothing to normalise
+    second = (f"{spec}:measured_I={k['input_i']}:measured_TP={k['input_tp']}:measured_LRA={k['input_lra']}"
+              f":measured_thresh={k['input_thresh']}:offset={k['target_offset']}:linear=true")
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', track, '-af', second, '-ar', '48000', out], check=True)
+    print(f"loudness: {float(k['input_i']):.1f} LUFS -> {lufs} LUFS (true peak <= {tp} dBTP, target {target})", flush=True)
+    return out
 
 def soundtrack(a, base, cues):
     pathlib.Path(base + '.cues.json').write_text(cues, encoding='utf-8')
@@ -111,6 +135,8 @@ def soundtrack(a, base, cues):
     if engines:
         with open(base + '.credits.txt', 'a', encoding='utf-8') as credits:
             credits.write('\nDialogue tracks: ' + ', '.join(engines) + '\n')
+    if not a.audio_skill and not a.no_loudness:   # the audio skill already masters to its target
+        track = loudness(track, base + '.master.wav', a.target)
     return track
 
 SOFTWARE_GL = ('swiftshader', 'basic render', 'llvmpipe', 'software')
@@ -196,7 +222,8 @@ ap.add_argument('--ss', type=int, choices=[1, 2, 3], default=2, help='supersampl
 ap.add_argument('--draft', action='store_true', help='fast full-size check: ss 1, CRF 23, JPEG frames')
 ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from', type=float, default=0); ap.add_argument('--to', dest='t_to', type=float)
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
-ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for --audio-skill')
+ap.add_argument('--lines', help='lines.json for --audio-skill (voice lines with timing)'); ap.add_argument('--target', default='shorts', help='loudness preset for the final track: shorts (-14 LUFS, default), youtube, podcast, broadcast, game, master, or a number in LUFS')
+ap.add_argument('--no-loudness', action='store_true', help='keep the soundtrack at its mixed level (no loudness normalisation)')
 ap.add_argument('--audio'); ap.add_argument('--sfx', action='store_true'); ap.add_argument('--music'); ap.add_argument('--music-credit', default='')
 ap.add_argument('--music-lib', default=os.environ.get('VIBE_MUSIC_LIB'), help='mood folders; --music takes precedence')
 ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, help='folder(s) of recorded sound effects (scripts/sfxlib.py scan), several joined with the path separator; used with --sfx')
