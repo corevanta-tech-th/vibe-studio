@@ -115,6 +115,12 @@ A prop parented to a hand keeps whatever rotation it had, so a phone often ends 
 | Solid drawing | 3D rigs, light and shadow (references/styles.md) |
 | Appeal | rig proportions and faces (references/characters.md) |
 
+## Motion blur and loops
+
+- **Motion blur**: `render.py --mb 4` (4–8 for a final) draws each frame as N sub-frames over a 180° shutter (half a frame) and averages them; the kit's poses are pure functions of time, so every sub-frame is exact. Whip pans, falls and fast arms soften; slow shots gain only cleaner edges (each sub-frame is offset by a fraction of a pixel). It costs N× the render time, is off in `--draft`, and skips the pixel styles (`ps1`, `n64`, `gameboy`) on purpose. Preview with `?mb=4&shutter=0.0167` (seconds).
+- **Loops (Shorts replay)**: compute every pose from `T`, never from the last frame, so scrubbing backward gives the same picture; end on the camera, light and cast positions of shot 1 (or a match cut onto them) and the clip loops with no jump. Check with `check.py --views "t=0|t=<DUR - 0.05>"`.
+- **Bones from boxes**: a limb can be one unit cylinder stretched and oriented between two joints each frame; keep a held prop upright by counter-rotating it against its parent's rotation.
+
 Example: `assets/example-weight.src.html` (crate vs ball drop, walk-stop lean, crouch-hop-land, keyed camera with shake and a smooth crane).
 
 Sources: [Wikipedia: Twelve basic principles of animation](https://en.wikipedia.org/wiki/Twelve_basic_principles_of_animation) · [UW CSE 457: animation principles](https://courses.cs.washington.edu/courses/cse457/02sp/lectures/animation-principles.pdf) · [SIGGRAPH: timing and motion](https://education.siggraph.org/static/HyperGraph/animation/character_animation/principles/timing.htm) · [UIC: follow through and overlapping action](https://www.evl.uic.edu/ralph/508S99/follow.html) · [AnimSchool: animating force](https://blog.animschool.edu/tag/animating-force/) · [Animation Mentor: weight and force](https://www.animationmentor.com/?p=89314)

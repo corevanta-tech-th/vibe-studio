@@ -30,10 +30,13 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 **Scripts**
 | file | what it does |
 |---|---|
-| `scripts/build.py` | pastes kit.js (`/*@KIT*/`), the Kanit font (`/*@FONTS*/`) and CC0 assets (`/*@ASSETS*/`) into a page → one self-contained HTML (`--voices voices.js`, `--offline`) + `<out>.credits.txt` |
+| `scripts/build.py` | pastes kit.js (`/*@KIT*/`), the Kanit font (`/*@FONTS*/`) and CC0 assets (`/*@ASSETS*/`) into a page → one self-contained HTML (`--voices voices.js`, `--copy copy.json`, `--offline`) + `<out>.credits.txt` |
 | `scripts/cc0.py` | CC0 assets from Poly Haven and ambientCG: `search hdri sunny`, `fetch hdri:<id>`; downloads once into a cache, turns an HDRI into sun + sky light + backdrop, textures into colour/normal/roughness, models into one GLB. Curated library: `library [wood …]` lists 50 CC0 textures in 10 categories (`tex:lib:<category>/<name>`), `prefetch` downloads them for offline builds, `sheet out.png` draws a contact sheet to pick by eye; `~paint` makes any texture hand-painted |
-| `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet |
-| `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
+| `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet + `measurements.json` (SHA-256, luma, renderer); `--passes wire,normals` adds bare-structure views, `--repeat` requires a frozen frame to draw identically twice |
+| `scripts/copydeck.py` | the clip's words as one JSON block (`const COPY = /*@COPY*/{…}/*@END*/`): `--dump` → edit → `build.py --copy`; refuses a replacement with other keys, types or list lengths (`assets/example-office.src.html` shows it) |
+| `scripts/verify_mp4.py` | after every render: frame count, fps, size, h264 / yuv420p / bt709, stereo audio of matching length; `render.py` calls it and exits nonzero on a mismatch |
+| `scripts/pack_preview.py` | built page → one offline HTML with Play / timeline (audio is the clock, Three.js inlined); `--audio track.wav` embeds a small MP3 |
+| `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`, `--mb 4` motion blur, `--overwrite`; refuses an existing output name) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
 | `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
 | `scripts/musiclib.py` | With --sfx, VIBE_MUSIC_LIB or --music-lib selects music by shot mood (calm, tense, action, fun/light, sad), falling back to kit.run mood. Adjacent equal moods continue. --music overrides. See .music-files.json for sources. Rebuild older HTML for shot moods. |
@@ -123,4 +126,9 @@ npx remotion studio src/index.ts                                 # timeline prev
 
 ## Motion graphics
 
-For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot.
+For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot. Pick one [motion personality](references/motion-personality.md) per video (`kit.run({motion:'premium'})`) so every entrance, pop and caption shares one easing set.
+
+
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

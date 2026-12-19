@@ -130,3 +130,8 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 ## Vibe Studio motion graphics
 
 When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.
+
+
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

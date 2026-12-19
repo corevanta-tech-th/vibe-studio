@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {AbsoluteFill, Audio, IFrame, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
-export type VibeProps = {page: string; audio: string | null; ss?: number; query?: string};
+export type VibeProps = {page: string; audio: string | null; ss?: number; mb?: number; query?: string};
 
 // The built vibe-video page runs inside an iframe in render mode (?render=1: HUD hidden, no loop).
 // Remotion owns time: every frame it calls window.vibe.setTime(frame / fps) and waits two paints before capturing.
@@ -11,7 +11,7 @@ const logGpu = (w: any) => {
   console.log('[vibe] WebGL renderer: ' + (gl ? (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'none'));
 };
 
-export const VibePage: React.FC<VibeProps> = ({page, audio, ss = 1, query = ''}) => {
+export const VibePage: React.FC<VibeProps> = ({page, audio, ss = 1, mb = 1, query = ''}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const ref = useRef<HTMLIFrameElement>(null);
@@ -20,6 +20,7 @@ export const VibePage: React.FC<VibeProps> = ({page, audio, ss = 1, query = ''})
 
   const onLoad = () => {
     const w = ref.current?.contentWindow as any;
+    w?.addEventListener('error', (e: any) => cancelRender(new Error('page error in the clip: ' + (e.message || e))));
     const wait = () => (w && w.vibe && w.vibe.ready ? (logGpu(w), setReady(true), continueRender(loading)) : setTimeout(wait, 50));
     wait();
   };
@@ -44,7 +45,7 @@ export const VibePage: React.FC<VibeProps> = ({page, audio, ss = 1, query = ''})
 
   return (
     <AbsoluteFill style={{backgroundColor: 'black'}}>
-      <IFrame ref={ref} src={staticFile(page) + `?render=1&ss=${ss}${query ? '&' + query : ''}`} onLoad={onLoad} style={{width: '100%', height: '100%', border: 0}} />
+      <IFrame ref={ref} src={staticFile(page) + `?render=1&ss=${ss}${mb > 1 ? `&mb=${mb}&shutter=${0.5 / fps}` : ''}${query ? '&' + query : ''}`} onLoad={onLoad} style={{width: '100%', height: '100%', border: 0}} />
       {audio ? <Audio src={staticFile(audio)} /> : null}
     </AbsoluteFill>
   );

@@ -6,6 +6,8 @@ Start with [the vertical example](../assets/example-motion.src.html). Build usin
 
 `const m = kit.motion;` gives access to pure, seekable presets. Sample `m.pose('stamp', t, 1.8, .32)` for x, y, scale, rotation in degrees and opacity. Apply all values to the starting transform each frame. Choose rise for a title, pop for an emphasis, whip for an entrance, stamp for confirmation or fade for quiet transitions. Set `kit.state.calm=true` for reduced motion.
 
+Pick one motion personality for the whole video with `kit.run({…, motion:'premium'})` (playful, premium, corporate or energetic). Then `pose` takes its easing, duration palette and overshoot budget, and `m.ease(kind, t, start, 'standard')` gives the same house style to anything else you draw. See [motion personality](motion-personality.md) for the table, the rules and the check.
+
 ## Camera and matching cuts
 
 Call this from frame(t) after moving the subject. Let one function own the camera on any given frame.
