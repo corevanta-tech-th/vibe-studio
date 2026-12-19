@@ -17,9 +17,16 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 |---|---|
 | Windows | `winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg` (then open a new terminal) |
 | macOS | `brew install python node ffmpeg` |
-| Ubuntu / Debian | `sudo apt install python3 python3-venv nodejs npm ffmpeg` |
+| Ubuntu / Debian | `sudo apt install python3 python3-venv nodejs npm ffmpeg` (Node.js 20+: check `node -v`) |
 
-**3. Set up the plugin folder** (run in the folder where the plugin lives; on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`):
+**3. Set up the plugin folder.** Claude Code keeps an installed plugin in a folder named after its version:
+
+| System | Plugin folder |
+|---|---|
+| Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
+| macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
+
+`<version>` is the plugin's version, for example `0.7.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -29,7 +36,7 @@ npm ci --prefix skills/vibe-video/assets/remotion-addon
 .venv/bin/python skills/vibe-video/scripts/doctor.py
 ```
 
-`doctor.py` prints OK or FAIL for every part, with the command that fixes each FAIL.
+`doctor.py` prints the plugin folder it checks, then OK or FAIL for every part with the command that fixes each FAIL. A plugin update installs into a new version folder, so run this step again after each update (`doctor.py` shows FAIL until you do). If you work from a clone of this repository instead, run it in the clone.
 
 **4. Make your first clip.** In Claude Code type `/clip a 15 second rainy night in a Thai soi, two friends share one umbrella`. Or render the built-in example yourself:
 
@@ -58,6 +65,32 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, lint, the MP4) and reports problems with timestamps and fixes; never edits |
 | `set-builder` | Builds a missing location or prop in code (custom scene function), lights it for night and rain, tests it from several angles |
 
+## Motion graphics
+
+See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the plugin folder.
+
+```
+.venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
+.venv/bin/python skills/vibe-video/scripts/render.py outputs/motion-lab/demo.html outputs/motion-lab/Vibe-Motion.mp4 --aspect 9:16 --draft --sfx
+```
+
+## Automatic music (v0.7.0)
+
+Set VIBE_MUSIC_LIB to a directory containing Calm, Tension, Action, Fun and Sad subfolders.
+On Windows run `setx VIBE_MUSIC_LIB "C:\music"` and reopen your terminal.
+Use `render.py page.html out.mp4 --sfx` with the built-in soundtrack engine.
+Use `--music-lib PATH` for a different root or `--music track.mp3` to override the selection.
+
+Set `mood` on each shot, for example `{t:[0,3], mood:'tense', ...}` then
+`{t:[3,6], mood:'action', ...}`. Rebuild existing pages with build.py.
+Unmarked shots use the clip mood. Supported values are calm, tense/tension, action,
+light/fun and sad. Matching consecutive shots share one track. A missing required
+folder falls back to synthesized music for the clip. The separate --audio-skill path
+uses its own music settings.
+
+Provide your own licensed tracks. Include the filename and credit on one line in
+each folder's LICENCES.md for the .music-files.json report. No media library is bundled.
+
 ## After installing
 
 If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
@@ -79,30 +112,3 @@ vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from ot
 - `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).
 - HDRIs, textures and models fetched by `skills/vibe-video/scripts/cc0.py` come from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0. `skills/vibe-video/assets/texture-library.json` is a curated list of 50 of their CC0 textures in 10 categories (ids only, no images). Nothing is stored in this repository; each build writes `<clip>.html.credits.txt` with what it used. Powered by Poly Haven.
-
-
-## Motion graphics
-
-See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the repository root.
-
-```powershell
-python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
-python skills/vibe-video/scripts/render.py outputs/motion-lab/demo.html outputs/motion-lab/Vibe-Motion.mp4 --aspect 9:16 --draft --sfx
-```
-
-## Automatic music (v0.7.0)
-
-Set VIBE_MUSIC_LIB to a directory containing Calm, Tension, Action, Fun and Sad subfolders.
-On Windows run `setx VIBE_MUSIC_LIB "C:\music"` and reopen your terminal.
-Use `render.py page.html out.mp4 --sfx` with the built-in soundtrack engine.
-Use `--music-lib PATH` for a different root or `--music track.mp3` to override the selection.
-
-Set `mood` on each shot, for example `{t:[0,3], mood:'tense', ...}` then
-`{t:[3,6], mood:'action', ...}`. Rebuild existing pages with build.py.
-Unmarked shots use the clip mood. Supported values are calm, tense/tension, action,
-light/fun and sad. Matching consecutive shots share one track. A missing required
-folder falls back to synthesized music for the clip. The separate --audio-skill path
-uses its own music settings.
-
-Provide your own licensed tracks. Include the filename and credit on one line in
-each folder's LICENCES.md for the .music-files.json report. No media library is bundled.

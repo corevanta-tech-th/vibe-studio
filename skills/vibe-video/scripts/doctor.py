@@ -26,6 +26,7 @@ def main():
         if not ok and required:
             failures.append(name)
 
+    print('Plugin folder', ROOT.parents[1])
     print('Python', sys.executable)
     for tool in ('node', 'npm', 'npx', 'ffmpeg', 'ffprobe'):
         check(tool, shutil.which(tool), 'add to PATH')
@@ -34,7 +35,8 @@ def main():
     if importlib.util.find_spec('playwright'):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
-            check('Chromium', Path(pw.chromium.executable_path).exists(), 'python -m playwright install chromium')
+            check('Chromium', Path(pw.chromium.executable_path).exists(),
+                  'python -m playwright install ' + ('--with-deps ' if sys.platform.startswith('linux') else '') + 'chromium')
     check('Three + Remotion', (LOCAL / 'three.module.js').exists() and
           (ADDON / 'node_modules/@remotion/cli/package.json').exists(), 'npm ci in ' + str(ADDON))
     for item in ('models/psx-male.glb', 'models/psx-female.glb', 'fonts/kanit-thai-800-normal.woff2',
