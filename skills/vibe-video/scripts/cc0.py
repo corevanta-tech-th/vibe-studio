@@ -1,4 +1,5 @@
-"""Real-world CC0 assets for vibe-video: HDRI skies/light, PBR textures and GLB models from Poly Haven and ambientCG.
+"""Real-world CC0 assets for vibe-video: HDRI skies/light, PBR textures and GLB models from Poly Haven and ambientCG,
+plus rigged, animated characters you download once (Quaternius, Kenney, …) and import into the cache.
 
 Usage:
   python3 cc0.py search hdri sunset            # Poly Haven HDRIs whose name, tags or categories match
@@ -8,6 +9,8 @@ Usage:
   python3 cc0.py library [wood brick …]       # the curated texture library: categories, names, what each is good for
   python3 cc0.py prefetch [wood brick …] [--paint]   # download library textures now, so pages build offline later
   python3 cc0.py sheet out.png [wood …] [--paint]    # contact sheet (PNG) of the library's colour maps, to pick by eye
+  python3 cc0.py import-character pack.zip --source "Quaternius Universal Base Characters"   # rigged GLB/glTF → cache
+  python3 cc0.py characters                   # imported characters: name, bones, clips, source, licence
 
 Asset specs (used in a page's /*@ASSETS*/{…} block, see references/api.md "Real-world CC0 assets"):
   hdri:<polyhaven id>[@1k|2k|4k]         sky backdrop + sun + ambient light (default 2k)
@@ -20,11 +23,14 @@ Asset specs (used in a page's /*@ASSETS*/{…} block, see references/api.md "Rea
   tex:…~paint                            any texture made hand-painted: flat colour patches, softer bumps (toon / Arcane looks)
   model:<polyhaven id>[@1k|2k]           glTF model packed into one GLB (default 1k)
   model:<path to .glb>                   a local GLB
+  char:<name>                            a character imported with import-character (kit.actor: skeleton + clips)
+  char:<path to .glb|.gltf>              a local rigged GLB / glTF (not stored in the repo or the cache)
 
 build.py calls resolve() for every entry: downloads are cached (VIBE_ASSET_CACHE, else the user cache folder), so a page
 builds offline once its assets were fetched. A failed download returns None and the page falls back to the kit's own look.
 
-Licences: Poly Haven and ambientCG assets are CC0 (no credit required). Poly Haven's API terms ask every client to send a
+Licences: Poly Haven and ambientCG assets are CC0 (no credit required). Imported characters keep the licence given to
+import-character (default CC0: Quaternius and Kenney packs are CC0, check the pack's own page); credits.txt names it. Poly Haven's API terms ask every client to send a
 unique User-Agent and to say the assets came from Poly Haven, so build.py writes "Powered by Poly Haven" into
 <page>.credits.txt.
 """
@@ -553,7 +559,7 @@ def local_texture(folder):
 
 
 # ---------------------------------------------------------------- resolve
-SPEC = re.compile(r'^(hdri|tex|model):(.+?)(?:@(\dk))?(?:~(\w+))?$')
+SPEC = re.compile(r'^(hdri|tex|model|char):(.+?)(?:@(\dk))?(?:~(\w+))?$')
 
 
 def parse(spec):
@@ -561,7 +567,7 @@ def parse(spec):
     m = SPEC.match(spec.strip())
     if not m:
         raise AssetError(f'bad asset spec {spec!r} (want hdri:<id>, tex:<id>, tex:ambientcg:<Id>, tex:lib:<category>/<name> '
-                         'or model:<id>)')
+                         'model:<id> or char:<imported name>)')
     kind, ref, res, style = m.groups()
     if style and (kind != 'tex' or style not in STYLES):
         raise AssetError(f'bad asset spec {spec!r}: ~{style} only works on textures (tex:…~paint)')
@@ -580,6 +586,8 @@ def resolve(spec, base=pathlib.Path('.'), offline=False):
         out = dict(resolve(inner, pathlib.Path(entry['_base']), offline))
         out['library'] = ref[4:]
         return out
+    if kind == 'char':
+        return character(ref, base)
     local = pathlib.Path(ref) if pathlib.Path(ref).is_absolute() else base / ref
     is_local = ('/' in ref or '\\' in ref or ref.endswith(('.hdr', '.glb'))) and local.exists()
     source = 'local' if is_local else ('ambientCG' if ref.startswith('ambientcg:') else 'Poly Haven')
@@ -613,6 +621,8 @@ def resolve(spec, base=pathlib.Path('.'), offline=False):
 
 
 def credit(p):
+    if p['kind'] == 'char':
+        return f'"{p["id"]}" from {p["source"]}, {p["licence"]}'
     if p['source'] == 'Poly Haven':
         return f'"{p["id"]}" from Poly Haven (polyhaven.com), CC0'
     if p['source'] == 'ambientCG':
@@ -628,7 +638,144 @@ def summary(p):
     if p['kind'] == 'tex':
         name = (f'lib:{p["library"]} = ' if p.get('library') else '') + p['id'] + (f' ~{p["style"]}' if p.get('style') else '')
         return f'tex {name}: ' + ', '.join(f'{k} {len(v) * 3 // 4 // 1024} KB' for k in MAPS if (v := p.get(k)))
+    if p['kind'] == 'char':
+        clips = p.get('clips') or []
+        return (f'char {p["id"]}: {p.get("bones", 0)} bones, {len(clips)} clips ({", ".join(clips[:8])}{" …" if len(clips) > 8 else ""}), '
+                f'{len(p["glb"]) * 3 // 4 // 1024} KB GLB, {p["licence"]}')
     return f'model {p["id"]}: {len(p["glb"]) * 3 // 4 // 1024} KB GLB'
+
+
+# ---------------------------------------------------------------- imported characters (rigged + animated GLB/glTF)
+# Packs like Quaternius' Universal Base Characters / Universal Animation Library or Kenney's Animated Characters have no
+# download API: the user downloads the zip once, import-character copies its glTF/GLB files into the cache (never the repo).
+CLIP_KEYS = {'idle': r'idle|stand|breath', 'walk': r'walk', 'run': r'run|jog|sprint', 'talk': r'talk|convers|speak|chat|explain',
+             'wave': r'wave|greet|hello', 'sit': r'sit'}
+CLIP_AVOID = re.compile(r'start|end|stop|turn|left|right|back|strafe|carry|gun|pistol|rifle|sword|crouch|injur|aim|shoot|push|pull')
+
+
+def guess_clip(key, names):
+    """Same guess as kit.actor: the shortest matching name, loops first, odd variants (turn, carry, gun …) last."""
+    hits = [n for n in names if re.search(CLIP_KEYS[key], n.lower().split('|')[-1])]
+    return min(hits, key=lambda n: (bool(CLIP_AVOID.search(n.lower())) * 100 - 5 * ('loop' in n.lower()) + len(n) * .1), default=None)
+
+
+def glb_json(glb):
+    if glb[:4] != b'glTF':
+        raise AssetError('not a GLB file')
+    n = int.from_bytes(glb[12:16], 'little')
+    return json.loads(glb[20:20 + n])
+
+
+def char_info(glb):
+    j = glb_json(glb)
+    joints = {i for s in j.get('skins', []) for i in s.get('joints', [])}
+    return {'skins': len(j.get('skins', [])), 'bones': len(joints),
+            'clips': [a.get('name') or f'clip{i}' for i, a in enumerate(j.get('animations', []))]}
+
+
+def slug(s):
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-') or 'character'
+
+
+def chars_dir():
+    d = cache_dir() / 'characters'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def chars_index():
+    f = chars_dir() / 'index.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+
+
+def _gltf_files(src):
+    """(stem, glb bytes) for every .glb / .gltf in a zip, a folder or one file. .gltf is packed into one GLB."""
+    src = pathlib.Path(src)
+    out, other = [], []
+    if src.is_file() and src.suffix.lower() == '.zip':
+        with zipfile.ZipFile(src) as z:
+            names = [n for n in z.namelist() if not n.startswith('__MACOSX/') and not n.endswith('/')]
+            for n in sorted(names):
+                low = n.lower()
+                if low.endswith('.glb'):
+                    out.append((pathlib.PurePosixPath(n).stem, z.read(n)))
+                elif low.endswith('.gltf'):
+                    folder = pathlib.PurePosixPath(n).parent
+                    def read(uri, folder=folder):
+                        key = str((folder / uri).as_posix()).lstrip('./')
+                        try:
+                            return z.read(key)
+                        except KeyError:
+                            raise AssetError(f'{n}: missing {uri} in the zip')
+                    out.append((pathlib.PurePosixPath(n).stem, pack_glb(json.loads(z.read(n)), read)))
+                elif low.endswith(('.fbx', '.obj', '.blend', '.dae')):
+                    other.append(n)
+    else:
+        files = sorted(src.rglob('*')) if src.is_dir() else [src]
+        for f in files:
+            low = f.name.lower()
+            if low.endswith('.glb'):
+                out.append((f.stem, f.read_bytes()))
+            elif low.endswith('.gltf'):
+                out.append((f.stem, pack_glb(json.loads(f.read_text(encoding='utf-8')), lambda uri, d=f.parent: (d / uri).read_bytes())))
+            elif low.endswith(('.fbx', '.obj', '.blend', '.dae')):
+                other.append(f.name)
+    if not out:
+        raise AssetError(f'{src}: no .glb or .gltf files' + (f' (found {len(other)} FBX/OBJ/Blend files: download the pack\'s glTF '
+                                                             'version, or export glTF from Blender)' if other else ''))
+    return out
+
+
+def import_character(src, name=None, source=None, licence='CC0'):
+    """Copy the rigged or animated GLB/glTF files of a downloaded pack into the cache. Returns [(name, info)]."""
+    found = _gltf_files(src)
+    keep = [(stem, glb, char_info(glb)) for stem, glb in found]
+    keep = [k for k in keep if k[2]['skins'] or k[2]['clips']]
+    if not keep:
+        raise AssetError(f'{src}: none of its {len(found)} glTF file(s) has a skeleton or animations (static props: use model:<path>)')
+    source = source or pathlib.Path(src).stem
+    index, done = chars_index(), []
+    for stem, glb, info in keep:
+        nm = slug(name if name and len(keep) == 1 else f'{name}-{stem}' if name else stem)
+        (chars_dir() / f'{nm}.glb').write_bytes(glb)
+        index[nm] = {'file': f'{nm}.glb', 'source': source, 'licence': licence, 'from': pathlib.Path(src).name, **info}
+        done.append((nm, index[nm]))
+    (chars_dir() / 'index.json').write_text(json.dumps(index, indent=1), encoding='utf-8')
+    return done
+
+
+def character(ref, base=pathlib.Path('.')):
+    """char:<imported name> or char:<path> → {'kind': 'char', 'glb', 'clips', 'bones', …} (not cached: the GLB is already local)."""
+    index = chars_index()
+    if ref in index:
+        e = index[ref]
+        f = chars_dir() / e['file']
+        if not f.exists():
+            raise AssetError(f'char:{ref}: {f} is gone; import the pack again')
+        glb, ident, source, lic = f.read_bytes(), ref, e.get('source', 'imported'), e.get('licence', 'CC0')
+    else:
+        local = pathlib.Path(ref) if pathlib.Path(ref).is_absolute() else base / ref
+        if not local.exists():
+            have = ', '.join(sorted(index)) or 'none yet: python3 cc0.py import-character <pack.zip>'
+            raise AssetError(f'char:{ref}: not an imported character or a file (imported: {have})')
+        glb = _gltf_files(local)[0][1]
+        ident, source, lic = local.stem, 'a local file', 'licence: see its source'
+    info = char_info(glb)
+    if not info['skins']:
+        print(f'char:{ref}: no skin (animations only): use it as anims: for kit.actor, not as the actor itself', file=sys.stderr)
+    out = {'kind': 'char', 'id': ident, 'source': source, 'licence': lic, 'res': '', 'glb': b64(glb), **info}
+    out['credit'] = credit(out)
+    return out
+
+
+def print_characters():
+    index = chars_index()
+    if not index:
+        print('no imported characters yet: python3 cc0.py import-character <pack.zip|folder|file.glb> --source "<pack name>"')
+    for nm, e in sorted(index.items()):
+        keys = ', '.join(f'{k}={c}' for k in CLIP_KEYS if (c := guess_clip(k, e.get('clips', []))))
+        print(f'char:{nm}  {e.get("bones", 0)} bones, {len(e.get("clips", []))} clips  [{e.get("source")}, {e.get("licence")}]' +
+              (f'\n    guessed: {keys}' if keys else ''))
 
 
 # ---------------------------------------------------------------- search
@@ -728,6 +875,12 @@ def main():
     sh.add_argument('categories', nargs='*')
     sh.add_argument('--paint', action='store_true')
     sh.add_argument('--offline', action='store_true')
+    ic = sub.add_parser('import-character', help='copy a downloaded rigged/animated GLB or glTF pack into the cache (char:<name>)')
+    ic.add_argument('src', help='the pack .zip, a folder, or one .glb/.gltf')
+    ic.add_argument('--name', help='name to use (one file) or name prefix (several)')
+    ic.add_argument('--source', help='where it came from, for credits (e.g. "Quaternius Universal Animation Library")')
+    ic.add_argument('--licence', default='CC0', help="the pack's licence as its page states it (default CC0)")
+    sub.add_parser('characters', help='list imported characters')
     a = ap.parse_args()
     try:
         if a.cmd == 'search':
@@ -743,6 +896,15 @@ def main():
                 failed += prefetch(a.categories, False, res=a.res)
             if failed:
                 sys.exit(f'{len(failed)} texture(s) could not be fetched (see above); pages fall back to the kit look for them')
+        elif a.cmd == 'import-character':
+            for nm, e in import_character(a.src, a.name, a.source, a.licence):
+                keys = ', '.join(f'{k}={c}' for k in CLIP_KEYS if (c := guess_clip(k, e['clips'])))
+                kind = 'character' if e['skins'] else 'animations only (use as anims:)'
+                print(f'char:{nm}  {kind}, {e["bones"]} bones, {len(e["clips"])} clips' + (f'\n    guessed: {keys}' if keys else ''))
+            if a.licence.upper().replace(' ', '') not in ('CC0', 'CC0-1.0', 'CC01.0'):
+                print(f'licence {a.licence}: not CC0, so credits.txt must stay with the clip (and check the terms allow your use)')
+        elif a.cmd == 'characters':
+            print_characters()
         elif a.cmd == 'sheet':
             missing = contact_sheet(a.out, a.categories, a.paint, a.offline)
             print(f'wrote {a.out}' + (f' ({len(missing)} missing: {" ".join(missing)})' if missing else ''))

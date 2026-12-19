@@ -16,6 +16,38 @@ All rigs are built by `kit.makeCharacter({rig})` and share joint names, so every
 
 Drop `<name>.glb` into `assets/models/`; `build.py` embeds every model there, and `makeCharacter({ rig: 'psx', body: '<suffix>' })` loads `psx-<suffix>`. The cutter expects one skin with bones named like `pelvis spine_01 spine_02 neck head clavicle_l upper_arm_l lower_arm_l hand_l thigh_l calf_l foot_l` (+ `_r`, a trailing `_NN` is ignored), any T- or A-pose and any unit: it stands the model on y = 0, scales it to 1.8, turns it to face +z, swings the limbs straight down and moves each bone's weights to the kit joint it maps to. Other skeletons (Mixamo names) need a name map added to `KEY` in `meshModel()`. Credit CC-BY models in `assets/models/LICENSE.txt` and in the clip's credits.
 
+## CC0 characters (rigged, animated GLB: Quaternius, Kenney, …) — `kit.actor`
+
+For real modelled people and creatures with their own animation clips, import a rigged pack once and drive it with `kit.actor`. The files stay in the asset cache (`VIBE_ASSET_CACHE`), never in the repo.
+
+1. Download the pack's **glTF / GLB** version yourself (these packs have no download API). CC0 packs that fit: Quaternius *Universal Base Characters* (bodies, glTF) + *Universal Animation Library* (120+ clips on the same rig, GLB), Kenney *Animated Characters*. Check the pack's own page says CC0 before you use it.
+2. Import it (a zip, a folder or one file; FBX/OBJ/Blend files are skipped, static props too):
+   ```
+   python3 scripts/cc0.py import-character ~/Downloads/UBC_glTF.zip --source "Quaternius Universal Base Characters"
+   python3 scripts/cc0.py import-character ~/Downloads/UAL_GLB.zip --source "Quaternius Universal Animation Library"
+   python3 scripts/cc0.py characters        # names, bones, clips and the guessed idle/walk/talk clips
+   ```
+   `--licence` records another licence (default CC0); `build.py` then writes it into `<page>.credits.txt` and warns that the list must stay with the clip.
+3. Use it in a page:
+   ```js
+   // names and clip names as `cc0.py characters` lists them (these are examples)
+   const ASSETS = /*@ASSETS*/{"mali": "char:superhero-female", "moves": "char:ual1-standard"};
+   const mali = kit.actor(ASSETS.mali, { anims: ASSETS.moves, name: 'Mali', at: [0, 2], yaw: Math.PI,
+     clips: { idle: 'Idle_Loop', walk: 'Walk_Loop', talk: 'Talking_Loop' },        // optional: unmapped keys are guessed by name
+     act: [[0, 'idle'], [2, 'walk'], [5, 'idle']] });                              // optional: posed every frame by kit.render
+   // or pose it yourself each frame: mali.act(T, [[0, 'idle'], [2, 'walk']]) · mali.pose(T, 'wave', 3)
+   // move it like a rig: mali.root.position.x = kit.keys(…)(T)
+   ```
+
+How it maps to the kit:
+
+- **Clips → keys.** `idle walk run talk wave sit jump point yes no dance die` resolve to clip names by `clips:` first, then by name (shortest match, `*_Loop` preferred, variants like turn / carry / gun / crouch last). A key with no clip warns `[vibe-assets]` and holds the rest pose. Any clip name works as a key too (`mali.pose(T, 'Sword_Attack')`).
+- **Animation files.** `anims:` takes one or more `char:` assets; their clips drive this skeleton by bone name (prefixes such as `mixamorig:` or `Armature|` are ignored), so a separate animation library works on bodies with the same rig.
+- **Crossfades.** `act(T, steps)` is stateless (scrubbing and rendering give the same frame), blends `blend` seconds (0.25) between steps and loops each clip. `inPlace` (default on) drops the walk's root motion, so you move `actor.root` yourself.
+- **Talking.** `name:` lets `{who}` captions and voices play its `talk` clip while it idles; with no talk clip the head nods with the voice level.
+- **Shots.** `on: 'Mali'` frames it like a rig (head and hips bones are found by name). It has no kit face: pick packs with modelled faces, and use clips for expression.
+- **Looks.** Skinning runs on the CPU into ordinary meshes with kit materials, so every style, shadow and outline works; `poseFps` steps the animation like the kit rigs. Models face +z and are scaled to `height` (2.5) with their feet on y = 0. CPU skinning costs time per vertex, so low-poly packs render fastest.
+
 ## Human proportions (units before auto-scale)
 
 - hips y 0.96 · thigh 0.44 · shin 0.43 · boot 0.08

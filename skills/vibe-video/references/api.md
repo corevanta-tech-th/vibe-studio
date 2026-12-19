@@ -41,7 +41,7 @@ Declare them once in the page, as strict JSON; `scripts/build.py` downloads, pro
 const ASSETS = /*@ASSETS*/{"sky": "hdri:kloofendal_48d_partly_cloudy_puresky", "road": "tex:asphalt_02", "mud": "tex:ambientcg:Ground054", "plant": "model:potted_plant_04"};
 ```
 
-Spec: `hdri:<id>` (Poly Haven, default `@2k`), `tex:<id>` (Poly Haven, `@1k`), `tex:ambientcg:<AssetId>`, `model:<id>` (Poly Haven glTF → GLB), or a local path (`hdri:./sky.hdr`, `tex:./folder-or.zip`, `model:./chair.glb`). Find ids with `python3 scripts/cc0.py search hdri sunny city` (`--ambientcg` for ambientCG textures). An asset that fails (offline, unknown id) becomes `null`: the calls below warn `[vibe-assets]` in the console and keep the kit look. `--offline` uses only the cache.
+Spec: `hdri:<id>` (Poly Haven, default `@2k`), `tex:<id>` (Poly Haven, `@1k`), `tex:ambientcg:<AssetId>`, `model:<id>` (Poly Haven glTF → GLB), `char:<imported name>` (a rigged character, see `kit.actor`), or a local path (`hdri:./sky.hdr`, `tex:./folder-or.zip`, `model:./chair.glb`). Find ids with `python3 scripts/cc0.py search hdri sunny city` (`--ambientcg` for ambientCG textures). An asset that fails (offline, unknown id) becomes `null`: the calls below warn `[vibe-assets]` in the console and keep the kit look. `--offline` uses only the cache.
 
 ### Texture library (`tex:lib:<category>/<name>`)
 
@@ -98,6 +98,9 @@ Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at
 
 Poses `kit.POSES`: idle walk run point wave laugh shocked smug angry sad sit type cheer fall (`fall`: t = seconds since it started).
 Faces `kit.FACES`: idle smug happy laugh shocked angry sad think wink. Faces animate by themselves in `render(T)`: blink every ~3.3 s; while `talking`, the mouth cycles through `kit.MOUTHS` (closed small open wide oo) ~10×/s and the head nods.
+
+### Imported characters — `kit.actor(ASSETS.x, opts)` → actor
+Rigged, animated GLB characters from `char:` assets (`scripts/cc0.py import-character`). Options: `anims` (more `char:` assets whose clips drive it by bone name) · `clips` ({ idle, walk, talk, … } → clip names) · `act` ([[t, key], …], posed every frame) · `at` `yaw` `height` (2.5) `name` `blend` (0.25 s) `inPlace` (true) `color`. Methods: `.act(T, steps)` · `.pose(T, key, t0)` · `.root` · `.clips`. Details: "CC0 characters" in characters.md.
 
 ### Dialogue → lip-sync
 Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `{ who: 'hero', text: '…' }`. `runShots()` sets `talking` on the rig whose `name` matches, for the first 85 % of that caption's slot, and returns `{ caption, who }`. With real voice audio, set `rig.talk(amplitude > threshold)` yourself each frame instead.

@@ -618,12 +618,11 @@ function createKit(THREE, renderer) {
   function pbr(a, o = {}) { return assetOk(a, 'tex', 'kit.pbr') ? mat(o.color || '#ffffff', pbrTex(a, o), o) : mat(o.fallback || o.color || '#8a8580', null, o); }
   // kit.model(ASSETS.bench, { at: [x, z], yaw, y, scale, height, ground, parent, noCast, walkable }) → group of static meshes with kit materials
   //   default scale 2.5 / 1.75: models come in metres and kit characters are 2.5 units for a 1.75 m person; feet on y = 0 unless ground: false
-  function model(a, o = {}) {
-    const G = new THREE.Group(); (o.parent || world).add(G);
-    if (!assetOk(a, 'model', 'kit.model')) return G;
+  // one GLB → its JSON, an accessor reader (typed arrays, normalized ints → 0..1) and kit materials for its materials
+  function glbOf(a, o = {}) {
     const bin = bytesOf(a.glb), dv = new DataView(bin.buffer), jl = dv.getUint32(12, true);
     const J = JSON.parse(new TextDecoder().decode(bin.subarray(20, 20 + jl))), B = 28 + jl;
-    const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, TA = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+    const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, TA = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
     const acc = (i, Out = Float32Array) => { const x = J.accessors[i], v = J.bufferViews[x.bufferView], C = TA[x.componentType], n = N[x.type], es = C.BYTES_PER_ELEMENT;
       const st = (v.byteStride || n * es) / es, s0 = B + (v.byteOffset || 0) + (x.byteOffset || 0), src = new C(bin.buffer.slice(s0, s0 + ((x.count - 1) * st + n) * es));
       const out = new Out(x.count * n), k = x.normalized ? 2 ** (8 * es - (C === Int8Array || C === Int16Array ? 1 : 0)) - 1 : 1;
@@ -632,13 +631,19 @@ function createKit(THREE, renderer) {
     const texs = {}, imgTex = (ti, srgb) => { const im = J.images[J.textures[ti].source], key = ti + (srgb ? 's' : 'l');
       if (!texs[key]) { const v = J.bufferViews[im.bufferView], s0 = B + (v.byteOffset || 0); texs[key] = imageTex(bin.slice(s0, s0 + v.byteLength), { mime: im.mimeType, srgb, flip: false }); }
       return texs[key]; };
-    const mats = {}, matFor = i => { if (i == null) return mats.d || (mats.d = mat('#bbbbbb'));
+    const mats = {}, matFor = i => { if (i == null) return mats.d || (mats.d = mat(o.color || '#bbbbbb'));
       if (mats[i]) return mats[i]; const m = J.materials[i], p = m.pbrMetallicRoughness || {}, f = p.baseColorFactor || [1, 1, 1, 1];
       return (mats[i] = mat(new THREE.Color().setRGB(f[0], f[1], f[2]), p.baseColorTexture ? imgTex(p.baseColorTexture.index, true) : null,
         { side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide, normalMap: m.normalTexture ? imgTex(m.normalTexture.index, false) : null,
           normalScale: m.normalTexture && m.normalTexture.scale, roughMap: p.metallicRoughnessTexture ? imgTex(p.metallicRoughnessTexture.index, false) : null, amb: o.amb })); };
     const local = n => n.matrix ? new THREE.Matrix4().fromArray(n.matrix) : new THREE.Matrix4().compose(
       new THREE.Vector3(...(n.translation || [0, 0, 0])), new THREE.Quaternion(...(n.rotation || [0, 0, 0, 1])), new THREE.Vector3(...(n.scale || [1, 1, 1])));
+    return { J, acc, matFor, local };
+  }
+  function model(a, o = {}) {
+    const G = new THREE.Group(); (o.parent || world).add(G);
+    if (!assetOk(a, 'model', 'kit.model')) return G;
+    const { J, acc, matFor, local } = glbOf(a, o);
     const inner = new THREE.Group(); G.add(inner);
     const walkN = (i, pm) => { const n = J.nodes[i], W = pm.clone().multiply(local(n));
       if (n.mesh != null) J.meshes[n.mesh].primitives.forEach(pr => { if ((pr.mode ?? 4) !== 4) return;
@@ -658,6 +663,154 @@ function createKit(THREE, renderer) {
     G.userData.size = size.multiplyScalar(S); if (o.walkable) walkable(G);
     return G;
   }
+  // ---------------- imported CC0 characters (rigged + animated GLB: Quaternius, Kenney, …) ----------------
+  // kit.actor(ASSETS.hero, { anims, clips, at: [x, z], yaw, height, name, color, inPlace, blend }) → actor
+  //   a 'char:' asset (scripts/cc0.py import-character …) or a 'model:' GLB with a skin; anims: more 'char:' assets whose clips
+  //   drive this skeleton (matched by bone name, e.g. Quaternius' Universal Animation Library on its Universal Base Characters)
+  //   clips: { idle: 'Idle_Loop', walk: 'Walk_Loop', talk: … } maps the kit's keys to clip names; unmapped keys are guessed by name
+  //   actor.act(T, [[0, 'idle'], [1.5, 'walk'], [4, 'talk']]) poses it at T (stateless, crossfades `blend` s, loops clips)
+  //   actor.pose(T, 'walk', t0) plays one clip from t0 · actor.root: move / turn it like a rig's root · actor.clips: clip names
+  //   name: shots can frame it (on: 'Mali') and voices / captions with that name play its talk clip (or nod its head)
+  //   Skinning runs on the CPU into ordinary meshes, so every style, shadow and outline works; models face +z.
+  const actors = [];
+  const cleanName = s => String(s || '').toLowerCase().replace(/^.*[:|]/, '').replace(/[^a-z0-9]+/g, '');
+  const CLIP_KEYS = { idle: /idle|stand|breath/, walk: /walk/, run: /run|jog|sprint/, talk: /talk|convers|speak|chat|explain/, wave: /wave|greet|hello/,
+    sit: /sit/, jump: /jump/, point: /point/, yes: /yes|nod/, no: /^no($|[^a-z])|headshake|shake/, dance: /dance/, die: /death|die/ };
+  const CLIP_AVOID = /start|end|stop|turn|left|right|back|strafe|carry|gun|pistol|rifle|sword|crouch|injur|aim|shoot|push|pull/;
+  function guessClip(key, names) {
+    const re = CLIP_KEYS[key]; if (!re) return null;
+    const hits = names.filter(n => re.test(n.toLowerCase().replace(/^.*\|/, '')));
+    const score = n => (CLIP_AVOID.test(n.toLowerCase()) ? 100 : 0) + (/loop/i.test(n) ? -5 : 0) + n.length * .1;
+    return hits.sort((x, y) => score(x) - score(y))[0] || null;
+  }
+  function readClips(g, nodeName) {     // glTF animations → { name, dur, tracks: [{ bone (clean name), path, t, v, step }] }
+    const { J, acc } = g;
+    return (J.animations || []).map((A, ai) => {
+      let dur = 0; const tracks = [];
+      A.channels.forEach(c => { const tn = c.target.node; if (tn == null || c.target.path === 'weights') return;
+        const sm = A.samplers[c.sampler], t = acc(sm.input).a, o = acc(sm.output), w = c.target.path === 'rotation' ? 4 : 3;
+        let v = o.a; if (sm.interpolation === 'CUBICSPLINE') { v = new Float32Array(t.length * w); for (let i = 0; i < t.length; i++) for (let q = 0; q < w; q++) v[i * w + q] = o.a[(i * 3 + 1) * w + q]; }
+        dur = Math.max(dur, t[t.length - 1] || 0);
+        tracks.push({ bone: nodeName(tn), path: c.target.path, t, v, w, step: sm.interpolation === 'STEP' }); });
+      return { name: A.name || 'clip' + ai, dur: dur || 1, tracks };
+    });
+  }
+  const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+  function sampleTrack(tr, time, out) {          // out: Vector3 or Quaternion
+    const t = tr.t, n = t.length, w = tr.w, v = tr.v; let i = 0;
+    if (time <= t[0] || n === 1) i = -1; else if (time >= t[n - 1]) i = n - 1; else { let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= time) lo = m; else hi = m; } i = lo; }
+    if (i < 0 || i >= n - 1 || tr.step) { const k = Math.max(0, i) * w; return w === 4 ? out.set(v[k], v[k + 1], v[k + 2], v[k + 3]) : out.set(v[k], v[k + 1], v[k + 2]); }
+    const f = (time - t[i]) / (t[i + 1] - t[i]), a = i * w, b = a + w;
+    if (w === 4) { _q1.set(v[a], v[a + 1], v[a + 2], v[a + 3]); _q2.set(v[b], v[b + 1], v[b + 2], v[b + 3]); return out.copy(_q1).slerp(_q2, f); }
+    return out.set(v[a] + (v[b] - v[a]) * f, v[a + 1] + (v[b + 1] - v[a + 1]) * f, v[a + 2] + (v[b + 2] - v[a + 2]) * f);
+  }
+  function actor(a, o = {}) {
+    const root = new THREE.Group(), inner = new THREE.Group(), skel = new THREE.Group(); root.add(inner); inner.add(skel); (o.parent || cast).add(root);
+    const A = { root, name: o.name, opts: { height: o.height || 2.5, scale: 1 }, clips: [], talking: false, voiceLevel: null, headPivot: null, hips: null, ok: false };
+    if (o.at) root.position.set(o.at[0], o.y || 0, o.at[1]); if (o.yaw) root.rotation.y = o.yaw;
+    A.act = A.pose = () => A; actors.push(A);
+    if (!a || typeof a !== 'object' || (a.kind !== 'char' && a.kind !== 'model')) { assetOk(a, 'char', 'kit.actor'); return A; }
+    const g = glbOf(a, o), { J, acc, matFor, local } = g;
+    // nodes → Object3Ds in skel space (the GLB's scene root)
+    const objs = J.nodes.map((n, i) => { const b = new THREE.Object3D(); b.name = n.name || 'node' + i; local(n).decompose(b.position, b.quaternion, b.scale); return b; });
+    J.nodes.forEach((n, i) => (n.children || []).forEach(c => objs[i].add(objs[c])));
+    J.scenes[J.scene || 0].nodes.forEach(i => skel.add(objs[i]));
+    const rest = objs.map(b => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    const byName = new Map(); objs.forEach((b, i) => { const k = cleanName(b.name); if (!byName.has(k)) byName.set(k, i); });
+    // skinned primitives: rest positions/normals + 4 joints/weights each; rigid meshes ride their node
+    const skins = []; let nSkin = 0;
+    J.nodes.forEach((n, ni) => { if (n.mesh == null) return;
+      J.meshes[n.mesh].primitives.forEach(pr => { if ((pr.mode ?? 4) !== 4) return;
+        const geo = new THREE.BufferGeometry(), P = acc(pr.attributes.POSITION).a, Nn = pr.attributes.NORMAL != null ? acc(pr.attributes.NORMAL).a : null;
+        geo.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3));
+        if (pr.attributes.TEXCOORD_0 != null) geo.setAttribute('uv', new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0).a, 2));
+        if (pr.indices != null) geo.setIndex(new THREE.BufferAttribute(acc(pr.indices, Uint32Array).a, 1));
+        if (Nn) geo.setAttribute('normal', new THREE.BufferAttribute(Nn.slice(), 3)); else geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, matFor(pr.material)); mesh.frustumCulled = false;
+        if (n.skin != null && pr.attributes.JOINTS_0 != null && pr.attributes.WEIGHTS_0 != null) {
+          const sk = J.skins[n.skin], ibm = sk.inverseBindMatrices != null ? acc(sk.inverseBindMatrices).a : null;
+          const joints = sk.joints.map((j, k) => ({ obj: objs[j], ibm: ibm ? new THREE.Matrix4().fromArray(ibm, k * 16) : new THREE.Matrix4() }));
+          skins.push({ geo, P, N: Nn || geo.attributes.normal.array.slice(), J: acc(pr.attributes.JOINTS_0, Uint16Array).a, W: acc(pr.attributes.WEIGHTS_0).a, joints, mats: joints.map(() => new Float32Array(16)) });
+          skel.add(mesh); nSkin++;
+        } else objs[ni].add(mesh);
+      }); });
+    const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4();
+    function skinNow() {
+      skel.updateMatrixWorld(true); _inv.copy(skel.matrixWorld).invert();
+      for (const S of skins) {
+        S.joints.forEach((jt, k) => { _m.multiplyMatrices(_inv, jt.obj.matrixWorld).multiply(jt.ibm); S.mats[k].set(_m.elements); });
+        const pos = S.geo.attributes.position.array, nor = S.geo.attributes.normal.array, P = S.P, Nn = S.N, Jx = S.J, Wx = S.W, M = S.mats;
+        for (let v = 0, n = P.length / 3; v < n; v++) {
+          const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], nx = Nn[v * 3], ny = Nn[v * 3 + 1], nz = Nn[v * 3 + 2];
+          let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0, ws = 0;
+          for (let q = 0; q < 4; q++) { const w = Wx[v * 4 + q]; if (!w) continue; const e = M[Jx[v * 4 + q]]; if (!e) continue; ws += w;
+            px += w * (e[0] * x + e[4] * y + e[8] * z + e[12]); py += w * (e[1] * x + e[5] * y + e[9] * z + e[13]); pz += w * (e[2] * x + e[6] * y + e[10] * z + e[14]);
+            qx += w * (e[0] * nx + e[4] * ny + e[8] * nz); qy += w * (e[1] * nx + e[5] * ny + e[9] * nz); qz += w * (e[2] * nx + e[6] * ny + e[10] * nz); }
+          if (ws < 1e-6) { px = x; py = y; pz = z; qx = nx; qy = ny; qz = nz; } else if (Math.abs(ws - 1) > 1e-3) { px /= ws; py /= ws; pz /= ws; }
+          const l = Math.hypot(qx, qy, qz) || 1; pos[v * 3] = px; pos[v * 3 + 1] = py; pos[v * 3 + 2] = pz; nor[v * 3] = qx / l; nor[v * 3 + 1] = qy / l; nor[v * 3 + 2] = qz / l;
+        }
+        S.geo.attributes.position.needsUpdate = true; S.geo.attributes.normal.needsUpdate = true;
+      }
+    }
+    if (!nSkin) console.warn(`[vibe-assets] kit.actor: '${a.id}' has no skinned mesh: it will not move (use kit.model for props)`);
+    // clips: this file's own plus every anims file, retargeted by bone name
+    const lib = [];
+    readClips(g, i => cleanName(J.nodes[i].name)).forEach(c => lib.push(c));
+    [].concat(o.anims || []).forEach(x => { if (!x || typeof x !== 'object' || !x.glb) { assetOk(x, 'char', 'kit.actor anims'); return; }
+      const gx = glbOf(x); readClips(gx, i => cleanName(gx.J.nodes[i].name)).forEach(c => { if (!lib.some(d => d.name === c.name)) lib.push(c); }); });
+    lib.forEach(c => { c.tracks = c.tracks.filter(tr => byName.has(tr.bone)); c.tracks.forEach(tr => tr.node = byName.get(tr.bone)); });
+    A.clips = lib.filter(c => c.tracks.length).map(c => c.name);
+    if (lib.length && !A.clips.length) console.warn(`[vibe-assets] kit.actor: no clip of '${a.id}' matches its bones (bone names differ from the animation file)`);
+    // head and hips for shots, faces and the talk nod
+    const find = re => { let best = -1; objs.forEach((b, i) => { const k = cleanName(b.name); if (re.test(k) && !/end|top|tip|nub/.test(k) && (best < 0 || k.length < cleanName(objs[best].name).length)) best = i; }); return best; };
+    const hi = find(/head/), pi = find(/hips|pelvis|hip/);
+    // the top-most bone that clips move: inPlace keeps its rest x/z so walks do not slide the model away from root
+    const moverIdx = (() => { const moved = new Set(); lib.forEach(c => c.tracks.forEach(tr => tr.path === 'translation' && moved.add(tr.node)));
+      let top = -1, depth = 1e9; moved.forEach(i => { let d = 0, b = objs[i]; while (b.parent && b.parent !== skel) { d++; b = b.parent; } if (d < depth) { depth = d; top = i; } }); return top; })();
+    // rest pose → size: scale to `height` (kit characters are 2.5 units), feet on y = 0
+    skinNow(); const box = new THREE.Box3();
+    skins.forEach(S => { S.geo.computeBoundingBox(); box.union(S.geo.boundingBox); });
+    objs.forEach(b => b.children.forEach(m => { if (m.isMesh) { m.updateMatrixWorld(true); box.union(new THREE.Box3().setFromObject(m).applyMatrix4(_inv)); } }));
+    const size = box.isEmpty() ? new THREE.Vector3(1, 1.75, 1) : box.getSize(new THREE.Vector3());
+    const SC = (o.height || 2.5) / Math.max(size.y, 1e-6); inner.scale.setScalar(SC); inner.position.y = -(box.isEmpty() ? 0 : box.min.y) * SC;
+    if (hi >= 0) { A.headPivot = objs[hi];                                                 // an invisible head-sized box for shot framing
+      const hs = .13 * (o.height || 2.5), hb = new THREE.Mesh(new THREE.BoxGeometry(hs * .8, hs, hs * .9), new THREE.MeshBasicMaterial({ visible: false }));
+      root.updateMatrixWorld(true); const s = new THREE.Vector3(); A.headPivot.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
+      hb.scale.set(1 / s.x, 1 / s.y, 1 / s.z); hb.position.y = hs * .5 / Math.max(s.y, 1e-9); hb.name = 'head-proxy'; noCast(hb); A.headPivot.add(hb); }
+    if (pi >= 0) A.hips = objs[pi];
+    const keyMap = {}, names = A.clips;
+    const clipOf = k => { if (k == null) return null; if (keyMap[k] !== undefined) return keyMap[k];
+      const want = (o.clips && o.clips[k]) || (names.includes(k) ? k : guessClip(k, names));
+      const c = want ? lib.find(c => c.name === want && c.tracks.length) : null;
+      if (!c && k !== 'talk') console.warn(`[vibe-assets] kit.actor ${a.id}: no clip for '${k}'` + (want ? ` ('${want}' not found)` : '') + ` (has: ${names.join(', ') || 'none'})`);
+      return (keyMap[k] = c || null); };
+    const P1 = objs.map(() => [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()]), _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+    function applyClip(c, t, wt) {                 // wt = 1: set; else blend toward this clip
+      if (!c) return; const tt = ((t % c.dur) + c.dur) % c.dur;
+      c.tracks.forEach(tr => { const b = objs[tr.node];
+        if (tr.path === 'rotation') { sampleTrack(tr, tt, _q); wt >= 1 ? b.quaternion.copy(_q) : b.quaternion.slerp(_q, wt); }
+        else { sampleTrack(tr, tt, _v); if (tr.path === 'translation' && tr.node === moverIdx && o.inPlace !== false) { _v.x = rest[tr.node][0].x; _v.z = rest[tr.node][0].z; }
+          const dst = tr.path === 'translation' ? b.position : b.scale; wt >= 1 ? dst.copy(_v) : dst.lerp(_v, wt); } }); }
+    function restPose() { objs.forEach((b, i) => { b.position.copy(rest[i][0]); b.quaternion.copy(rest[i][1]); b.scale.copy(rest[i][2]); }); }
+    const blend = o.blend ?? .25;
+    A.act = (T, steps) => {
+      const pf = STYLES[state.style] && STYLES[state.style].poseFps; if (pf) T = Math.floor(T * pf + 1e-6) / pf;   // PS1-style stepped posing like kit rigs
+      const list = (steps || [[0, 'idle']]).map(s => typeof s === 'string' ? [0, s] : s).slice().sort((x, y) => x[0] - y[0]);
+      let i = -1; list.forEach((s, k) => { if (s[0] <= T) i = k; }); if (i < 0) i = 0;
+      const cur = list[i], prev = list[i - 1], talkNow = A.talking && (cur[1] === 'idle' || cur[1] == null) && clipOf('talk');
+      restPose();
+      const curClip = talkNow ? clipOf('talk') : clipOf(cur[1]), tc = T - cur[0] + ((cur[2] && cur[2].offset) || 0);
+      const f = prev && blend > 0 ? Math.min(1, Math.max(0, (T - cur[0]) / blend)) : 1;
+      if (f < 1) { applyClip(clipOf(prev[1]), T - prev[0] + ((prev[2] && prev[2].offset) || 0), 1); applyClip(curClip, tc, f); } else applyClip(curClip, tc, 1);
+      if (A.talking && !talkNow && A.headPivot && cur[1] === 'idle') {                 // no talk clip: a small nod while the voice plays
+        const lv = A.voiceLevel == null ? .6 : Math.min(1, A.voiceLevel * 3); A.headPivot.rotateX(Math.sin(T * 9) * .06 * lv); A.headPivot.rotateY(Math.sin(T * 3.7) * .04 * lv); }
+      skinNow(); return A; };
+    A.pose = (T, key, t0 = 0) => A.act(T, [[t0, key]]);
+    A.steps = o.act || null; A.ok = true;
+    A.act(0, A.steps);
+    return A;
+  }
+  function updateActors(time) { actors.forEach(A => { if (A.ok && A.steps && A.root.parent) A.act(time, A.steps); }); }
   // ---------------- environment life: wind, cloud shadows, birds, motes, leaves, fireflies, ground wisps ----------------
   // auto per set + variant in buildScene; kit.ambience(false) before buildScene turns it off; kit.ambience({ wind, clouds, birds, motes, leaves, fireflies, wisps, snow, rain })
   const ambOpt = { auto: true }, env = { wind: 0, birds: null, objs: [] };
@@ -1438,7 +1591,7 @@ function createKit(THREE, renderer) {
   const SIZES = { ews: 6, ws: 2.2, fs: 1.25, mls: .9, ms: .62, mcu: .42, cu: .3, ecu: .13, ots: .5, two: 1.1 };   // frame height ÷ character height
   const ANGLES = { eye: 0, low: -14, high: 22, bird: 65, worm: -32, ground: -6 };                            // camera pitch (degrees, + looks down)
   const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fe = new THREE.Vector3(), _fd = new THREE.Vector3(), _fr = new THREE.Vector3();
-  function rigByName(n) { return typeof n === 'string' ? rigs.find(r => r.name === n) : n; }
+  function rigByName(n) { return typeof n === 'string' ? rigs.find(r => r.name === n) || actors.find(r => r.name === n) : n; }
   const _hb = new THREE.Box3();
   function headBox(r) { return r.headPivot ? _hb.setFromObject(r.headPivot) : null; }       // real head extents (any rig, hats included)
   const _fb2 = new THREE.Box3();
@@ -1895,7 +2048,7 @@ function createKit(THREE, renderer) {
     const caps = S.caps || [], n = caps.length, u = (T - S.t[0]) / (S.t[1] - S.t[0]) * n, ci = Math.min(n - 1, Math.floor(u));
     const c = caps[ci], text = c == null ? '' : typeof c === 'string' ? c : c.text, who = c && typeof c === 'object' ? c.who : null;
     const talking = !!who && (u - ci) < .85;                       // short pause before the next caption
-    rigs.forEach(r => { if (r.name) r.talking = talking && r.name === who; });
+    [...rigs, ...actors].forEach(r => { if (r.name) r.talking = talking && r.name === who; });
     return { index: i, shot: S, k, caption: text, who };
   }
 
@@ -2214,18 +2367,40 @@ function createKit(THREE, renderer) {
           notes.push('caption may cover face: ' + r.name);
       }
     }
+    // a prop between the camera and the subject that fills much of the frame (an umbrella canopy, a held sign, a bag):
+    //   a 9 × 9 grid of rays through the frame, counting the ones a prop stops before they reach the subject's distance
+    const near = subjects.map(x => rigByName(x)).filter(Boolean).map(r => eyeOf(r, new THREE.Vector3()).distanceTo(camera.position));
+    const subjectDist = near.length ? Math.min(...near) : Infinity, roots = new Set([...rigs, ...actors].map(r => r.root));
+    const props = new Set([...world.children, ...rigs.filter(r => r._carry).map(r => r._carry.prop)]);
+    const fb = new THREE.Box3(), sz = new THREE.Vector3(), pray = new THREE.Raycaster(), nd = new THREE.Vector2();
+    camera.updateMatrixWorld(true);
+    if (subjectDist < Infinity) for (const g of props) {
+      if (!g || !g.visible || roots.has(g)) continue;
+      fb.setFromObject(g); if (fb.isEmpty()) continue;
+      fb.getSize(sz); if (Math.max(sz.x, sz.y, sz.z) > 3) continue;                 // sets, walls and ground: not props
+      if (fb.distanceToPoint(camera.position) > subjectDist - .2) continue;          // only what stands in front of the subject
+      let hit = 0; const sides = [];                                                // count back faces too (camera under a canopy)
+      g.traverse(m => { if (m.isMesh && m.material && !Array.isArray(m.material)) { sides.push([m.material, m.material.side]); m.material.side = THREE.DoubleSide; } });
+      for (let gy = 0; gy < 9; gy++) for (let gx = 0; gx < 9; gx++) {
+        pray.setFromCamera(nd.set((gx + .5) / 4.5 - 1, (gy + .5) / 4.5 - 1), camera); pray.far = subjectDist - .2;
+        if (pray.intersectObject(g, true).some(({ object }) => { for (let o = object; o; o = o.parent) if (!o.visible) return false; return !object.material?.transparent; })) hit++;
+      }
+      sides.forEach(([m, sd]) => { m.side = sd; });
+      const fill = hit / 81;
+      if (fill > .3) notes.push(`foreground prop ${g.name || 'unnamed'} fills about ${Math.round(fill * 100)}% of the frame (move the camera or the prop, or lower it out of shot)`);
+    }
     return notes;
   }
   function voice(name, envelope, start = 0, engine = 'recording') {
     voices.push({ name, env: envelope.env || envelope, fps: envelope.fps || 30, start, engine });
   }
   function applyVoices(time) {
-    rigs.forEach(r => {
+    [...rigs, ...actors].forEach(r => {
       r.voiceLevel = null;
       if (voices.some(v => v.name === r.name)) r.talking = false;
     });
     voices.forEach(v => { const i = Math.floor((time - v.start) * v.fps); if (i < 0 || i >= v.env.length) return;
-      rigs.forEach(r => { if (r.name === v.name) { r.voiceLevel = Math.max(r.voiceLevel || 0, v.env[i]); r.talking = r.voiceLevel > .08; } }); });
+      [...rigs, ...actors].forEach(r => { if (r.name === v.name) { r.voiceLevel = Math.max(r.voiceLevel || 0, v.env[i]); r.talking = r.voiceLevel > .08; } }); });
   }
   // ---------------- VFX: particles, cartoon marks, text pops, screen effects ----------------
   // All stateless: every particle's position is a formula of time (birth, velocity, gravity, drag),
@@ -2716,6 +2891,7 @@ function createKit(THREE, renderer) {
   function render(time = 0, realT = time) {
     updateEnv(time); updateVfx(time, realT);
     if (voices.length) applyVoices(realT);
+    updateActors(time);
     rigs.forEach(r => { if (r.root.parent) { updateFace(r, time); r.blob.position.set(r.root.position.x, .03, r.root.position.z); } });
     billboards.forEach(b => { if (!b.root.parent) return; const p = b.root.position; b.root.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z); });
     post.material.uniforms.uTime.value = time % 10 + 1;
@@ -2807,11 +2983,11 @@ function createKit(THREE, renderer) {
   // budget check: live particle buffers / counts (what game-vfx calls the effect budget); check.py prints it
   function vfxStats() { let particles = 0, draws = 0; vfxItems.forEach(it => { if (it.obj) { draws++; particles += it.obj.geometry.attributes.position.count; } }); return { draws, particles, debris: debris.length }; }
   function clearVfx() { vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; hits.length = 0; hitsDirty = false; scars.forEach(S => { S.d.removeFromParent(); S.hot.removeFromParent(); }); scars.length = 0; bolts.forEach(B => B.obj.removeFromParent()); bolts.length = 0; U.uPLI.value = 0; }
-  function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; voices.length = 0; captions.length = 0; }
+  function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; actors.length = 0; voices.length = 0; captions.length = 0; }
 
   const motion = createVibeMotion(camera, state);
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 
