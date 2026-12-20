@@ -2,7 +2,7 @@
 
 The twelve principles come from classic hand-drawn animation. They are the difference between a thing that changes position and a thing that is alive. All frame counts below are at 30 fps.
 
-Contents: the helpers · the twelve principles · timing table · camera · text and graphics · a checklist
+Contents: the helpers · the twelve principles · timing table · starting numbers · camera · text and graphics · a checklist
 
 ## The helpers
 
@@ -14,6 +14,7 @@ const ease = {
   linear: t => t,                                         // almost never
   inOut:  t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2,   // camera moves, calm slides
   out:    t => 1 - Math.pow(1 - t, 3),                    // things arriving: fast then gentle
+  expoOut: t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t),    // entrances that should feel quick and confident: most of the move in the first third
   in:     t => t * t * t,                                 // things leaving or falling: slow then fast
   outBack: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2) },  // overshoot once
   inBack:  t => { const c = 1.70158; return (c + 1) * t * t * t - c * t * t },                             // anticipation built in
@@ -76,9 +77,23 @@ Because each frame is computed from its number, springs and follow-through are w
 | hold after an action | | 12 to 24 before the next thing | |
 | text on screen | | at least 12 frames per word, minimum 30 | |
 
-**Stagger:** when several things enter, offset them by 2 to 4 frames each. More than 6 looks slow.
+**Stagger:** when several things enter, offset them by 2 to 4 frames each. More than 6 looks slow. Letters inside one word can go faster, 1 to 2 frames apart.
 
 **On twos:** for a hand-made feel (clay, cut paper), change the subject's pose only every second frame (`n2 = Math.floor(n / 2) * 2`) while the camera keeps moving on every frame.
+
+## Starting numbers
+
+First values to try, so nothing starts from a guess. Change them on purpose after looking at the frames; the timing table above still wins where it gives a number. Seconds are for vibe-video keys (`kit.keys` times are in seconds), frames are at 30 fps.
+
+| What | Start with | In vibe-video |
+|---|---|---|
+| Entrance (something arrives) | `expoOut` for crisp graphics and text, `out` for objects with weight; 0.3 to 0.5 s (9 to 15 frames) | `ease: 'out'` or `'light'`; `'back'` when it should overshoot |
+| Exit (something leaves) | `in`, shorter than its entrance | `ease: 'in'` |
+| Punch-in on a cut to a key moment | open the shot 7% tighter and relax to the framed size over 0.6 s (18 frames) with `out` | key the shot's `lens` from 1.07× its value down to it; skip it on shots where the impact director already adds a `punch` |
+| Parallax in 2D | far layer at 20 to 40% of the foreground's speed, layers between in proportion | free in 3D: place layers at real distances |
+| Idle life during a hold | 1 to 3% scale breathing or a 4 to 12 px drift (1080-wide frame), slower than 1 Hz | rigs already breathe in `idle`; give props and titles a small `scale` or `pos` track |
+
+Already set elsewhere and kept as they are: squash and stretch, anticipation and follow-through (the principles above), holds and stagger (the timing table), camera bump on impacts (Camera below), vertical safe zones (`score.md` Composition and `?guides=1`), music under voice and the −14 LUFS master (the `audio` skill's levels), and sound sync (`check_audio.py`).
 
 ## Camera
 

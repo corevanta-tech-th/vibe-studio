@@ -47,5 +47,30 @@ class DirectorSkill(unittest.TestCase):
                     self.assertTrue(any((b / target).exists() for b in bases), f'{doc.name}: {target}')
 
 
+
+ANIMATION = SKILLS / 'animation-director'
+
+
+class AnimationDirectorSkill(unittest.TestCase):
+    def test_delivery_check_has_ten_items_and_a_pass_mark(self):
+        skill = (ANIMATION / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('the delivery check below', skill)
+        section = skill.split('## Delivery check', 1)[1].split('\n## ', 1)[0]
+        self.assertEqual(len(re.findall(r'^\d+\. \*\*', section, re.M)), 10)
+        self.assertIn('under 8', section)
+
+    def test_starting_numbers_are_wired_in(self):
+        principles = (ANIMATION / 'references/principles.md').read_text(encoding='utf-8')
+        self.assertIn('## Starting numbers', principles)
+        self.assertIn('expoOut', principles)
+        self.assertIn('starting numbers', (ANIMATION / 'SKILL.md').read_text(encoding='utf-8'))
+
+    def test_animation_director_paths_resolve(self):
+        for doc in [ANIMATION / 'SKILL.md', *sorted((ANIMATION / 'references').glob('*.md'))]:
+            text = doc.read_text(encoding='utf-8')
+            for target in set(local_targets(text)):
+                with self.subTest(doc=doc.name, target=target):
+                    self.assertTrue(any((b / target).exists() for b in (doc.parent, ANIMATION, SKILLS / 'vibe-video')), f'{doc.name}: {target}')  # it also names vibe-video's references
+
 if __name__ == '__main__':
     unittest.main()

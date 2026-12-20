@@ -43,13 +43,28 @@ Work in a project folder the user can open, never inside a skill folder: `score.
    - 2D or no preference → `assets/template_2d.html` (canvas page); depth from layers, parallax, atmosphere and blur.
 4. **Write the score.** Copy `assets/score_template.md` to `<project>/score.md`; `references/score.md` explains every cue and how to build it per route. One page, shown in plain words, approved before building.
 5. **Stills first.** Render one key frame per shot, look at each at full size and at phone size, and score it with the still check below. Show them and get approval before animating.
-6. **Animate.** Read `references/principles.md`. Nothing moves at constant speed; every important action has preparation, action and settle; the camera is a character and never reverses inside a shot; one main thing per shot; no dead air. Draft low-res, look at frames, then final.
+6. **Animate.** Read `references/principles.md`; start from its starting numbers and change them on purpose. Nothing moves at constant speed; every important action has preparation, action and settle; the camera is a character and never reverses inside a shot; one main thing per shot; no dead air. Draft low-res, look at frames, then final.
 7. **Sound.** Write the hit frames (where the main actions land) in the score. The `audio` skill or `render.py --sfx` builds the track. With the user's own music, run `scripts/music_hits.py music.mp3 --fps 30 --actions hits.json` and move actions onto the track's real hits. Never download music or sounds without asking, and state the licence.
-8. **Review and deliver.** Run the project checks (`check.py` for vibe-video pages, `check_audio.py` for the mix, the `clip-reviewer` agent), then the cue check below on the finished frames. Deliver the video, the folder, what you made, the choices you took for the user, and what you could not check (you cannot hear the mix or watch it in real time).
+8. **Review and deliver.** Run the project checks (`check.py` for vibe-video pages, `check_audio.py` for the mix, the `clip-reviewer` agent), then the delivery check below on the finished frames. Deliver the video, the folder, what you made, the choices you took for the user, and what you could not check (you cannot hear the mix or watch it in real time).
 
 ## Still check (step 5, per key frame; 0 missing, 1 weak, 2 directed)
 
 LIGHT: a nameable source, a lit side and a shadow side. TEXTURE: no large perfectly flat fill. DEPTH: foreground, middle and background separated by scale, blur or haze. EFFECTS: something alive in the air. Composition: the subject reads in one second on a phone. Fix anything scoring 0, then 1s that hurt readability. If depth or effects make the subject harder to read, reduce them.
+
+## Delivery check (step 8, on the finished video; 1 point each)
+
+Score the finished piece out of 10 and fix everything that fails while the total is under 8. Say the score and the misses when you deliver.
+
+1. **MOTION, ease:** nothing that should have weight moves at constant speed; only drifts and spins are linear.
+2. **MOTION, weight:** at least one action is prepared (anticipation) and at least one overshoots or trails and settles (follow-through).
+3. **MOTION, camera:** the view changes on purpose at least twice (a cut or a move with a reason), never reversing inside a shot. A single shot under 8 s with one motivated move passes.
+4. **DEPTH:** foreground, subject plane and background read as separate layers in every shot.
+5. **LIGHT and staging:** each beat has one place to look, and it is the brightest, sharpest or most contrasted thing in frame.
+6. **SOUND:** every hit lands with a sound on its frame (`check_audio.py` sync within its 20 ms warning), or the score says why it is silent.
+7. **Rhythm:** at least one held moment and one contrast (fast against calm, loud against quiet, close against wide).
+8. **Text:** readable at phone size, on screen long enough to read twice, and inside the safe zones (`references/score.md` Composition; `?guides=1` on vibe-video pages).
+9. **Opening:** frame 0 already shows the subject, lit and readable; no fade from black.
+10. **Ending:** the last action settles and the frame rests for about a second; for a Shorts loop, follow the `shorts` skill's bookend instead.
 
 ## Upgrading an existing animation
 
@@ -65,7 +80,7 @@ Clear before beautiful. Calm: one light idea, one camera move, one main action p
 |---|---|
 | `references/inspiration.md` | asking for and studying a reference; looks to offer |
 | `references/score.md` | the six cues in depth, colour, composition, shot list |
-| `references/principles.md` | the twelve principles as numbers and code |
+| `references/principles.md` | the twelve principles as numbers and code; starting numbers for eases, stagger, punch-in, parallax and idle life |
 | `references/blender.md`, `assets/blender_directed_scene.py` | the Blender route and a scene to copy |
 | `assets/template_2d.html` | a directed 2D canvas scene |
 | `assets/score_template.md` | the score to fill |
