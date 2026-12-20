@@ -17,9 +17,16 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 |---|---|
 | Windows | `winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg` (then open a new terminal) |
 | macOS | `brew install python node ffmpeg` |
-| Ubuntu / Debian | `sudo apt install python3 python3-venv nodejs npm ffmpeg` |
+| Ubuntu / Debian | `sudo apt install python3 python3-venv nodejs npm ffmpeg` (Node.js 20+: check `node -v`) |
 
-**3. Set up the plugin folder** (run in the folder where the plugin lives; on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`):
+**3. Set up the plugin folder.** Claude Code keeps an installed plugin in a folder named after its version:
+
+| System | Plugin folder |
+|---|---|
+| Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
+| macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
+
+`<version>` is the plugin's version, for example `0.7.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -29,7 +36,7 @@ npm ci --prefix skills/vibe-video/assets/remotion-addon
 .venv/bin/python skills/vibe-video/scripts/doctor.py
 ```
 
-`doctor.py` prints OK or FAIL for every part, with the command that fixes each FAIL.
+`doctor.py` prints the plugin folder it checks, then OK or FAIL for every part with the command that fixes each FAIL. A plugin update installs into a new version folder, so run this step again after each update (`doctor.py` shows FAIL until you do). If you work from a clone of this repository instead, run it in the clone.
 
 **4. Make your first clip.** In Claude Code type `/clip a 15 second rainy night in a Thai soi, two friends share one umbrella`. Or render the built-in example yourself:
 
@@ -58,36 +65,13 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, lint, the MP4) and reports problems with timestamps and fixes; never edits |
 | `set-builder` | Builds a missing location or prop in code (custom scene function), lights it for night and rain, tests it from several angles |
 
-## After installing
-
-If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
-
-## Tests
-
-Run `python -m unittest discover -s tests -v` after setup. The browser tests use local Three.js and Playwright Chromium. The eSpeak test skips when its optional package is absent.
-`tests/test_examples.py` builds every example page and the playground and opens each at about 20 %, 50 % and 80 % of the clip; GitHub Actions runs the whole suite on every push to `main` and every pull request. Keep production assets and voice profiles outside the plugin directory.
-
-## Credits and licences
-
-vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from other projects keep their own licences, listed in `THIRD_PARTY_NOTICES.md`.
-
-
-- `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
-- The hook step in `director` (`skills/director/references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, included as `skills/director/LICENSE-storytelling-skills`. Rewritten for vibe-video clips and a Thai audience.
-- The hook formula bank and scorer in `director` and the `shorts` skill (packaging, pace, retention, outlier and audit ideas, channel profile) are adapted from **youtube-agent-skill** by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, included as `skills/director/LICENSE-youtube-agent-skill` and `skills/shorts/LICENSE-youtube-agent-skill`. Rebuilt for 3D vertical clips and Thai; the comment-reply, upload-planning and chapter skills were left out.
-- `vibe-video` and `audio` by ManaphatDev.
-- `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
-- `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).
-- HDRIs, textures and models fetched by `skills/vibe-video/scripts/cc0.py` come from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0. `skills/vibe-video/assets/texture-library.json` is a curated list of 50 of their CC0 textures in 10 categories (ids only, no images). Nothing is stored in this repository; each build writes `<clip>.html.credits.txt` with what it used. Powered by Poly Haven.
-
-
 ## Motion graphics
 
-See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the repository root.
+See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the plugin folder.
 
-```powershell
-python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
-python skills/vibe-video/scripts/render.py outputs/motion-lab/demo.html outputs/motion-lab/Vibe-Motion.mp4 --aspect 9:16 --draft --sfx
+```
+.venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
+.venv/bin/python skills/vibe-video/scripts/render.py outputs/motion-lab/demo.html outputs/motion-lab/Vibe-Motion.mp4 --aspect 9:16 --draft --sfx
 ```
 
 ## Automatic music (v0.7.0)
@@ -110,3 +94,25 @@ each folder's LICENCES.md for the .music-files.json report. No media library is 
 ## Connected episodes
 
 For recurring characters, clue reveals or crossovers, use [cinematic-universe](skills/cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.
+
+## After installing
+
+If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
+
+## Tests
+
+Run `python -m unittest discover -s tests -v` after setup. The browser tests use local Three.js and Playwright Chromium. The eSpeak test skips when its optional package is absent.
+`tests/test_examples.py` builds every example page and the playground and opens each at about 20 %, 50 % and 80 % of the clip; GitHub Actions runs the whole suite on every push to `main` and every pull request. Keep production assets and voice profiles outside the plugin directory.
+
+## Credits and licences
+
+vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from other projects keep their own licences, listed in `THIRD_PARTY_NOTICES.md`.
+
+
+- `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
+- The hook step in `director` (`skills/director/references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, included as `skills/director/LICENSE-storytelling-skills`. Rewritten for vibe-video clips and a Thai audience.
+- The hook formula bank and scorer in `director` and the `shorts` skill (packaging, pace, retention, outlier and audit ideas, channel profile) are adapted from **youtube-agent-skill** by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, included as `skills/director/LICENSE-youtube-agent-skill` and `skills/shorts/LICENSE-youtube-agent-skill`. Rebuilt for 3D vertical clips and Thai; the comment-reply, upload-planning and chapter skills were left out.
+- `vibe-video` and `audio` by ManaphatDev.
+- `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
+- `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).
+- HDRIs, textures and models fetched by `skills/vibe-video/scripts/cc0.py` come from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0. `skills/vibe-video/assets/texture-library.json` is a curated list of 50 of their CC0 textures in 10 categories (ids only, no images). Nothing is stored in this repository; each build writes `<clip>.html.credits.txt` with what it used. Powered by Poly Haven.
