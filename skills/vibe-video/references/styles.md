@@ -20,6 +20,7 @@ A style is only switches on the same scene (`STYLES` in kit.js):
 | `key` / `fill` | sun gain / ambient gain (contrast) |
 | `post` | 1 Game Boy, 2 VHS (special colour treatments) |
 | `spread` | widens the soft-shadow blur (1 = tight, 3 = very soft) |
+| `rim` | rim / back light on characters, 0..1 (default .35, `gameboy` 0): a lit edge plus soft terminator and a warm skin tint, so round bodies read as 3D |
 | `ao` | screen-space ambient occlusion: darkens creases, corners, under overhangs (0..1) |
 | `bloom` | warm glow around bright areas (sunlit walls, sky, lamps) |
 | `dof` | depth of field strength 0..1: the shot's look target stays sharp, nearer and farther things blur (clean .35, soft .6, pastel .5, clay .9 for a miniature look, real .7, noir .6; pixel styles always 0) |
