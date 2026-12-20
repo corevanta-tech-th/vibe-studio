@@ -6,11 +6,12 @@
 function createKit(THREE, renderer) {
   // ---------------- styles ----------------
   // shadow: strength 0..1 · pcf: soft-shadow radius in taps (0 hard) · spec: highlight · smoothN: smooth normals · key/fill: sun/ambient gain
+  // rim: back/edge light on characters (default .35; 0 off) — gives round bodies a lit outline so they read as 3D
   // grading (post): filmic · sat · contrast · vig(nette) · grain · bw · shTint/hiTint (colour of shadows / highlights) · ao · bloom
   const STYLES = {
     ps1:     { label: 'PS1',     lowRes: 240, smooth: 0, snap: 1, affine: 1, dither: 1, bands: 0, outline: 0, poseFps: 15, fog: [18, 75],  shadow: .5,  pcf: 0 },
     n64:     { label: 'N64',     lowRes: 240, smooth: 1, snap: 0, affine: 0, dither: 0, bands: 0, outline: 0, poseFps: 20, fog: [10, 50],  shadow: .45, pcf: 1 },
-    gameboy: { label: 'GAMEBOY', lowRes: 160, smooth: 0, snap: 1, affine: 0, dither: 1, bands: 4, outline: 0, poseFps: 10, fog: [18, 75],  shadow: .5,  pcf: 0, post: 1 },
+    gameboy: { label: 'GAMEBOY', lowRes: 160, smooth: 0, snap: 1, affine: 0, dither: 1, bands: 4, outline: 0, poseFps: 10, fog: [18, 75],  shadow: .5,  pcf: 0, post: 1, rim: 0 },
     vhs:     { label: 'VHS',     lowRes: 360, smooth: 1, snap: 0, affine: 0, dither: 0, bands: 0, outline: 0, poseFps: 0,  fog: [25, 100], shadow: .5,  pcf: 1, post: 2 },
     toon:    { label: 'TOON',    lowRes: 0,   smooth: 1, snap: 0, affine: 0, dither: 0, bands: 3, outline: 1, poseFps: 12, fog: [30, 110], shadow: .55, pcf: 0 },
     anime:   { label: 'ANIME',   lowRes: 0,   smooth: 1, snap: 0, affine: 0, dither: 0, bands: 2, outline: 1, poseFps: 12, fog: [40, 150], shadow: .6,  pcf: 0, smoothN: 1,
@@ -40,7 +41,7 @@ function createKit(THREE, renderer) {
     uFogColor: { value: FOG }, uFogNear: { value: 18 }, uFogFar: { value: 75 },
     uLight: { value: new THREE.Vector3(0.5, 0.8, 0.35).normalize() }, uDiff: { value: 0.65 }, uAmb: { value: 0.45 },
     uSunColor: { value: new THREE.Color('#ffffff') }, uSky: { value: new THREE.Color('#ffffff') }, uGround: { value: new THREE.Color('#ffffff') },
-    uKey: { value: 1 }, uFill: { value: 1 }, uSpec: { value: 0 }, uSmoothN: { value: 0 },
+    uKey: { value: 1 }, uFill: { value: 1 }, uSpec: { value: 0 }, uSmoothN: { value: 0 }, uRim: { value: .35 },
     uShadow: { value: .5 }, uPcf: { value: 0 }, uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: 1 / 2048 }, uSpread: { value: 1 }, uNoFog: { value: 0 },
     uPLPos: { value: new THREE.Vector3() }, uPLColor: { value: new THREE.Color('#ffb060') }, uPLI: { value: 0 },
     // lamps (kit.lamp): xyz + range · colour × intensity · spot direction + cos(cone) (w < -1: omni); one lamp may cast shadows
@@ -73,7 +74,7 @@ function createKit(THREE, renderer) {
     vN=normalize(mat3(modelMatrix)*objectNormal); vNS = dot(objNS,objNS)>0.01 ? normalize(mat3(modelMatrix)*objNS) : vN;
     vFog=smoothstep(uFogNear,uFogFar,-mv.z); }`;
   const FS = `uniform sampler2D map, uShadowMap, nmap, rmap; uniform mat4 uShadowMat;
-  uniform float useNmap, useRmap, nScale, equirect, uEnvOn; uniform vec2 uvMul, uEnvRot; uniform vec3 uSH[9];
+  uniform float useNmap, useRmap, nScale, equirect, uEnvOn, rimK, wrapK, uRim; uniform vec3 sssCol; uniform vec2 uvMul, uEnvRot; uniform vec3 uSH[9];
   uniform float useMap, ambK, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
@@ -130,16 +131,19 @@ function createKit(THREE, renderer) {
     vec2 rip = (pm > 0. && uRainI > 0.) ? ripples(vWorld.xz)*uRainI : vec2(0.);
     if(wet > 0.){ base *= mix(1., .5, wet); base *= mix(1., .45, pm); }
     vec3 Nw = normalize(N + vec3(rip.x, 0., rip.y)*1.4);
-    float ndl = max(dot(N,uLight),0.0), key = ndl*(uLampShadow < -.5 ? shadowAt(ndl) : 1.);
+    float ndl = max(dot(N,uLight),0.0), ndlW = wrapK > 0. ? max((dot(N,uLight) + wrapK)/(1. + wrapK), 0.) : ndl;   // wrapK: soft terminator (characters)
+    float key = ndlW*(uLampShadow < -.5 ? shadowAt(ndl) : 1.);
     if(uCloud > 0.){ vec2 q = vWorld.xz*.035 + uTime*vec2(.045, .018)*(1. + uWind); float n = vn(q)*.65 + vn(q*2.3 + 7.)*.35;   // cloud shadows sliding over the set
       key *= 1. - uCloud*smoothstep(.48, .72, n); }
     if(uBands>0.5) key = floor(key*uBands+0.5)/uBands;
     vec3 hemi = uEnvOn > .5 ? shAmb(N) : mix(uGround, uSky, N.y*0.5+0.5);
     vec3 light = uSunColor*key*uDiff*uKey + hemi*uAmb*uFill*ambK;      // sun (shadowed) + sky/ground bounce (ambK < 1: indoors, less sky)
+    if(wrapK > 0.) light += uSunColor*sssCol*max(ndlW - ndl, 0.)*uDiff*uKey;   // skin: light bleeding warm into the shadow side
     if(uPLI > 0.){ vec3 dl = uPLPos - vWorld; float dd = dot(dl, dl); light += uPLColor*uPLI*max(dot(N, dl*inversesqrt(dd)), 0.)/(1. + dd*.18); }   // VFX light (explosions, fire, flashes)
     vec3 V = normalize(cameraPosition - vWorld), H = normalize(uLight + V);
     float glo = rough >= 0. ? (1. - rough)*(1. - rough) : 1., shn = rough >= 0. ? mix(160., 6., rough) : 40.;   // roughness: tighter, stronger highlights where smooth
-    float spec = uSpec>0.0 ? pow(max(dot(N,H),0.0), shn)*uSpec*key*(rough >= 0. ? glo*(shn + 8.)/48. : 1.) : 0.0;
+    float specA = max(uSpec, rimK*.06*step(.01, uRim));                 // characters keep a soft sheen even in matte styles: it shows the curve
+    float spec = specA>0.0 ? pow(max(dot(N,H),0.0), rimK > .5 && uSpec <= 0. ? 24. : shn)*specA*key*(rough >= 0. ? glo*(shn + 8.)/48. : 1.) : 0.0;
     // lamps: inverse-square falloff with a smooth range window, soft spot cone, glossy highlight (much sharper on wet ground)
     vec3 lampSpec = vec3(0.); float shin = mix(rough >= 0. ? shn*.5 : 18., 220., max(wet, pm)), sAmt = (max(uSpec*.4, .03) + wet*.9 + pm*1.6)*(rough >= 0. ? .4 + glo : 1.);
     for(int i=0;i<8;i++){ if(float(i) >= uLampN) break;
@@ -151,6 +155,11 @@ function createKit(THREE, renderer) {
       lampSpec += Li*pow(max(dot(Nw, normalize(L + V)), 0.), shin)*sAmt*(shin + 8.)/36.; }
     float glow = (emisMask>0.5 && t.r>0.8 && t.g>0.65 && t.b<0.6) ? 1.0 : 0.0;
     vec3 c = (unlit>0.5 || glow>0.5) ? base : base*light + spec*uSunColor + lampSpec;
+    if(rimK > 0. && uRim > 0. && unlit < .5){   // rim/back light on characters: a lit edge that separates round shapes from the background
+      float fr = pow(1. - max(dot(N, V), 0.), 3.), back = .45 + .55*clamp(dot(-uLight, V)*.5 + .5, 0., 1.);
+      if(uBands > .5) fr = smoothstep(.42, .5, fr);                     // toon / anime: a crisp painted rim
+      vec3 rc = mix(hemi*uFill, uSunColor*uKey, .55)*(uDiff + uAmb*.5);
+      c += rc*fr*back*uRim*rimK*smoothstep(-.5, .25, N.y)*(.45 + .55*base); }
     if(uEnvOn > .5 && uSpec > 0. && unlit < .5){   // sky sheen: the HDRI's light reflected at grazing angles, stronger on smooth surfaces
       float r = rough >= 0. ? rough : .7, F = .04 + .96*pow(1. - max(dot(N, V), 0.), 5.);
       c += shAmb(reflect(-V, N))*F*(1. - r)*(1. - r)*uSpec; }
@@ -162,7 +171,8 @@ function createKit(THREE, renderer) {
       float F = .03 + .97*pow(1. - max(dot(Nw, V), 0.), 5.), kr = clamp(F*(.55 + .45*pm)*1.6 + pm*.35, 0., .95)*wet;
       c = mix(c, rc, kr); }
     gl_FragColor=vec4(mix(c,uFogColor,vFog*(1.0-glow*0.75)*(1.0-noFog)),1.0); }`;
-  // mat(color, map, { unlit, glow, side, amb, noFog, sway, scroll, normalMap, roughMap, normalScale, uvScale, equirect })
+  // mat(color, map, { unlit, glow, side, amb, noFog, sway, scroll, normalMap, roughMap, normalScale, uvScale, equirect,
+  //                   rim (0..1 edge light), wrap (0..1 soft terminator), sss ([r,g,b] warm light in the shadow side) })
   // a map made by kit.surface / kit.pbr carries its normal + roughness maps (map.userData.pbr), so mat('#fff', TX.asphalt) picks them up
   function mat(color, map, o = {}) {
     const pb = (map && map.userData.pbr) || {}, nm = o.normalMap || pb.normal || null, rm = o.roughMap || pb.rough || null, mul = o.uvScale ?? pb.scale ?? 1;
@@ -170,7 +180,8 @@ function createKit(THREE, renderer) {
       uniforms: { ...U, color: { value: new THREE.Color(color) }, map: { value: map || null }, useMap: { value: map ? 1 : 0 },
         unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 },
         nmap: { value: nm }, useNmap: { value: nm ? 1 : 0 }, rmap: { value: rm }, useRmap: { value: rm ? 1 : 0 }, nScale: { value: o.normalScale ?? pb.normalScale ?? 1 },
-        uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 } } });
+        uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 },
+        rimK: { value: o.rim ?? 0 }, wrapK: { value: o.wrap ?? 0 }, sssCol: { value: new THREE.Vector3(...(o.sss || [0, 0, 0])) } } });
     return m;
   }
 
@@ -1009,22 +1020,25 @@ function createKit(THREE, renderer) {
   function makeCharacter(o = {}) {
     o = Object.assign({ rig: 'human', skin: '#dca47c', hair: '#3a2618', top: 'vest', topColor: '#1fa89a', sleeve: '#f2efe8', pants: '#3b4552', shoes: '#4a3020', hat: 'hard', hatColor: '#ffcf2e', scale: 1 }, o.rig === 'psx' ? { hat: 'none', noHairBand: true, faceDecal: true } : {}, o);
     const R = { opts: o, root: new THREE.Group() }; cast.add(R.root);
-    const flatRig = o.rig === 'paper', P = flatRig ? { unlit: true } : {};
-    const skin = mat(o.skin, null, P), shirt = mat(o.sleeve, null, P), pants = mat(o.pants, null, P), shoe = mat(o.shoes, null, P), hatM = mat(o.hatColor, null, P),
+    const flatRig = o.rig === 'paper', P = flatRig ? { unlit: true } : { rim: 1, wrap: .3 }, PS = flatRig ? P : { rim: 1, wrap: .5, sss: [.32, .12, .06] };
+    const skin = mat(o.skin, null, PS), shirt = mat(o.sleeve, null, P), pants = mat(o.pants, null, P), shoe = mat(o.shoes, null, P), hatM = mat(o.hatColor, null, P),
       top = mat('#ffffff', topTex(o.top, o.topColor), P), black = mat('#141414', null, P);
-    R.faces = faceSet(o, o.rig === 'human' || o.rig === 'chibi'); R.faceMat = mat('#ffffff', R.faces('idle|||'), P);
+    R.faces = faceSet(o, o.rig === 'human' || o.rig === 'chibi'); R.faceMat = mat('#ffffff', R.faces('idle|||'), PS);
     R.id = rigs.length; R.name = o.name; R.expr = 'idle'; R.talking = false; R.lookDir = undefined; rigs.push(R);
     const M = o.rig === 'psx' ? meshModel('psx-' + (o.body || 'male')) : null;
     const D = M ? { hipY: M.J.hips.y, sitY: M.J.hips.y * .52 } : { human: { hipY: .96, sitY: .5 }, chibi: { hipY: .56, sitY: .3 }, block: { hipY: .72, sitY: .38 }, paper: { hipY: .7, sitY: .36 } }[o.rig];
     Object.assign(R, D);
     R.hips = joint(0, R.hipY, 0, R.root);
+    const round = o.rig === 'chibi';   // chibi: smooth, rounded parts (capsule limbs) so it reads as a 3D toy, not stacked facets
     const limbs = (sh, len1, len2, r, m1, m2, hand, flatL) => {
-      if (flatL) { part(new THREE.BoxGeometry(r * 2, len1, .01), m1, 0, -len1 / 2, 0, sh, { noOutline: true }); }
+      if (round) part(new THREE.CapsuleGeometry(r, len1, 6, 16), m1, 0, -len1 / 2, 0, sh, { smooth: true });
+      else if (flatL) { part(new THREE.BoxGeometry(r * 2, len1, .01), m1, 0, -len1 / 2, 0, sh, { noOutline: true }); }
       else if (o.rig === 'block') part(new THREE.BoxGeometry(r * 2, len1, r * 2), m1, 0, -len1 / 2, 0, sh);
       else part(new THREE.CylinderGeometry(r, r * .85, len1, 6), m1, 0, -len1 / 2, 0, sh);
       const el = joint(0, -len1, 0, sh);
       if (hand) el.userData.grip = new THREE.Vector3(0, -len2 - (o.rig === 'chibi' ? 0 : .05), 0);
-      if (flatL) part(new THREE.BoxGeometry(r * 2, len2, .01), m2, 0, -len2 / 2, 0, el, { noOutline: true });
+      if (round) part(new THREE.CapsuleGeometry(r * .85, len2, 6, 16), m2, 0, -len2 / 2, 0, el, { smooth: true });
+      else if (flatL) part(new THREE.BoxGeometry(r * 2, len2, .01), m2, 0, -len2 / 2, 0, el, { noOutline: true });
       else if (o.rig === 'block') part(new THREE.BoxGeometry(r * 1.9, len2, r * 1.9), m2, 0, -len2 / 2, 0, el);
       else part(new THREE.CylinderGeometry(r * .8, r * .7, len2, 6), m2, 0, -len2 / 2, 0, el);
       if (hand) hand(el, len2);
@@ -1037,9 +1051,10 @@ function createKit(THREE, renderer) {
       kn.children.filter(c => c.isMesh && c.position.y <= -l2 + 1e-3).forEach(f => { kn.remove(f); f.position.y += l2; ank.add(f); });
       return { hp, kn, ank, l1, l2, side }; };
     const addHat = (y, r, sx = 1) => {
-      if (o.hat === 'hard') { part(new THREE.SphereGeometry(r, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .95, 1.1), hatM, 0, y, 0, R.headPivot); part(new THREE.CylinderGeometry(r * 1.2, r * 1.2, r * .16, 8).scale(1, 1, 1.15), hatM, 0, y + .005, r * .2, R.headPivot); }
-      if (o.hat === 'cowboy') { part(new THREE.CylinderGeometry(r * .72, r * .88, r, 8), hatM, 0, y + r * .55, 0, R.headPivot); part(new THREE.CylinderGeometry(r * 1.75, r * 1.75, r * .16, 10), hatM, 0, y + .02, 0, R.headPivot); }
-      if (o.hat === 'cap') { part(new THREE.SphereGeometry(r * 1.02, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), hatM, 0, y - r * .1, 0, R.headPivot); part(new THREE.BoxGeometry(r * 1.2, r * .1, r), hatM, 0, y - r * .05, r * 1.1, R.headPivot); }
+      const q = round ? 4 : 1, sm = { smooth: round };   // chibi: 4× the segments, smooth normals
+      if (o.hat === 'hard') { part(new THREE.SphereGeometry(r, 8 * q, 3 * q, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .95, 1.1), hatM, 0, y, 0, R.headPivot, sm); part(new THREE.CylinderGeometry(r * 1.2, r * 1.2, r * .16, 8 * q).scale(1, 1, 1.15), hatM, 0, y + .005, r * .2, R.headPivot, sm); }
+      if (o.hat === 'cowboy') { part(new THREE.CylinderGeometry(r * .72, r * .88, r, 8 * q), hatM, 0, y + r * .55, 0, R.headPivot, sm); part(new THREE.CylinderGeometry(r * 1.75, r * 1.75, r * .16, 10 * q), hatM, 0, y + .02, 0, R.headPivot, sm); }
+      if (o.hat === 'cap') { part(new THREE.SphereGeometry(r * 1.02, 8 * q, 3 * q, 0, Math.PI * 2, 0, Math.PI / 2), hatM, 0, y - r * .1, 0, R.headPivot, sm); part(new THREE.BoxGeometry(r * 1.2, r * .1, r), hatM, 0, y - r * .05, r * 1.1, R.headPivot); }
     };
 
     if (o.rig === 'human') {
@@ -1059,13 +1074,13 @@ function createKit(THREE, renderer) {
     }
     if (o.rig === 'chibi') {
       R.torso = joint(0, 0, 0, R.hips);
-      part(new THREE.SphereGeometry(.3, 10, 8).scale(1, 1.15, .85), top, 0, .26, 0, R.torso);
+      part(new THREE.SphereGeometry(.3, 32, 24).scale(1, 1.15, .85), top, 0, .26, 0, R.torso, { smooth: true });
       R.headPivot = joint(0, .58, 0, R.torso);
-      part(new THREE.SphereGeometry(.34, 10, 8), R.faceMat, 0, .3, 0, R.headPivot);
+      part(new THREE.SphereGeometry(.34, 40, 30), R.faceMat, 0, .3, 0, R.headPivot, { smooth: true });
       addHat(.42, .36);
-      const hand = (el, l) => part(new THREE.SphereGeometry(.06, 6, 4), skin, 0, -l, 0, el);
+      const hand = (el, l) => part(new THREE.SphereGeometry(.06, 16, 12), skin, 0, -l, 0, el, { smooth: true });
       R.L = { arm: mkArm(-1, .3, .42, .17, .15, .045, shirt, skin, hand) }; R.R = { arm: mkArm(1, .3, .42, .17, .15, .045, shirt, skin, hand) };
-      const foot = (el, l) => part(new THREE.SphereGeometry(.1, 6, 4).scale(1, .6, 1.4), shoe, 0, -l, .04, el);
+      const foot = (el, l) => part(new THREE.SphereGeometry(.1, 20, 14).scale(1, .6, 1.4), shoe, 0, -l, .04, el, { smooth: true });
       R.L.leg = mkLeg(-1, .12, .26, .24, .06, pants, foot); R.R.leg = mkLeg(1, .12, .26, .24, .06, pants, foot);
     }
     if (o.rig === 'block') {
@@ -2215,7 +2230,7 @@ function createKit(THREE, renderer) {
     state.style = name; const st = STYLES[name];
     const ms = st.lowRes ? 0 : 4; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); }   // 4× MSAA for smooth styles
     U.uSnap.value = st.snap; U.uAffine.value = st.affine; U.uBands.value = st.bands; applyFog();
-    U.uShadow.value = st.shadow ?? .5; U.uPcf.value = st.pcf ?? 0; U.uSpec.value = st.spec || 0; U.uSmoothN.value = st.smoothN || 0;
+    U.uShadow.value = st.shadow ?? .5; U.uPcf.value = st.pcf ?? 0; U.uSpec.value = st.spec || 0; U.uSmoothN.value = st.smoothN || 0; U.uRim.value = st.rim ?? .35;
     U.uKey.value = st.key || 1; U.uFill.value = st.fill || 1; U.uSpread.value = st.spread || 1;
     const pu = post.material.uniforms; pu.uOn.value = st.dither; pu.uSmooth.value = st.smooth; pu.uMode.value = st.post || 0; pu.uAo.value = st.ao || 0; pu.uBloom.value = st.bloom || 0; pu.uFilmic.value = st.filmic || 0; pu.uSat.value = st.sat ?? 1; pu.uContrast.value = st.contrast ?? 1;
     pu.uGlow.value = st.glow ?? .8; pu.uVig.value = st.vig || 0; pu.uGrain.value = st.grain || 0; pu.uBW.value = st.bw || 0; pu.uShTint.value.set(...(st.shTint || [1, 1, 1])); pu.uHiTint.value.set(...(st.hiTint || [1, 1, 1]));
