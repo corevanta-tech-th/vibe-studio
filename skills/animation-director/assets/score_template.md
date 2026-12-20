@@ -46,6 +46,7 @@
 - [ ] the score, by the user
 - [ ] the stills, by the user
 - [ ] the final, reviewed frame by frame
+- [ ] the delivery check: __ / 10 (8 or more to deliver)
 
 ## Not checked
 
