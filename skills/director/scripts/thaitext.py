@@ -14,6 +14,8 @@ _ZERO = {0x200B, 0x200C, 0x200D, 0xFE0F}
 THAI = re.compile(r'[\u0E01-\u0E5B]')
 LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 _THAI_DIGITS = str.maketrans('๐๑๒๓๔๕๖๗๘๙', '0123456789')
+# One hashtag, Thai included. \w alone stops at Thai vowels and tone marks, so "#ข่าวไอที" would be cut or missed.
+HASHTAG = re.compile(r'#[\w\u0E01-\u0E3A\u0E40-\u0E4E\U0001F300-\U0001FAFF]+')
 NUMBER = re.compile(r'[0-9๐-๙][0-9๐-๙,.]*')
 DIGIT_WORDS = {'ศูนย์': 0, 'หนึ่ง': 1, 'เอ็ด': 1, 'สอง': 2, 'ยี่': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6,
                'เจ็ด': 7, 'แปด': 8, 'เก้า': 9}
@@ -50,6 +52,13 @@ def cells(text):
             continue
         n += 2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
     return n
+
+
+def word_estimate(text):
+    """About how many words a line has. Thai has no spaces between words, so every 4 Thai cells count as one:
+    an ESTIMATE that matches the "3 words or ~12 Thai cells" rule for covers."""
+    thai = cells(''.join(THAI.findall(NUMBER.sub('', text))))
+    return len(LATIN_WORD.findall(text)) + len(NUMBER.findall(text)) + -(-thai // 4)
 
 
 def compact(text):

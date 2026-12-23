@@ -26,6 +26,9 @@ were left out, so a later change can tell a deliberate difference from an oversi
 | `yt-plan` | Upload calendar and series planning for a long-form channel. vibe-studio makes the clip; scheduling belongs to the user's own calendar. The Audit mode keeps the one useful part (rhythm beats volume). |
 | `yt-chapters` | Shorts, TikTok and Reels have no chapters. |
 
+The full Instagram caption linter (`shorts/scripts/caption.py`) came later, from the same author's
+instagram-agent-skill; see `../../carousel/references/adaptation.md`.
+
 ## Rules carried over unchanged
 
 - Never invent a number, a date, a person or a source.

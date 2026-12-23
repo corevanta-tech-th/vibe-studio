@@ -40,7 +40,8 @@ def main():
     check('Three + Remotion', (LOCAL / 'three.module.js').exists() and
           (ADDON / 'node_modules/@remotion/cli/package.json').exists(), 'npm ci in ' + str(ADDON))
     for item in ('models/psx-male.glb', 'models/psx-female.glb', 'fonts/kanit-thai-800-normal.woff2',
-                 'fonts/kanit-latin-800-normal.woff2'):
+                 'fonts/kanit-latin-800-normal.woff2', 'fonts/kanit-thai-500-normal.woff2',
+                 'fonts/kanit-latin-500-normal.woff2'):
         check(item, (ROOT / 'assets' / item).is_file(), 'restore asset')
     kit = digest(ROOT / 'assets/kit.js')
     print('kit', kit)

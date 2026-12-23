@@ -50,7 +50,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `references/vfx.md` | impact, spell, lightning, glow, particles, cartoon marks, text pops, screen effects, `?calm=1` reduced motion, budgets |
 | `references/audio.md` | sound layers, triggers, engines, Openverse licensing |
 
-Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (optional, see the end).
+Also: `assets/fonts/` (Kanit 500 and 800 Thai+Latin, OFL) and `assets/remotion-addon/` (optional, see the end).
 
 ## Workflow
 
