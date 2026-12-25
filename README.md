@@ -4,7 +4,7 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 
 ## Quick start
 
-**1. Install the plugin** in Claude Code (the repository is private, so your GitHub account needs access to it):
+**1. Install the plugin** in Claude Code:
 
 ```
 /plugin marketplace add corevanta-tech-th/vibe-studio
