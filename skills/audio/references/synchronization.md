@@ -12,7 +12,7 @@ Sugar over the timeline; every key optional except `duration`.
 | `voice` | `[{speaker, start, text, language, audio?, tts?: {engine, …}, gain_db}]`. A recording (`audio`) wins over TTS |
 | `sfx` | `[{kind | path, start, align: start/peak/onset, gain_db, pan -1..1, category, duration, sync}]` |
 | `footsteps` | `[{start, gait: walk/run, surface: stone/wood/grass/gravel/snow, gain_db}]` |
-| `fades` | `[{type: in/out, start, dur}]` (master fades) |
+| `fades` | `[{type: in/out, start, dur}]` (master fades) · `{type: hush, start, dur}`: music and ambience drop out for that long, effects and voices stay |
 | `mix` | `{target, ducking: {amount_db, attack, release, threshold_db}}` |
 | `assets`, `events` | raw timeline entries are copied through as they are |
 

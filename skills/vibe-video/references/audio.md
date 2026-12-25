@@ -15,6 +15,8 @@
 | footsteps | sfxwright `footstep` recipe, surface by set (stone · wood · grass · gravel · snow), walk/run | every step a rig takes in `walk`/`run` (logged by kit while rendering) |
 | impact | earshot `impact/punch` | a rig's `fall` pose reaching the floor |
 | sting | earshot `mallet/flourish` | under the last caption |
+| thud, rattle | built-in low landing · small hard things chattering | `kit.sound('thud' \| 'rattle', { t, dur, power })` |
+| hush | music and ambience drop out for `dur` (under 1 s to nothing, longer to a low floor), effects and voices stay | `kit.sound('hush', { t, dur })` |
 | voices | your recordings / TTS, one file per speaker | `--audio`; music and SFX duck under them; mouths via `kit.voice()` |
 
 Measured: cut swishes and whip whooshes land within 10 ms of the cut; footsteps peak 50–100 ms after foot-down (heel → ball).

@@ -94,6 +94,18 @@ def footstep(surface='stone', gait='walk', wet=False, rng=None, sr=SR, weight=.5
     return x / (np.max(np.abs(x)) or 1) * .8
 
 
+def rattle(dur=.7, seed=0, sr=SR):
+    """Small hard things (cups, tools, tiles) chattering after a jolt: dense, loud knocks first, then sparser and softer."""
+    rng = np.random.default_rng(seed); n = int(dur * sr); out = np.zeros(n + sr // 4); at = 0.0
+    voices = rng.uniform(1400, 4200, 4)                                        # four things, each with its own pitch
+    while at < dur:
+        k = at / dur; m = int(.12 * sr); hz = voices[rng.integers(4)] * rng.uniform(.97, 1.03); t = np.arange(m) / sr
+        x = (np.sin(2 * np.pi * hz * t) + .5 * np.sin(2 * np.pi * hz * 2.71 * t)) * np.exp(-t * 55) + rng.standard_normal(m) * np.exp(-t * 400) * .4
+        i = int(at * sr); out[i:i + m] += x * (1 - k) ** 1.6 * rng.uniform(.5, 1)
+        at += rng.uniform(.012, .035) + .07 * k
+    return out / (np.max(np.abs(out)) or 1)
+
+
 def takes(surface='stone', gait='walk', wet=False, count=8, seed=5, sr=SR):
     rng = np.random.default_rng(seed)
     return [footstep(surface, gait, wet, rng, sr) for _ in range(count)]

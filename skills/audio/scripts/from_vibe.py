@@ -16,6 +16,7 @@ VFX = {   # vibe cue name → list of (kind, align, gain_db, extra)
     'confetti': [('pop', 'start', -6, {}), ('sting', 'start', -8, {})], 'mark': [('pop', 'start', -6, {})], 'dizzy': [('pop', 'start', -6, {})],
     'textpop': [('pop', 'start', -4, {})], 'flash': [('hit', 'peak', -6, {})], 'punch': [('hit', 'peak', -6, {})], 'speed': [('whoosh', 'peak', -6, {})],
     'lightning': [('thunder', 'start', 0, {})], 'charge': [('charge', 'start', -6, {'dur': True})], 'release': [('whoosh', 'peak', -2, {})],
+    'thud': [('impact', 'peak', -2, {}), ('rumble', 'start', -8, {})], 'rattle': [('rattle', 'start', -8, {'dur': True})],
 }
 
 def to_brief(C):
@@ -26,11 +27,12 @@ def to_brief(C):
     cues = C.get('cues', []); caps = [c for c in cues if c['type'] == 'caption']
     for c in cues:
         t = c['t']
-        if c['type'] == 'cut': B['sfx'].append({'kind': 'whoosh' if c.get('whip') else 'swish', 'start': t, 'align': 'peak', 'gain_db': -4 if c.get('whip') else -8})
+        if c['type'] == 'cut' and not (c.get('black') and not c.get('whip')): B['sfx'].append({'kind': 'whoosh' if c.get('whip') else 'swish', 'start': t, 'align': 'peak', 'gain_db': -4 if c.get('whip') else -8})
         if c['type'] in ('cut', 'start') and c.get('shake'): B['sfx'].append({'kind': 'hit', 'start': t + .02, 'align': 'peak', 'gain_db': -4})
         if c['type'] == 'caption' and not c.get('who'): B['sfx'].append({'kind': 'pop', 'start': t, 'gain_db': -12, 'category': 'ui'})
         if c['type'] == 'fadein': B['fades'].append({'type': 'in', 'start': t, 'dur': c['dur']})
         if c['type'] == 'fadeout': B['fades'].append({'type': 'out', 'start': t, 'dur': c['dur']})
+        if c['type'] == 'vfx' and c['name'] == 'hush': B['fades'].append({'type': 'hush', 'start': t, 'dur': float(c.get('dur') or .4)})
         if c['type'] == 'vfx':
             for kind, al, g, ex in VFX.get(c['name'], []):
                 s = {'kind': kind, 'start': t + (.02 if al == 'peak' else 0), 'align': al, 'gain_db': g}
