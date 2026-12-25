@@ -233,7 +233,7 @@ for c in cues:
             place_peak(fx, x, c['t'] + (.15 if n == 'release' else .02), {'explosion': .85, 'thunder': .7}.get(REC[n], .45) * (.8 + .2 * min(pw, 1.6)))
         continue
     # impact / explosion cues come from kit.impact(); planImpacts() tags each with a tier
-    # ('frame' = the chosen anime impact frame, 'heavy', 'light') and a power — the sound scales with both
+    # ('frame' = the hit the director gave an impact frame, 'heavy', 'light') and a power — the sound scales with both
     pw = min(2.5, max(.4, float(c.get('power') or 1))); tier = c.get('tier', 'heavy')
     tg = {'frame': 1.0, 'heavy': .85, 'light': .6}.get(tier, .85) * (.75 + .25 * min(pw, 1.6))
     def boom(dur, f, decay, g): place(fx, lp(rng.standard_normal(int(dur * SR)), f) * np.exp(-np.arange(int(dur * SR)) / SR * decay) * 2.5, c['t'], g)

@@ -17,22 +17,23 @@ One call stacks the layers of a hit: **light** on the set around `at` → **cont
 `power`: .5 tap · 1 hit · 1.5 crash · 2+ blast. `beat`: `'minor'` · `'hit'` (default) · `'climax'` — how much this hit matters to the story.
 Screen treatment (hit-stop, flash, impact frame, punch, shake, colour split) is **not** decided per call: the impact director below plans it for the whole clip.
 Pieces on their own: `kit.light({t, dur, at, color, intensity, flicker, follow})`, `kit.burst({t, at, size, color})`, `kit.shockwave({t, at, size, power})`, `kit.chunks({t, at, power, amount, color})`, `kit.scar({t, at, size, glow, life})`. `fire` lights its surroundings and throws embers; `explosion` adds a light + shockwave.
-Other options: `fx: false` (only register the hit, no particles), `cue: false` (no sound), `flash: false`, `flashColor`, `flashWide` (whole-frame flash instead of one centred on the hit), `frameStyle` (below), `sparkColor`, `dustColor`, `ringColor` (gives a ring of light, for magic or energy), `debrisColor`.
+Other options: `fx: false` (only register the hit, no particles), `cue: false` (no sound), `flash: false`, `flashColor`, `flashWide` (whole-frame flash instead of one centred on the hit), `frame` (below), `sparkColor`, `dustColor`, `ringColor` (gives a ring of light, for magic or energy), `debrisColor`.
 
 ### Impact director
-**Whether a hit gets an impact frame is a directing choice**, made in the plan (director's `references/cause-and-effect.md` "The energy of each scene"): write `frame: true` on that hit. Without it there is none: every other hit keeps its hit-stop, shake, light and dust.
+**Whether a hit gets an impact frame is a directing choice**, made in the plan (director's `references/cause-and-effect.md` "The energy of each scene"): write the kind the plan names on that hit, `frame: 'light'` or `frame: 'ink'`. Without it there is none: every other hit keeps its hit-stop, shake, light and dust.
 
-**What it looks like** (`frameStyle`):
-- `'real'`, the default in the realistic styles (`real`, `soft`, `clean`, `clay`, `pastel`, `noir`): for one frame the contact is the only light there is. It rakes across everything that faces it, bodies in front become dark shapes, the rest falls to black. Then the picture is thrown outwards from the contact, bleached and hard, and settles within about .1 s. `color` tints the light.
-- `'ink'`, `'invert'`, `'tint'`: the drawn anime frame (black and white, its negative, or in the hit's `color`) with rays and converging lines. Default in `toon`, `anime` and the pixel styles; name it elsewhere only when the director chose an anime look.
+**What it looks like.** Both kinds work in every style:
+- `frame: 'light'`: for one frame the contact is the only light there is. It rakes across everything that faces it, bodies in front become dark shapes, the rest falls to black. Then the picture is thrown outwards from the contact, bleached and hard, and settles within about .1 s. `color` tints the light.
+- `frame: 'ink'`: two drawn black-and-white frames, white then its negative, with outlines, hatched shadow sides and rays bursting from the contact. The next frame is the normal picture again. `'tint'` draws it in the hit's `color`, `'invert'` is the negative alone.
+- `frame: true` takes the kind that goes with the style: light in the realistic ones (`real`, `soft`, `clean`, `clay`, `pastel`, `noir`), ink in `toon`, `anime` and the pixel styles. Older pages that set `frameStyle` keep working.
 
 
 Every hit (`kit.impact`, the hit of `kit.spell`, each lightning strike, `kit.impactOn` landings) registers with the director. Before the first frame it plans all of them together, so the clip has rhythm instead of every hit shouting:
-- The hit with `frame: true` gets a rising swell .4 s before, a longer hit-stop, the impact frame aimed at the hit point and a heavier boom. For a drawn frame, a figure that goes all black has its body turned away from the key (upper left of screen): turn it a little toward camera.
+- The hit with an impact frame gets a rising swell .4 s before, a longer hit-stop, the impact frame aimed at the hit point and a heavier boom. For a drawn frame, a figure that goes all black has its body turned away from the key (upper left of screen): turn it a little toward camera.
 - `frame: 'auto'` (only for a page with no plan) ranks hits by `power × beat` (minor .5, hit 1, climax 2.5) and gives the top one a frame, about 1 per 8 s, never two within 2 s.
 - Other hits with `power ≥ 1` or a climax beat are **heavy** (short hit-stop, flash, colour split); the rest are **light** (tiny stop, small shake, no flash).
 - Flashes stay ≥ .34 s apart, hit-stops never overlap, and a hit whose point is off screen gets no impact frame.
-- `kit.impactPlan()` → `[{ t, power, tier, beat, why }]`: why each hit did or didn't get a frame; `check.py` prints it as `impact:` lines. Two `frame: true` hits within 8 s print a `[vibe-lint]` warning.
+- `kit.impactPlan()` → `[{ t, power, tier, beat, why }]`: why each hit did or didn't get a frame; `check.py` prints it as `impact:` lines. Two hits with an impact frame within 8 s print a `[vibe-lint]` warning.
 - Lint: a hit that lands 0–.1 s after a cut prints a `[vibe-lint]` warning (the eye is still finding the new shot): cut ≥ .15 s earlier, or exactly on the hit.
 - Landings: `kit.impactOn(track, { minSpeed, power, at, beat })` puts an impact on every `arc` / `fall` / `bounce` landing of a `kit.keys` track, power from landing speed × mass, capped at 1.4 so a landing never turns into an explosion (`maxPower` to lift it; debris and scar only for `mass ≥ 1.6`). The hit lands exactly when the key lands, so sound, dust and stop stay in sync.
 
@@ -76,7 +77,7 @@ Big outlined Kanit word that pops, wobbles and drifts up (Thai works).
 `flash` (white or `color`) · `punch` (quick zoom-in) · `chroma` (colour split) · `speed` (manga speed lines) · `shake`.
 
 ## Recipes
-- Impact: `kit.impact({ t, at, power: 1, beat: 'climax' })` for the story's big hit, plain `kit.impact({ t, at, power })` for the rest; `frame: true` only where the plan asks for an impact frame, `frame: false` elsewhere. Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
+- Impact: `kit.impact({ t, at, power: 1, beat: 'climax' })` for the story's big hit, plain `kit.impact({ t, at, power })` for the rest; `frame: 'light'` or `'ink'` only where the plan asks for an impact frame. Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
 - Shock reaction: `mark('!')` + `screen('chroma', {dur: .4})`, then `mark('sweat')` a second later
 - Rage: `face('angry')` + `pose('angry')` + `vfx('steam', {follow})` + `mark('anger')`
 - Win: `vfx('confetti')` + `vfx('sparkle')` + `pose('cheer')`

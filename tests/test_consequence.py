@@ -44,7 +44,7 @@ class Plan(unittest.TestCase):
     def test_energy_comes_first_and_the_director_asks_for_impact_frames(self):
         text = (SKILLS / 'director/references/cause-and-effect.md').read_text(encoding='utf-8')
         self.assertLess(text.index('## 1. The energy of each scene'), text.index('## 2. The event chain'))
-        for mark in ('**quiet**', '**epic**', '**peak**', 'frame: true'):
+        for mark in ('**quiet**', '**epic**', '**peak**', "frame: 'light'", "frame: 'ink'"):
             self.assertIn(mark, text)
         for doc in ('director/SKILL.md', 'animation-director/SKILL.md', 'vibe-video/SKILL.md', 'vibe-video/references/vfx.md', 'clip/SKILL.md'):
             self.assertNotRegex((SKILLS / doc).read_text(encoding='utf-8'), r'(?i)kit (choose|picks?|gives it)[^.]{0,30} impact frame', doc)

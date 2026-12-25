@@ -2,6 +2,51 @@
 
 Make short 3D story clips entirely in code, from idea to MP4 — no AI image or video generation.
 
+![Five frames made with Vibe Studio: a small country station at sunset, its bell, a bench with a basket and a hat, and a coconut ice-cream cart, wide and close](docs/images/places.jpg)
+
+Every picture on this page is a frame rendered by the plugin.
+
+## What it can do
+
+### A new place for every story
+
+There are no ready-made sets. `/clip` writes the place from the story: smooth shapes, materials that show wear, dense dressing, one clear source of light. It is then checked against [15 realism techniques](skills/vibe-video/references/realism-checklist.md).
+
+### Things have weight
+
+For each event the director works out what follows from it, when, and what stays that way. Below, a stone mortar slips onto a table: the boards give, everything on them jumps, dust creeps out from under it, and the chillies and the spoon end up somewhere else.
+
+![A stone mortar lands on a kitchen table: before, a tenth of a second after, and four tenths after](docs/images/weight.jpg)
+
+None of it is a must. Which scene is quiet, epic or the peak, and what leads the peak (weight, light, camera or sound), is chosen per story: [cause and effect](skills/director/references/cause-and-effect.md).
+
+### Effects that move and take the light
+
+![Dust, smoke, fire, sparks, an explosion and flying leaves in the same yard](docs/images/effects.jpg)
+
+Fire comes from a small fluid simulation, smoke and dust are lit by the sun, sky and lamps of the scene and lean with its wind, sparks arc, bounce and go out, and all of them light what stands near. They work from a cup on a table to a truck.
+
+![Fire, smoke and sparks moving](docs/images/effects.gif)
+
+### Two impact frames, and the director picks
+
+![The same hit with each impact frame: the contact lights the forest, then the picture is thrown outwards; or two drawn black-and-white frames](docs/images/impact-frames.jpg)
+
+| | What it is | When it fits |
+|---|---|---|
+| `frame: 'light'` | for a moment the contact is the only light, then the picture is thrown outwards | the viewer should believe the hit |
+| `frame: 'ink'` | two drawn black-and-white frames with rays from the contact | the story steps outside realism, like a manga blow |
+
+No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` renders a version without impact frames for viewers who are sensitive to flashes.
+
+### Recent versions
+
+| Version | What changed |
+|---|---|
+| 0.12.0 | the drawn impact frame is back beside the light one, small smoke and dust hold together up close, this page has pictures |
+| 0.11.0 | fire, smoke, dust, sparks, explosions, leaves, rain and lightning rebuilt; impact frames only where the director asks. Pages that relied on an automatic impact frame look different when built again |
+| 0.10.0 | every clip gets its own place, the block-style sets are gone; the director plans energy, cause and effect |
+
 ## Quick start
 
 **1. Install the plugin** in Claude Code:
@@ -26,7 +71,7 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.9.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.12.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -52,9 +97,9 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | Skill | What it does |
 |---|---|
 | `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
-| `director` | Subtext, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
+| `director` | Subtext, the energy of each scene and what follows from each event, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles with starting numbers, scores the finished piece on a 10-point delivery check; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
-| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, Thai captions and voices |
+| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, two impact frames, Thai captions and voices |
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), a full Instagram caption check that understands Thai hashtags and closing questions, the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
