@@ -11,7 +11,7 @@ Build rows only after the beats exist ([beat sheet](beat-sheet-template.md)) and
 | 01 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | 02 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-Under the table, before it goes to the build: the energy of every shot (quiet, epic or peak; one peak in a short clip), the lead of the peak, whether it earns an impact frame, and one event chain row for each event a beat rests on. Format and how to choose: [cause and effect](../references/cause-and-effect.md).
+Under the table, before it goes to the build: the energy of every shot (quiet, epic or peak; one peak in a short clip), the lead of the peak, whether it earns an impact frame and which (light or ink), and one event chain row for each event a beat rests on. Format and how to choose: [cause and effect](../references/cause-and-effect.md).
 
 ## Field dictionary
 

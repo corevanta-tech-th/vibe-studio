@@ -54,7 +54,7 @@ Fill every field. Delete nothing; write `n/a — <reason>` if a field genuinely 
 
 ## Energy
 - Peak: <the one scene, its timecode, and why it is that one> · Epic: <scenes> · Quiet: <the rest>
-- Lead of the peak: <weight | light | camera | sound | none> · Impact frame: <yes, on which contact | no, and why>
+- Lead of the peak: <weight | light | camera | sound | none> · Impact frame: <light or ink, on which contact, and why that one | no, and why>
 
 ## Camera grammar and allowed move set
 - Allowed moves: <explicit list of named moves — everything else is forbidden>

@@ -22,7 +22,7 @@ PLACE = """const PLACE = (variant, k) => { const M = k.parts.M, b = k.parts.buil
   b.put(k.parts.R(9, 3, .3, .06), M('plaster', '#8f9a8a'), 0, 1.5, -4); b.flush(); return { real: true, outdoor: true, fog: '#cfd6dc' }; };"""
 BUILD = """kit.ambience(false); kit.buildScene(PLACE, VARIANT); kit.applyStyle(Q.get('style') || 'real');
 const FX = Q.get('fx');
-if (FX === 'impact') kit.impact({ t: 1, at: [0, .3, 0], power: 1.2, ...(Q.get('frame') ? { frame: true } : {}) }); else if (FX) kit.vfx(FX, { t: 0, at: [0, .02, 0], dur: 3 });"""
+if (FX === 'impact') kit.impact({ t: 1, at: [0, .3, 0], power: 1.2, ...(Q.get('frame') ? { frame: Q.get('frame') === '1' ? true : Q.get('frame') } : {}) }); else if (FX) kit.vfx(FX, { t: 0, at: [0, .02, 0], dur: 3, scale: +(Q.get('scale') || 1) });"""
 
 
 def run(*args):
@@ -35,7 +35,7 @@ def page(folder):
     """The empty clip page with a yard, a still camera and one effect named in ?fx=."""
     src = (VIDEO / 'assets/clip-page.html').read_text(encoding='utf-8')
     for old, new in ((re.search(r'const PLACE = .*', src).group(0), PLACE), ("kit.buildScene(PLACE, VARIANT); kit.applyStyle(Q.get('style') || 'real');", BUILD),
-                     ('  const r = kit.runShots(SHOTS, T);', '  kit.camera.position.set(-1, 1.4, 5); kit.camera.lookAt(0, .9, 0); return;')):
+                     ('  const r = kit.runShots(SHOTS, T);', "  const d = +(Q.get('dist') || 1); kit.camera.position.set(-1 * d, 1.4 * d, 5 * d); kit.camera.lookAt(0, .9 * d, 0); return;")):
         assert src.count(old) == 1, old
         src = src.replace(old, new)
     (folder / 'fx.src.html').write_text(src, encoding='utf-8')
@@ -57,7 +57,10 @@ class Code(unittest.TestCase):
     def test_no_page_or_guide_leaves_the_impact_frame_to_the_kit(self):
         kit = (VIDEO / 'assets/kit.js').read_text(encoding='utf-8')
         self.assertNotIn("o.frame ?? 'auto'", kit)
-        self.assertEqual(kit.count('o.frame ?? false'), 3)
+        self.assertEqual(kit.count('o.frame ?? false'), 1); self.assertNotIn("o.frame ?? 'auto'", kit)
+        guide = (SKILLS / 'director/references/cause-and-effect.md').read_text(encoding='utf-8')
+        for kind in ('light', 'ink'):   # both kinds exist, and the director is told when each one fits
+            self.assertIn(f"{kind}: '", kit); self.assertIn(f"`frame: '{kind}'`", guide); self.assertIn(f"`frame: '{kind}'`", (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
         self.assertIn('no other hit gets one', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
 
 
@@ -89,6 +92,31 @@ class Page(unittest.TestCase):
             self.assertEqual(code, 0, log); self.assertRegex(log, r'impact: t=1 .*→ frame')
             struck = np.asarray(Image.open(tmp / 'asked/v0.png').convert('L'), dtype=float)
             self.assertLess(struck[:60].mean(), hit[:60].mean() * .6, 'the contact should be the only light: the sky goes dark')
+
+    def test_ink_frame_is_drawn_in_a_realistic_style_and_calm_leaves_it_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp); built = page(tmp)
+            code, log = run(SCRIPTS / 'check.py', built, tmp / 'out', '--views', 'fx=impact&frame=ink&t=1.01|fx=impact&frame=ink&t=1.01&calm=1|fx=impact&frame=ink&t=1.3', '--size', '240x320')
+            self.assertEqual(code, 0, log); self.assertRegex(log, r'impact: t=1 .*→ frame \(asked for, ink\)')
+            ink, calm, after = (np.asarray(Image.open(tmp / f'out/v{i}.png').convert('L'), dtype=float) for i in range(3))
+            drawn = lambda a: ((a < 40) | (a > 215)).mean()
+            self.assertGreater(drawn(ink), .8, 'two tones, black and white'); self.assertLess(drawn(calm), .5); self.assertLess(drawn(after), .5, 'the drawn frames are over')
+
+    def test_a_small_cloud_still_melts_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp); built = page(tmp)
+            code, log = run(SCRIPTS / 'check.py', built, tmp / 'out', '--views', 'fx=smoke&scale=.05&dist=.15&t=1.5|dist=.15&t=1.5', '--size', '240x320')
+            self.assertEqual(code, 0, log)
+            a, b = (np.asarray(Image.open(tmp / f'out/v{i}.png').convert('RGB'), dtype=float) for i in range(2))
+            m = np.abs(a - b).max(axis=2) > 10; left = m.copy(); parts = []
+            while left.any():   # connected pieces of the cloud
+                stack = [tuple(np.argwhere(left)[0])]; left[stack[0]] = False; n = 0
+                while stack:
+                    y, x = stack.pop(); n += 1
+                    for j, i in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= j < m.shape[0] and 0 <= i < m.shape[1] and left[j, i]: left[j, i] = False; stack.append((j, i))
+                parts.append(n)
+            self.assertGreater(max(parts) / m.sum(), .6, 'smoke for a small thing falls apart into balls')
 
 
 if __name__ == '__main__':

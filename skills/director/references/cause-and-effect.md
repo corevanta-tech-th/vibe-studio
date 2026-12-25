@@ -20,7 +20,16 @@ Mark every scene (every shot, in a short clip) before choosing any effect, camer
 - **All quiet is a valid clip.** Don't lift a scene because the clip "needs something".
 - The hook opens a question; it is rarely the peak.
 
-**The impact frame** (the contact lights the whole scene for one frame, then the picture is thrown outwards from it and settles, about 0.1 s; in an anime look, one or two drawn black-and-white frames) is yours to ask for; the kit never adds one by itself. Ask when all of these are true: the scene is the peak, there is a real contact or strike at one exact moment, and the story is heightened: action, a fight, a sport, magic, comedy with a straight face. Leave it out of grief, tenderness, documentary and everyday realism, of a contact the viewer can't see, and of the first 0.15 s after a cut. At most one per peak. When in doubt, a short stop, a small shake and dust do the same work.
+**The impact frame** (the picture itself reacts to the contact for about 0.1 s) is yours to ask for; the kit never adds one by itself. Ask when all of these are true: the scene is the peak, there is a real contact or strike at one exact moment, and the story is heightened: action, a fight, a sport, magic, comedy with a straight face. Leave it out of grief, tenderness, documentary and everyday realism, of a contact the viewer can't see, and of the first 0.15 s after a cut. At most one per peak. When in doubt, a short stop, a small shake and dust do the same work.
+
+There are two, and which one is also your choice, written in the plan next to the contact:
+
+| Impact frame | What the viewer sees | Choose it when |
+|---|---|---|
+| **light** (`frame: 'light'`) | the contact is the only light there is and rakes across everything that faces it, then the picture is thrown outwards and settles | the viewer should believe the hit: a crash, a blast, a heavy fall, a spell in a real-looking place. It stays inside the world |
+| **ink** (`frame: 'ink'`) | two drawn black-and-white frames, white then black, with rays bursting from the contact | the story steps outside realism for a beat: a fight or sport told like manga, a comic blow, a legendary move, a hit meant to be shown off. It breaks the world on purpose, so the clip needs that tone before it |
+
+In doubt between the two, light in a realistic look, ink in an anime or toon one. Ink needs a clear silhouette: the figures apart from each other and from the contact, not a crowd or a busy background. One clip keeps to one kind.
 
 ## 2. The event chain
 
@@ -111,7 +120,7 @@ Every link gets its own `t`, counted from the contact time in one constant (`con
 | fire, smoke, sparks, a blast, leaves on a gust | `kit.vfx('fire' \| 'smoke' \| 'sparks' \| 'explosion' \| 'leaves', …)`; they light the set and lean with `kit.ambience({ wind })` |
 | the camera feels it | `kit.screen('shake', { t, dur, amount })`, `amount` .3-.8, or `shake` on a keyed camera |
 | the full cinematic hit of an action story: sparks, ring, flash | `kit.impact({ t, at, power, beat })`; too much for a sack of rice. `beat: 'climax'` on the peak, `'minor'` or `'hit'` elsewhere |
-| the impact frame the plan asks for | `frame: true` on that one hit; the others get none |
+| the impact frame the plan asks for | `frame: 'light'` or `frame: 'ink'`, as the plan says, on that one hit; the others get none |
 | a person notices | `rig.act(T, [[HIT + .25, pose, face], …])`, `look` |
 | what stays | leave the end value of the key in place, or `parts.grime` made visible from `HIT` on |
 | light changes inside a shot | drive `kit.U.uLight`, `uSunColor`, `uDiff`, `uAmb` or a lamp's `intensity` in `frameAt` (`kit.updateLamps()` after a lamp) |

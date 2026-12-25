@@ -2120,7 +2120,10 @@ function createKit(THREE, renderer) {
         float tone = step(nl, .05) + hatch*step(nl, .38) + step(l, .12);                   // turned-away side solid ink, half-tone hatched, darkest colours stay ink
         float floor_ = smoothstep(.9, 1.8, tn.y - abs(tn.x));                              // ground seen at a grazing angle: keep it clean so the figure reads
         float ink = step(.25 + z0*.04, e) + crease + (inner + tone)*(1. - floor_);
-        float s = max(near > .5 ? 1. - min(1., ink) : rays, smoothstep(.09, .03, r));
+        float s = near > .5 ? 1. - min(1., ink) : rays;
+        if(uLens > 0.){ float ca = a*5.4, h1 = fract(sin(floor(ca)*47.3 + 2.)*43758.5), R = .13 + .3*h1;   // realistic looks: the contact throws drawn spokes, in this frame only
+          s = abs(s - step(abs(fract(ca) - .5)*r/5.4, .0075*(1. - r/R))*step(r, R)*step(.3, fract(h1*7.))*step(uImpactPos.z - 6.4, z0)); }
+        s = max(s, smoothstep(.09, .03, r));
         vec3 fg = uImpact > 2.5 ? uImpactTint : vec3(1.), bg = uImpact > 2.5 ? uImpactTint*.06 : vec3(0.);
         c = uImpact > 1.5 && uImpact < 2.5 ? mix(fg, bg, s) : mix(bg, fg, s); }
       float fk = uFlashPos.z > 0. ? .3 + .7*exp(-pow(length((vUv - uFlashPos.xy)*vec2(uLow.x/uLow.y, 1.))/uFlashPos.z, 2.)) : 1.;   // flash centred on the hit: faces stay readable
@@ -2423,7 +2426,7 @@ function createKit(THREE, renderer) {
       strike(o, from, to, { strikes, gap, color: col, jag: o.jag ?? 1, branches: o.branches ?? 5 });
       if (o.ground !== false) { VFX.sparks({ ...o, t: o.t, at: to.toArray(), s: o.s * .7, k: o.k * .6 }); VFX.smoke({ ...o, t: o.t + .1, at: to.toArray(), dur: .6, s: o.s * .8 });
         if (to.y < 2.2) scar({ t: o.t, at: [to.x, 0, to.z], size: .7 * o.s, glow: col }); }
-      impact({ t: o.t, at: to.toArray(), power: 1.1 * o.s, fx: false, cue: false, flashWide: true, flashColor: col, color: col, beat: o.beat, frame: o.frame ?? false });   // the director decides its flash / stop
+      impact({ t: o.t, at: to.toArray(), power: 1.1 * o.s, fx: false, cue: false, flashWide: true, flashColor: col, color: col, beat: o.beat, frame: o.frame, frameStyle: o.frameStyle });   // the director decides its flash / stop
       return true; },
     sparkle: o => emit({ ...o, count: 40 * o.dur * o.k, life: [.35, .6], pos: () => S3(dirSphere(-1), rr(.2, .7) * o.s), vel: () => [0, .3, 0],
       size: [.12, .2], grow: -.8, c0: '#ffffff', c1: '#ffe27a', add: 1, flicker: 1, tex: 'glow' })
@@ -2524,9 +2527,11 @@ function createKit(THREE, renderer) {
   //   'light'  — power < 1: one-frame stop, small shake, no flash
   // 'auto' impact frames are rationed (about one per 8 s of clip, ≥ 2 s apart, top score = power × beat weight), flashes are kept ≥ .34 s apart
   // (≤ 3 per second), hit-stops never overlap, and an impact frame is skipped on any frame where the hit is off screen.
-  // Per hit: frame: false (default: none) | true (the director wants one here) | 'auto' (let the ranking above decide), beat: 'minor' | 'hit' | 'climax',
-  // frameStyle: 'real' (default in the realistic styles) | 'ink' | 'invert' | 'tint' (drawn).
-  // the look of an impact frame: 'real' (light) in the realistic styles, a drawn one in the flat styles or when frameStyle names it
+  // Per hit: frame: false (default: none) | 'light' | 'ink' (the director wants one here, and which) | true (the one the style goes with) |
+  // 'auto' (let the ranking above decide), beat: 'minor' | 'hit' | 'climax'.
+  // 'light': the contact lights the scene, then the picture is thrown outwards. 'ink': two drawn black-and-white frames. Both work in every style;
+  // true gives light in the realistic styles and ink in the flat ones. 'invert' and 'tint' (ink in the hit's colour) are the other drawn ones.
+  const FRAMES = { light: 'real', real: 'real', ink: 'ink', invert: 'invert', tint: 'tint' };
   const filmed = () => { const st = STYLES[state.style]; return !st.lowRes && !st.bands; }, drawn = h => h.style === 'real' ? null : h.style || (filmed() ? null : h.tint !== '#ffffff' ? 'tint' : 'ink');
   const hits = [], BEAT = { minor: .5, hit: 1, climax: 2.5 }; let hitsDirty = false;
   // kit.impact({ t, at, power: .5 small · 1 hit · 1.5 crash · 2+ blast, color, beat, frame, debris, scar, flash }) — the full "juice" stack in one call
@@ -2544,8 +2549,8 @@ function createKit(THREE, renderer) {
     }
     const cue = { t, type: 'vfx', name: P >= 1.5 ? 'explosion' : 'impact', dur: .6, power: +P.toFixed(2) };
     if (o.cue !== false) vfxCues.push(cue);
-    const h = { t, at: at.slice(), P, beat: o.beat || 'hit', frame: o.frame ?? false, flash: o.flash !== false, flashColor: o.flashColor || '#fff6e0',
-      style: o.frameStyle, tint: o.color || '#ffffff', wide: !!o.flashWide, cue, tier: null, why: '' };
+    const h = { t, at: at.slice(), P, beat: o.beat || 'hit', frame: FRAMES[o.frame] ? true : o.frame ?? false, flash: o.flash !== false, flashColor: o.flashColor || '#fff6e0',
+      style: FRAMES[o.frame] || o.frameStyle, tint: o.color || '#ffffff', wide: !!o.flashWide, cue, tier: null, why: '' };
     hits.push(h); hitsDirty = true; return h;
   }
   function planImpacts() {
@@ -2556,7 +2561,7 @@ function createKit(THREE, renderer) {
     let budget = Math.max(1, Math.round(end / 8)) - forced.length;
     list.forEach(h => { h.score = h.P * (BEAT[h.beat] ?? 1); h.tier = h.P >= 1 || h.beat === 'climax' ? 'heavy' : 'light';
       h.why = h.tier === 'heavy' ? (h.P >= 1 ? 'power ≥ 1' : 'climax beat') : 'power < 1'; });
-    forced.forEach(h => { h.tier = 'frame'; h.why = 'frame: true'; });
+    forced.forEach(h => { h.tier = 'frame'; h.why = `asked for, ${drawn(h) || 'light'}`; });
     list.filter(h => h.frame === 'auto' && h.score >= 1).sort((a, b) => b.score - a.score || a.t - b.t).forEach(h => {
       if (budget <= 0) { if (h.tier === 'heavy') h.why += ', impact frame budget used'; return; }
       const near = list.find(x => x.tier === 'frame' && Math.abs(x.t - h.t) < 2);
@@ -2576,10 +2581,10 @@ function createKit(THREE, renderer) {
       if (heavy) F('chroma', { t, dur: big ? .35 : .25, amount: (big ? 1.2 : .7) * P * (filmed() ? .2 : 1) });
       h.cue.tier = h.tier;
       if (big && !h.preCue) { h.preCue = { t: t - .4, type: 'vfx', name: 'prehit', dur: .4 }; vfxCues.push(h.preCue); }   // the sound swells into the hit
-      if (big && drawn(h) && !h.pre) {   // drawn look: lines converge on the hit point just before contact
+      if (big && drawn(h) && !filmed() && !h.pre) {   // flat styles: lines converge on the hit point just before contact
         let d0; h.pre = emit({ t: t - .16, at, burst: 1, count: 46, life: [.16, .16], pos: () => (d0 = S3(dirSphere(-1), rr(1.4, 2.4))), vel: () => S3(d0, -5.2), drag: 0,
           line: 1, streak: .5, c0: '#ffffff', c1: h.tint, add: 1, seed: 9 }); }
-      if (!(big && drawn(h)) && h.pre) { h.pre.obj.removeFromParent(); vfxItems.splice(vfxItems.indexOf(h.pre), 1); h.pre = null; }
+      if (!(big && drawn(h) && !filmed()) && h.pre) { h.pre.obj.removeFromParent(); vfxItems.splice(vfxItems.indexOf(h.pre), 1); h.pre = null; }
       if (!big && h.preCue) { vfxCues.splice(vfxCues.indexOf(h.preCue), 1); h.preCue = null; } });
     return list;
   }
@@ -2591,7 +2596,7 @@ function createKit(THREE, renderer) {
     hits.forEach(h => { const c = cuts.find(c => h.t - c > 0 && h.t - c < .1);
       if (c != null) out.push(`impact at ${h.t.toFixed(2)} s lands ${(h.t - c).toFixed(2)} s after the cut at ${c.toFixed(2)} s: move the cut ≥ .15 s earlier, or cut exactly on the hit`); });
     const asked = hits.filter(h => h.frame === true).sort((a, b) => a.t - b.t);
-    asked.slice(1).forEach((h, i) => { if (h.t - asked[i].t < 8) out.push(`impact frames at ${asked[i].t.toFixed(2)} s and ${h.t.toFixed(2)} s: keep one for the peak, set the other to frame: false`); });
+    asked.slice(1).forEach((h, i) => { if (h.t - asked[i].t < 8) out.push(`impact frames at ${asked[i].t.toFixed(2)} s and ${h.t.toFixed(2)} s: keep one for the peak, take frame off the other`); });
     return out;
   }
   // kit.impactOn(track, { power, minSpeed, at, ...impact options }) — the kit finds the contact frames itself: every landing of a kit.keys track
@@ -2624,7 +2629,7 @@ function createKit(THREE, renderer) {
       line: 1, streak: .08, c0: '#ffffff', c1: col, add: 1, flicker: 1 });
     screen('speed', { t: rel, dur: tr + .1, amount: .5 }); screenFx[screenFx.length - 1].drawn = true;   // speed lines belong to the flat styles; a realistic one shows the wake instead
     vfxCues.push({ t, type: 'vfx', name: 'charge', dur: ch }, { t: rel, type: 'vfx', name: 'release', dur: tr });
-    impact({ t: hit, at: B.toArray(), power: P * 1.25, color: col, flashColor: o.flashColor || '#ffffff', debris: o.debris, beat: o.beat, frame: o.frame ?? false });
+    impact({ t: hit, at: B.toArray(), power: P * 1.25, color: col, flashColor: o.flashColor || '#ffffff', debris: o.debris, beat: o.beat, frame: o.frame, frameStyle: o.frameStyle });
     VFX.sparkle({ t: hit + .1, at: B.toArray(), dur: .6, s: P, k: 1 }); VFX.smoke({ t: hit + .15, at: [B.x, 0, B.z], dur: .8, s: P, k: 1 });
     return { release: rel, hit };
   }
