@@ -26,7 +26,7 @@ Make short 3D story clips entirely in code, from idea to MP4 — no AI image or 
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.7.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.9.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -82,6 +82,29 @@ Open one yourself: build the page, then add `?tech=caustics` (`refraction`, `cau
 
 ```
 .venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-realism.src.html outputs/realism/realism.html
+```
+
+## Carousel and caption examples
+
+The slides below come from one file, [`deck-example.json`](skills/carousel/assets/deck-example.json), with the plain default look. Your own colours and logo go in a theme file; see [carousel](skills/carousel/SKILL.md).
+
+![Eight example slides in Thai: cover, why it matters, four tips, a recap and a closing question](docs/examples/carousel-slides.jpg)
+
+```bash
+.venv/bin/python skills/carousel/scripts/carousel.py skills/carousel/assets/deck-example.json --out outputs/my-post
+```
+
+The caption check reads a whole Instagram caption and says what to fix. This one opens with a greeting, asks for two things and has six hashtags:
+
+```text
+WARN  opener    line one opens with "สวัสดี"; start with the point
+FAIL  hashtags  6 hashtags; Instagram allows 5 on a post, comments included
+WARN  ask       2 asks (comment, save); keep the one this post is for
+WARN  link      https://example.com cannot be tapped in a caption; put it in the profile
+```
+
+```bash
+.venv/bin/python skills/shorts/scripts/caption.py caption.txt --job B --keywords "รหัสผ่าน"
 ```
 
 ## Motion graphics
