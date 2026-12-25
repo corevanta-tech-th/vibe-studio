@@ -45,8 +45,8 @@ function scene(variant, k) {
   const pbr = (color, map, o = {}) => k.mat(color, map, { triplanar: true, uvScale: .45, ...o });
   // a mesh that looks flat until step 4, then takes its PBR material
   const dressed = (mesh, flat, real) => { mesh.material = k.mat(flat); swaps.push([mesh, mesh.material, real]); return mesh; };
-  const rockM = pbr('#e6dfcf', tx.rock, { moss: .5, uvScale: .42, damp: .9 }), wallM = pbr('#f2d6ae', tx.rock, { uvScale: .8, moss: .12 }), wallM2 = pbr('#d4bda0', tx.rock, { uvScale: .9 }), wallM3 = pbr('#bdb5a6', tx.rock, { uvScale: 1.1, moss: .35 }),
-    roofM = pbr('#c6cbb8', tx.slate, { moss: .75, uvScale: .7 }), roofM2 = pbr('#b9a893', tx.slate, { uvScale: .9, moss: .25 }), roofM3 = pbr('#9aa0a2', tx.slate, { uvScale: .8, moss: .45 }), woodM = pbr('#ffffff', tx.wood, { uvScale: .8 }), groundM = pbr('#9dbf6a', tx.moss, { uvScale: .35 }), bankM = pbr('#8a7458', tx.rock, { moss: .8, damp: 1 });
+  const rockM = pbr('#e6dfcf', tx.rock, { moss: .5, uvScale: .42, damp: .9 }), wallM = pbr('#f2d6ae', tx.rock, { uvScale: .8, moss: .12, weather: .7 }), wallM2 = pbr('#d4bda0', tx.rock, { uvScale: .9, weather: .8 }), wallM3 = pbr('#bdb5a6', tx.rock, { uvScale: 1.1, moss: .35, weather: .6 }),
+    roofM = pbr('#c6cbb8', tx.slate, { moss: .75, uvScale: .7, weather: .5 }), roofM2 = pbr('#b9a893', tx.slate, { uvScale: .9, moss: .25 }), roofM3 = pbr('#9aa0a2', tx.slate, { uvScale: .8, moss: .45 }), woodM = pbr('#ffffff', tx.wood, { uvScale: .8, weather: .75 }), ironM = pbr('#4a443c', tx.rock, { uvScale: 2, weather: 1, moss: .4 }), groundM = pbr('#9dbf6a', tx.moss, { uvScale: .35 }), bankM = pbr('#8a7458', tx.rock, { moss: .8, damp: 1 });
 
   // ---- land: plain boxes (step 0) → noise rock (step 1) ----
   const flatL = group('flatLand'), land = group('land');
@@ -83,10 +83,13 @@ function scene(variant, k) {
   const run = D / 2 + .42, rise = 2.0, slope = Math.atan2(rise, run), L = Math.hypot(run, rise);
   [1, -1].forEach(sd => { for (let row = 0; row < 10; row++) for (let x = -W / 2 - .25 + (row % 2) * .2; x < W / 2 + .2; x += .42) {
     const t = (row + .5) / 10, m = k.softBox({ size: [.43, .12, L / 10 * 1.4], crease: 1.3, level: 2, wobble: .025, seed: row * 7 + Math.floor(x * 3) + 40 });
-    m.position.set(HX + x + r(-.03, .03), BASE + H - .12 + rise * t + r(-.02, .02), HZ + sd * run * (1 - t)); m.rotation.set(sd * (slope - .1), r(-.04, .04), 0);
+    const sag = .2 * Math.max(0, Math.cos(x / (W + .5) * Math.PI)) * (.4 + t * .6), ragged = row === 0 ? r(-.16, .1) : 0;
+    m.position.set(HX + x + r(-.03, .03), BASE + H - .12 + rise * t + r(-.03, .03) - sag + ragged * .5, HZ + sd * (run * (1 - t) + ragged * .6)); m.rotation.set(sd * (slope - .1), r(-.04, .04), 0);
     hut.add(dressed(m, R() < .5 ? '#8c3b2e' : '#a5503e', [roofM, roofM, roofM2, roofM3][Math.floor(R() * 4)])); } });
-  softAt(hut, W + .7, .16, .18, k.mat('#4a3826'), HX, BASE + H + rise - .1, HZ);
+  for (let i = 0; i < 10; i++) { const x = -W / 2 - .3 + i * (W + .6) / 9, y = BASE + H + rise - .1 - .2 * Math.max(0, Math.cos(x / (W + .5) * Math.PI)); softAt(hut, (W + .6) / 9 + .12, .17, .2, k.mat('#4a3826'), HX + x, y + r(-.02, .02), HZ); }
+  hut.add(k.shade({ at: [HX, BASE + H - .5, HZ + D / 2 + .17], size: [W, .85], strength: .72 }));
   for (let row = 0; row < 8; row++) put(hut, dressed(k.rock({ size: [.62, .27, .62], seed: 300 + row, detail: 6, rough: .14, round: .45 }), '#8f7a60', wallM), HX - 1.3, BASE + H + .75 + row * .25, HZ - .45, r(-.1, .1));
+  hut.children.forEach(m => { const up = m.position.y - BASE; if (up > 0) m.position.x += up * .022; });   // an old wall leans a little
   // door, windows, steps and lantern
   const FZ = HZ + D / 2 + .15;
   for (let i = 0; i < 4; i++) dressed(softAt(hut, .22, 1.6, .12, k.mat('#6a4a30'), HX + .42 + i * .23, BASE + .8, FZ), '#6a4a30', woodM);
@@ -96,16 +99,16 @@ function scene(variant, k) {
     const pane = softAt(hut, w, .68, .08, glassDay, HX + dx, BASE + 1.35, FZ + .02); night.push([pane, glassDay, glassLit]);
     softAt(hut, .05, .68, .1, k.mat('#3d2b1c'), HX + dx, BASE + 1.35, FZ + .04); softAt(hut, w, .05, .1, k.mat('#3d2b1c'), HX + dx, BASE + 1.35, FZ + .04); });
   for (let i = 0; i < 4; i++) put(hut, dressed(k.rock({ size: [1.1 - i * .08, .22, .5], seed: 320 + i, detail: 7, rough: .16, round: .4 }), '#8f8d86', rockM), HX + .76, BASE - .08 - i * .14, FZ + .35 + i * .48);
-  const lantern = (x, y, z) => { softAt(hut, .07, .7, .07, k.mat('#1c1a18'), x, y - .4, z); const off = k.mat('#8a8270'), on = k.mat('#f0c276', null, { unlit: true, noFog: true });
-    const b = softAt(hut, .2, .26, .2, off, x, y, z); night.push([b, off, on]); softAt(hut, .28, .07, .28, k.mat('#1c1a18'), x, y + .17, z); };
+  const lantern = (x, y, z) => { dressed(softAt(hut, .08, .7, .08, k.mat('#1c1a18'), x, y - .4, z), '#2a2621', ironM); const off = k.mat('#8a8270'), on = k.mat('#f0c276', null, { unlit: true, noFog: true });
+    const b = softAt(hut, .2, .26, .2, off, x, y, z); night.push([b, off, on]); dressed(softAt(hut, .3, .08, .3, k.mat('#1c1a18'), x, y + .17, z), '#2a2621', ironM); };
   lantern(HX + .02, BASE + 1.45, FZ + .15); lantern(HX + 1.5, .9, 1.35);
 
   // ---- trees: green cubes on sticks (step 0-2) → instanced trees, bushes, ferns and grass (step 3) ----
   const cubes = group('cubes'), green = group('green');
-  const tops = [...Array(17)].map((_, i) => [-11 + i * 1.38 + r(-.3, .3), r(8.4, 9.4), r(-14.5, -11.8)]).filter(([x]) => x < 2 || x > 5.4);
+  const tops = [...Array(17)].map((_, i) => [-11 + i * 1.38 + r(-.3, .3), r(8.4, 9.4), r(-14.5, -11.8)]).filter(([x]) => x < 2.8 || x > 4.4);
   tops.forEach(([x, y, z]) => { boxAt(cubes, .28, 1.6, .28, k.mat('#6b4a30'), x, y + .7, z); boxAt(cubes, 1.5, 1.5, 1.5, k.mat('#5a9a45'), x, y + 2.2, z); });
   const into = g => { green.add(g); return g; };
-  into(k.foliage({ kind: 'tree', count: tops.length, at: i => tops[i], scale: [.6, 1.35], seed: 3 }));
+  for (let v = 0; v < 3; v++) { const mine = tops.filter((_, i) => i % 3 === v); into(k.foliage({ kind: 'tree', count: mine.length, at: i => mine[i], scale: [.55, 1.1], seed: 3 + v * 8 })); }
   into(k.foliage({ kind: 'pine', count: 9, at: (i, R2) => i === 5 ? null : [-11 + i * 2.6 + R2() * 1.4, 8.3 + R2() * .7, -13.5 - R2() * 2], scale: [.7, 1.25], seed: 6 }));
   into(k.foliage({ kind: 'tree', count: 6, at: i => [[-7.4, .4, -5.5], [-9, .3, -2], [8.2, .3, -6], [9.8, .3, -2], [-8.2, .3, 2.5], [6.8, .4, -8.8]][i], scale: [1.1, 1.5], seed: 4 }));
   const onBank = (i, R2) => { const side = R2() < .58 ? -1 : 1, z = -9 + R2() * 18, x = side < 0 ? -3.6 - R2() * 5 - Math.max(0, z - 2) * .12 : 4.8 + R2() * 4;
@@ -116,18 +119,25 @@ function scene(variant, k) {
   into(k.foliage({ kind: 'bush', count: 90, at: (i, R2) => { const [x, y, z, w, h, d] = cliff[i % 4]; return [x + (R2() - .5) * w, R2() < .5 ? y + h / 2 - .2 : R2() * h, z + d / 2 + .1]; }, scale: [.5, 1.1], seed: 14 }));
   into(k.foliage({ kind: 'grass', count: 220, at: (i, R2) => i % 2 ? [HX - 2 + R2() * 4, BASE - .1, HZ + D / 2 + .3 + R2() * .8] : null, scale: [.4, .8], seed: 15 }));
 
+  into(k.foliage({ kind: 'lily', count: 46, at: (i, R2) => { const c = [[-3.2, 4.6], [2.9, 5.4], [-1, 7.6], [4.1, 2.6], [1.2, 9.2]][i % 5]; return [c[0] + (R2() - .5) * 2.2, .055, c[1] + (R2() - .5) * 1.7]; }, scale: [.45, 1], seed: 16 }));
+  into(k.foliage({ kind: 'reed', count: 34, at: (i, R2) => { const c = [[-4.1, 3.6], [-3.8, 7.2], [4.6, 4.2], [3.9, 8]][i % 4]; return [c[0] + (R2() - .5) * 1.1, 0, c[1] + (R2() - .5) * 1.4]; }, scale: [.6, 1.25], seed: 17 }));
+  [[-3.4, 6], [3.5, 6.6], [-2.2, 9], [2.4, 3.6], [4.4, .8], [-3.7, 2.6], [1.7, 7.8]].forEach(([x, z], i) => { const s = r(.35, .8); put(green, k.rock({ size: [s, s * .5, s * .8], seed: 500 + i, detail: 9, mat: i % 2 ? rockM : bankM }), x, .02, z, r(0, 6)); });
+  [[.15, 1.45, 2.2], [-1.75, .5, 1.6], [3.4, 2.4, 1.9]].forEach(([x, z, w]) => green.add(k.shade({ at: [x, .012, z], size: [w * 1.3, w], flat: true, strength: .55 })));
+
   // ---- water: a flat blue sheet (step 0-5) → mirror pool and falling water (step 6) ----
   const flatW = group('flatWater'), water = group('water'), FX = 2.9, FZW = -11.6, blue = k.mat('#6ec6dc', null, { unlit: true });
   boxAt(flatW, 14, .04, 24, blue, .5, .01, 2); boxAt(flatW, 2.1, 9, .1, k.mat('#a5e4ee', null, { unlit: true }), FX, 4.5, FZW + .9);
   water.add(k.pool({ size: [24, 30], at: [.5, 3], splash: [FX, FZW + 2.6] }));
   water.add(k.waterfall({ top: [FX, 9.3, FZW + .6], width: 2.2, height: 9.3, out: 1.7 }));
+  water.add(k.waterfall({ top: [FX - .95, 9.05, FZW + .7], width: .7, height: 9.05, out: 2.1 }));
+  [[-1.25, 8.95, .6, .8], [1.3, 9, .6, .9], [.25, 8.85, .7, .35], [-1.4, .2, 2.4, 1], [1.45, .15, 2.6, 1.15], [-.4, 0, 2.9, .55], [.6, 0, 3.1, .45]].forEach(([dx, y, dz, s], i) => put(land, dressed(k.rock({ size: [s, s * .7, s], seed: 600 + i, detail: 9 }), '#8d8f93', rockM), FX + dx, y, FZW + dz, r(0, 6)));
 
   // ---- light and air: all kit.air (depth-aware, lit by the scene) ----
   const A = k.air, into2 = (name, list) => { const g = group(name); list.forEach(o => g.add(o)); return g; };
   const day = A.beams({ from: [-12, 17, -3], to: [1.5, 0, -1], color: '#ffe2a0', count: 7, spread: 6, strength: .16 });
   const moonB = A.beams({ from: [11, 19, -9], to: [-1, 0, 0], color: '#9dbcff', count: 6, spread: 5, strength: .115, seed: 23 });
-  into2('airDay', [day, A.motes({ beams: day, count: 500, strength: .7 })]);
-  into2('airNight', [moonB, A.motes({ beams: moonB, count: 500, strength: .85, seed: 54 })]);
+  into2('airDay', [day, A.motes({ beams: day, count: 260, strength: .45 })]);
+  into2('airNight', [moonB, A.motes({ beams: moonB, count: 260, strength: .5, seed: 54 })]);
   into2('mist', [A.puffs({ at: [FX, .2, FZW + 2.5], radius: 1.5, count: 70, rise: .5, size: 1.5, alpha: .24 })]);
   into2('particles', [
     A.puffs({ at: [HX - 1.3, BASE + H + 2.9, HZ - .45], radius: .08, count: 34, rise: .85, drift: .28, size: .55, grow: 2.2, alpha: .3, life: 3.6, color: '#c6c9d1', seed: 61 }),
@@ -139,10 +149,13 @@ function scene(variant, k) {
 
   // sky domes (day, night with stars) and the moon
   const sky = (top, low, stars) => { const t = k.tex(2048, 1024, g => { const gr = g.createLinearGradient(0, 0, 0, 560); gr.addColorStop(0, top); gr.addColorStop(1, low); g.fillStyle = gr; g.fillRect(0, 0, 2048, 1024);
-      if (stars) { g.fillStyle = '#dfe8ff'; for (let i = 0; i < 700; i++) { g.globalAlpha = .35 + R() * .6; g.beginPath(); g.arc(R() * 2048, R() * 480, R() < .06 ? 1.6 : .8, 0, 6.283); g.fill(); } g.globalAlpha = 1; } });
+      if (stars) { g.fillStyle = '#dfe8ff'; for (let i = 0; i < 700; i++) { g.globalAlpha = .15 + R() * R() * .55; g.beginPath(); g.arc(R() * 2048, R() * 480, R() < .04 ? 1.1 : .55, 0, 6.283); g.fill(); } g.globalAlpha = 1; } });
     t.userData.linear = true; t.magFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.SphereGeometry(170, 24, 12), k.mat('#ffffff', t, { unlit: true, noFog: true, side: THREE.BackSide })); kit.world.add(k.noCast(m)); return m; };
+  const moonTex = k.tex(512, 256, g => { g.fillStyle = '#e9e6d6'; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 260; i++) { const big = i < 14; g.globalAlpha = big ? .16 : .1; g.fillStyle = big || R() < .7 ? '#77786f' : '#ffffff'; g.beginPath(); g.ellipse(R() * 512, 40 + R() * 176, big ? 18 + R() * 34 : 2 + R() * 7, big ? 14 + R() * 24 : 2 + R() * 7, R() * 3, 0, 6.283); g.fill(); } });
+  moonTex.userData.linear = true; moonTex.magFilter = THREE.LinearFilter;
   G.skyDay = sky('#6fa0d8', '#dbeaf2'); G.skyNight = sky('#050a1c', '#203158', true);
-  G.moon = new THREE.Mesh(new THREE.SphereGeometry(2.1, 24, 16), k.mat('#f4f1dc', null, { unlit: true, noFog: true })); G.moon.position.set(6.2, 15, -40); G.moon.scale.setScalar(.6); kit.world.add(G.moon);
+  G.moon = new THREE.Mesh(new THREE.SphereGeometry(2.1, 48, 32), k.mat('#bdbaa9', moonTex, { unlit: true, noFog: true })); G.moon.position.set(6.2, 15, -40); G.moon.scale.setScalar(.6); kit.world.add(G.moon);
   return { fog: '#c4d8e4', outdoor: false };
 }
 

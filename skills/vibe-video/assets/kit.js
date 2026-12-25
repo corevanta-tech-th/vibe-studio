@@ -84,7 +84,7 @@ function createKit(THREE, renderer) {
   uniform float useMap, ambK, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
-  uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float triK, mossK, dampK; uniform vec3 mossCol;
+  uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float triK, mossK, dampK, weatherK; uniform vec3 mossCol;
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld; varying vec3 vInst;
   float shadowTap(vec2 uv, float z){        // 4 depth compares blended by sub-texel position (bilinear PCF)
     vec2 tc = uv/uShadowTexel - .5, f = fract(tc), b = (floor(tc) + .5)*uShadowTexel; float t = uShadowTexel;
@@ -141,6 +141,9 @@ function createKit(THREE, renderer) {
       base = mix(base, mossCol*(.7 + .6*vn(vWorld.xz*11.)), mo); if(rough >= 0.) rough = mix(rough, .95, mo); }
     if(dampK > 0.){ float dm = (1. - smoothstep(.12, .75, vWorld.y + (vn(vWorld.xz*3.1)-.5)*.35))*dampK;   // damp stone at the waterline: darker and glossier
       base *= 1. - .5*dm; if(rough >= 0.) rough = mix(rough, .2, dm); }
+    if(weatherK > 0.){ float run = smoothstep(.45, .85, vn(vec2((vWorld.x + vWorld.z)*5., vWorld.y*.7)));        // rain streaks, grime, lichen
+      float blot = smoothstep(.55, .8, vn(vWorld.xy*1.6 + vWorld.z)*.7 + vn(vWorld.zy*4.3)*.3), fleck = smoothstep(.74, .86, vn(vWorld.xy*9. + 4.)*.6 + vn(vWorld.zx*13.)*.4);
+      base *= 1. - weatherK*(.42*run + .25*blot); base = mix(base, vec3(.23,.27,.17), fleck*weatherK*.55); if(rough >= 0.) rough = mix(rough, .95, run*weatherK); }
     // wet ground: floor-facing surfaces near street level get darker, glossier, puddled and reflective
     float floorK = smoothstep(.85, .97, N.y) * (1. - smoothstep(.06, .4, vWorld.y)), wet = uWet*floorK;
     float pm = wet > 0. ? uPuddle*smoothstep(.5, .6, vn(vWorld.xz*.42)*.65 + vn(vWorld.xz*1.3 + 3.)*.35)*floorK : 0.;
@@ -197,7 +200,7 @@ function createKit(THREE, renderer) {
         unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 },
         nmap: { value: nm }, useNmap: { value: nm ? 1 : 0 }, rmap: { value: rm }, useRmap: { value: rm ? 1 : 0 }, nScale: { value: o.normalScale ?? pb.normalScale ?? 1 },
         uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 },
-        triK: { value: o.triplanar ? 1 : 0 }, dampK: { value: o.damp || 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
+        triK: { value: o.triplanar ? 1 : 0 }, dampK: { value: o.damp || 0 }, weatherK: { value: o.weather || 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
         rimK: { value: o.rim ?? 0 }, wrapK: { value: o.wrap ?? 0 }, sssCol: { value: new THREE.Vector3(...(o.sss || [0, 0, 0])) } } });
     return m;
   }
@@ -3178,13 +3181,39 @@ function createKit(THREE, renderer) {
     [['position', 3], ['normal', 3], ['uv', 2]].forEach(([k, s]) => { const a = []; parts.forEach(g => a.push(...g.attributes[k].array)); out.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); });
     return out;
   }
+  // fractal branching: a trunk that forks into smaller, bent, tapering limbs, with leaves at the tips
+  function fractalTree(seed, { depth = 4, leaf = .11, leaves = 34 } = {}) {
+    const R = seeded(seed), wood = [], green = [], up = new THREE.Vector3(0, 1, 0);
+    const limb = (from, dir, len, r, d) => {
+      let p = from.clone(), v = dir.clone(); const segs = d === 0 ? 4 : 2;
+      for (let i = 0; i < segs; i++) { v.add(new THREE.Vector3(R() - .5, (R() - .2) * .5, R() - .5).multiplyScalar(d ? .45 : .2)).normalize();
+        const r0 = r * (1 - i / segs * .35), r1 = r * (1 - (i + 1) / segs * .35), l = len / segs, g = new THREE.CylinderGeometry(r1, r0 * (d === 0 && i === 0 ? 1.45 : 1), l * 1.06, d < 2 ? 9 : 5);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v)); const q = p.clone().addScaledVector(v, l); g.translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); wood.push(g);
+        if (d > 0 && d < depth - 1 && i === 0 && R() < .5) limb(q, side(v), len * .5, r1 * .5, d + 2);
+        p = q; }
+      if (d >= depth - 1) { for (let i = 0; i < leaves; i++) { const a = R() * 6.283, u = R() * 2 - 1, k = Math.cbrt(R()) * .42, q = Math.sqrt(1 - u * u);
+          green.push(new THREE.CircleGeometry(leaf * (.7 + R() * .6), 5).scale(1, .55, 1).rotateX(R() * 2.4 - 1.2).rotateY(R() * 6.283).translate(p.x + q * Math.cos(a) * k, p.y + u * k * .7, p.z + q * Math.sin(a) * k)); } return; }
+      for (let i = 0; i < 3; i++) limb(p, side(v), len * (.68 + R() * .16), r * .55, d + 1);
+    };
+    const side = v => v.clone().add(new THREE.Vector3(R() - .5, R() * .55 - .12, R() - .5).normalize().multiplyScalar(1.05)).normalize();
+    limb(new THREE.Vector3(), up.clone(), 1.7, .17, 0);
+    return [joinGeos(wood), joinGeos(green)];
+  }
+  function pineGeo(seed) {                                    // conifer: drooping whorls of ragged needle sprays round a tapered trunk
+    const R = seeded(seed), needles = [];
+    for (let w = 0; w < 17; w++) { const y = .8 + w * .17, reach = .95 * (1 - w / 19) + .08;
+      for (let b = 0; b < 8; b++) { const a = b * .785 + w * 1.3 + R() * .5, L = reach * (.7 + R() * .5);
+        for (let n = 0; n < 9; n++) { const t = (n + .5) / 9, wid = L * .2 * (1 - t * .7);
+          const g = new THREE.ConeGeometry(wid * .5, L * .28, 3).scale(1, 1, .25).rotateZ(-1.5708 + (R() - .5) * 1.5).translate(L * t, -L * t * t * .34 + (R() - .5) * .08, (R() - .5) * wid * 2); g.rotateY(a); g.translate(0, y, 0); needles.push(g); } } }
+    needles.push(new THREE.ConeGeometry(.09, .5, 5).translate(0, 3.85, 0));
+    return joinGeos(needles);
+  }
   const PLANTS = {
-    pine: () => [[new THREE.CylinderGeometry(.09, .16, 1.2, 6).translate(0, .6, 0), '#4a3424', 0],
-                 [joinGeos([0, 1, 2, 3].map(i => new THREE.ConeGeometry(.95 - i * .19, 1.05 - i * .1, 9).translate(0, 1.25 + i * .55, 0))), '#2e5a34', .25]],
-    tree: () => { const R = seeded(5), leaves = [];                        // broadleaf: trunk + a crown of many small leaf blades
-      for (let i = 0; i < 700; i++) { const u = R() * 2 - 1, a = R() * 6.283, r = Math.cbrt(R()), q = Math.sqrt(1 - u * u);
-        leaves.push(new THREE.CircleGeometry(.14, 5).scale(1, .6, 1).rotateX(R() * 2.4 - 1.2).rotateY(R() * 6.283).translate(q * Math.cos(a) * r * 1.35, 2.75 + u * r * .95, q * Math.sin(a) * r * 1.35)); }
-      return [[new THREE.CylinderGeometry(.1, .2, 2.3, 7).translate(0, 1.15, 0), '#4a3424', 0], [joinGeos(leaves), '#4f8436', .25, THREE.DoubleSide]]; },
+    pine: sd => [[new THREE.CylinderGeometry(.03, .15, 3.6, 8).translate(0, 1.8, 0), '#4a3424', 0], [pineGeo(sd), '#2c5133', .2, THREE.DoubleSide]],
+    tree: sd => { const [wood, green] = fractalTree(sd); return [[wood, '#5a4634', 0], [green, '#4b7d31', .25, THREE.DoubleSide]]; },
+    lily: () => [[new THREE.CircleGeometry(.34, 18, .35, 5.9).rotateX(-Math.PI / 2), '#3f6e34', 0, THREE.DoubleSide]],
+    reed: () => { const R = seeded(31), g = []; for (let i = 0; i < 16; i++) { const h = .7 + R() * .8; g.push(new THREE.ConeGeometry(.022, h, 4).translate(0, h / 2, 0).rotateZ((R() - .5) * .45).translate((R() - .5) * .4, 0, (R() - .5) * .4)); }
+      return [[joinGeos(g), '#718a3c', .7]]; },
     bush: () => { const R = seeded(9), leaves = [];                        // leafy shrub: many small blades, ragged outline
       for (let i = 0; i < 260; i++) { const a = R() * 6.283, u = R(), r = Math.cbrt(R()) * .5;
         leaves.push(new THREE.CircleGeometry(.085, 5).scale(1, .55, 1).rotateX(R() * 2.6 - 1.3).rotateY(R() * 6.283).translate(Math.cos(a) * r, .08 + u * .55 * (1 - r), Math.sin(a) * r)); }
@@ -3192,12 +3221,12 @@ function createKit(THREE, renderer) {
     fern: () => [[joinGeos([...Array(9)].map((_, i) => new THREE.ConeGeometry(.09, .85, 3).translate(0, .42, 0).rotateZ(.95).rotateY(i * .7))), '#4f8a36', .7]],
     grass: () => [[joinGeos([...Array(7)].map((_, i) => new THREE.ConeGeometry(.028, .55, 3).translate(0, .27, 0).rotateZ(.15 + (i % 3) * .2).rotateY(i * .9))), '#6d9c3e', .9]]
   };
-  // kit.foliage({ kind: 'tree' | 'pine' | 'bush' | 'fern' | 'grass', count, at: (i, rnd) => [x, y, z] | null, scale: [min, max], seed }) → Group of InstancedMesh
+  // kit.foliage({ kind: 'tree' | 'lily' | 'reed' | 'pine' | 'bush' | 'fern' | 'grass', count, at: (i, rnd) => [x, y, z] | null, scale: [min, max], seed }) → Group of InstancedMesh
   function foliage(o = {}) {
     const R = seeded(o.seed || 41), [s0, s1] = o.scale || [.7, 1.3], spots = [], count = o.count ?? 200;
     for (let i = 0; i < count; i++) { const p = o.at ? o.at(i, R) : [R() * 20 - 10, 0, R() * 20 - 10]; if (p) spots.push([p, s0 + R() * (s1 - s0), R() * 6.283, .78 + R() * .44]); }
     const G = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
-    PLANTS[o.kind || 'bush']().forEach(([geo, color, sway, side]) => {
+    PLANTS[o.kind || 'bush'](o.seed || 41).forEach(([geo, color, sway, side]) => {
       const im = new THREE.InstancedMesh(geo, mat(color, null, { sway, side }), spots.length);
       spots.forEach(([p, s, yaw, shade], i) => { m4.compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4); im.setColorAt(i, tint.setScalar(shade)); });
       im.frustumCulled = false; G.add(im);
@@ -3219,12 +3248,14 @@ function createKit(THREE, renderer) {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float uTime, uDiff, uAmb; uniform vec3 uSky, uSunColor, uCol; varying vec2 vUv; ${WATER_NOISE}
         void main(){ float fall = 1. - vUv.y, speed = uTime*(1.6 + fall);
-          float s = vn(vec2(vUv.x*26., vUv.y*3. + speed))*.6 + vn(vec2(vUv.x*61., vUv.y*7. + speed*1.7))*.4;
-          float foam = smoothstep(.52, .82, s + fall*fall*.3) + smoothstep(.82, 1., fall)*.8 + smoothstep(.06, 0., fall);
-          float edge = smoothstep(0., .14 + .1*vn(vec2(vUv.y*9. + speed, 0.)), min(vUv.x, 1. - vUv.x));
+          float x = vUv.x + (vn(vec2(vUv.y*5. + speed*.6, vUv.x*3.)) - .5)*.07*(.3 + fall);      // strands wander as they fall
+          float s = vn(vec2(x*17., vUv.y*.9 + speed*.45))*.45 + vn(vec2(x*43., vUv.y*1.8 + speed*.9))*.35 + vn(vec2(x*95., vUv.y*5. + speed*1.6))*.2;
+          float foam = smoothstep(.46, .72, s + fall*fall*.22) + smoothstep(.8, 1., fall)*.9 + smoothstep(.07, 0., fall);
+          float side = min(x, 1. - x) - (vn(vec2(vUv.y*7. + speed, vUv.x*2.))*.7 + vn(vec2(vUv.y*23. + speed*2., 4.))*.3)*.17*(.4 + fall);
+          float edge = smoothstep(0., .13, side)*(.55 + .45*smoothstep(.25, .6, s + .25*(1. - fall)));
           vec3 light = uSky*(uAmb*1.6 + .12) + uSunColor*(uDiff*.55);
           vec3 c = mix(uCol*.55, vec3(1.), clamp(foam, 0., 1.))*light;
-          gl_FragColor = vec4(c, clamp(.45 + s*.35 + foam*.4, 0., .96)*edge); }` });
+          gl_FragColor = vec4(c, clamp(.12 + s*s*.9 + foam*.6, 0., .95)*edge); }` });
     const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); world.add(noCast(mesh)); mirrorHide.push(mesh); return mesh;
   }
   // kit.pool({ size: [w, d], at: [x, z], splash: [x, z], color }) → still water at street level: mirrors the scene, ripples out from the splash
@@ -3304,10 +3335,10 @@ function createKit(THREE, renderer) {
   }
   // kit.air.motes({ beams, count, size, strength }) → fine dust drifting inside those beams, in the beam's colour
   function motes(o = {}) {
-    const src = o.beams.userData, R = seeded(o.seed || 53), G = new THREE.Group(), s = o.size ?? .045;
-    airPoints(G, o.count ?? 420, i => { const b = src.beams[i % src.beams.length], t = .35 + R() * .62, off = (R() + R() + R() - 1.5) * b.w * (.6 + t * 2.2) * .55;
+    const src = o.beams.userData, R = seeded(o.seed || 53), G = new THREE.Group(), s = o.size ?? .028;
+    airPoints(G, o.count ?? 420, i => { const b = src.beams[i % src.beams.length], t = .35 + R() * .62, off = (R() + R() + R() - 1.5) * b.w * (.6 + t * 2.2) * .3;
       const side = new THREE.Vector3(0, 0, 1).cross(b.axis).normalize(), p = b.from.clone().addScaledVector(b.axis, b.len * t).addScaledVector(side, off);
-      p.z += (R() - .5) * 2.5; return { p: p.toArray(), v: [R() - .5, R() - .5, R() - .5], size: s * (.5 + R() * R() * 1.6), seed: R() }; },
+      p.z += (R() - .5) * 1.2; return { p: p.toArray(), v: [R() - .5, R() - .5, R() - .5], size: s * (.5 + R() * R() * 1.6), seed: R() }; },
       airMat(`attribute vec3 aVel, aInfo; uniform float uTime; varying float vSeed, vZ;
           void main(){ vSeed = aInfo.z; float k = uTime*.22 + vSeed*31.;
             vec3 w = position + vec3(sin(k + aVel.x*9.), sin(k*.7 + aVel.y*9.), cos(k*.9 + aVel.z*9.))*.3 + aVel*.05*uTime;
@@ -3407,11 +3438,19 @@ function createKit(THREE, renderer) {
     }
     gradeQ.u.tSrc.value = gradeRT.texture; gradeQ.u.uTime.value = time % 10; renderer.setRenderTarget(out); renderer.render(gradeQ.sc, postCam);
   }
+  // kit.shade({ at: [x, y, z], size: [w, h], flat, strength }) → soft ambient occlusion where surfaces meet (under eaves, stones, plants)
+  function shade(o = {}) {
+    const [w, h] = o.size || [1, 1], m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: o.strength ?? .5 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: o.flat ? 'uniform float uK; varying vec2 vUv; void main(){ float d = length(vUv - .5)*2.; gl_FragColor = vec4(0.,0.,0., uK*max(0., 1. - d*d)); }'
+        : 'uniform float uK; varying vec2 vUv; void main(){ gl_FragColor = vec4(0.,0.,0., uK*pow(vUv.y, 1.6)*smoothstep(0., .06, min(vUv.x, 1. - vUv.x))); }' });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); if (o.flat) q.rotation.x = -Math.PI / 2; q.position.set(...(o.at || [0, 0, 0])); q.renderOrder = 1; world.add(noCast(q)); return q;
+  }
   const air = { beams, motes, puffs, fireflies, halo };
 
   const motion = createVibeMotion(camera, state);
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, subsurf, softBox, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, shade, fractalTree, subsurf, softBox, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 

@@ -88,7 +88,8 @@ Reusable in any set, built in or custom; nothing changes unless called. Template
 | call | does |
 |---|---|
 | `undergrowth({ area: [x0, z0, x1, z1], y, density, avoid, seed })` | dense ground cover (grass, ferns, bushes, stones); start here for a full-looking map |
-| `foliage({ kind, count, at: (i, rnd) => [x, y, z] \| null, scale, seed })` | instanced `tree` `pine` `bush` `fern` `grass`, swaying with the wind |
+| `foliage({ kind, count, at: (i, rnd) => [x, y, z] \| null, scale, seed })` | instanced `tree` (fractal branching, one shape per seed) `pine` `bush` `fern` `grass` `reed` `lily`, swaying with the wind |
+| `fractalTree(seed)` · `shade({ at, size, flat, strength })` · `mat(…, { weather })` | branch and leaf geometry · soft contact shade under eaves, stones and plants · rain streaks, grime and lichen |
 | `subsurf({ size, seg, level, crease, jitter, seed, mat })` or `({ verts, faces, … })` | cage → Catmull-Clark subdivision surface, smooth shaded; `crease` 0 pebble, 1 soft stone, 2 readable edges; `level` 1 far or small, 2-3 close |
 | `softBox({ size, mat, crease, wobble, seed })` | plank, post, frame or block without hard edges |
 | `rock({ size, mat, seed, detail, rough, round, strata })` | subdivided cage pushed out of shape by noise: boulder, cliff, masonry stone |
