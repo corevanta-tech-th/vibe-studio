@@ -62,7 +62,7 @@ async def main(a):
                 elif u.startswith('file:'): await r.continue_()
                 else: await r.abort()
             await pg.route('**/*', route)
-            await pg.goto(base + ('?' + q if q else ''))
+            await pg.goto(base + ('?' + q if q else ''), timeout=READY_TIMEOUT_MS)   # the first draw can hold up the load event
             await pg.wait_for_function('window.vibe?.ready' if player else 'document.querySelector("canvas")', timeout=READY_TIMEOUT_MS)
             await pg.evaluate('document.fonts.ready.then(()=>true)')
             await pg.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
