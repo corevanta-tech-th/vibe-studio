@@ -2173,10 +2173,11 @@ function createKit(THREE, renderer) {
     reflCam.position.copy(_rv); reflCam.up.copy(_ru); reflCam.lookAt(_rt); reflCam.near = camera.near; reflCam.far = camera.far;
     reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask;
     U.uReflMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
-    const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); const inPond = mirrorHide.length + ponds.length > 0; if (inPond) U.tRefl.value = null; U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
+    const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
+    const inPond = mirrorHide.length + ponds.length > 0; if (inPond) U.tRefl.value = null;   // a pool is in the scene: never sample the mirror while drawing it (WebGL drops the draw)
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam);
-    U.uReflPass.value = 0; U.uReflOn.value = keep; if (inPond) U.tRefl.value = reflRT.texture;   // a texture can't be read while it is being drawn into
-    mirrorHide.forEach((o, i) => o.visible = shown[i]);
+    if (inPond) U.tRefl.value = reflRT.texture;
+    U.uReflPass.value = 0; U.uReflOn.value = keep; mirrorHide.forEach((o, i) => o.visible = shown[i]);
   }
 
   // ---------------- post pass + render ----------------
@@ -3266,7 +3267,9 @@ function createKit(THREE, renderer) {
     const G = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
     PLANTS[o.kind || 'bush'](o.seed || 41).forEach(([geo, color, sway, side]) => {
       const im = new THREE.InstancedMesh(geo, mat(color, null, { sway, side }), spots.length);
-      spots.forEach(([p, s, yaw, shade], i) => { m4.compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4); im.setColorAt(i, tint.setScalar(shade)); });
+      spots.forEach(([p, s, yaw, shade], i) => { m4.compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4);
+        const dry = hash3(i, o.seed || 41, 3);                                  // no two plants the same green: some yellowed, some deep
+        im.setColorAt(i, tint.setRGB(shade * (1 + Math.max(0, dry - .62) * 1.1), shade * (1 + (dry - .5) * .14), shade * (1 - (dry - .5) * .35))); });
       im.frustumCulled = false; G.add(im);
     });
     world.add(G); return G;
