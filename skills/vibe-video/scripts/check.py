@@ -30,6 +30,7 @@ def blank(im):
     return ImageStat.Stat(im.crop((0, h // 10, w, h * 3 // 5)).convert('L')).stddev[0] < 2
 
 SHOT_TIMEOUT_MS = 240_000
+READY_TIMEOUT_MS = 90_000   # a dense set takes a while to build and draw once without a GPU, longer while another page is still drawing
 
 async def main(a):
     ensure_three()
@@ -48,6 +49,9 @@ async def main(a):
             await pg.add_init_script("""
                 window.__vibePreview = true;
                 addEventListener('webglcontextlost', () => window.__lost = true, true);
+                // CSS animations (a caption's pop) run on the wall clock, not the clip's: end them at once, or a frozen view differs from shot to shot
+                const still = new CSSStyleSheet(); still.replaceSync('*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}');
+                document.adoptedStyleSheets = [still];
             """)
             pg.on('pageerror', lambda e: errs.append(f'[{q}] PAGEERROR {e}'))
             pg.on('console', lambda m: errs.append(f'[{q}] {m.text}') if m.type == 'error' and 'GPU stall' not in m.text and 'Failed to load resource' not in m.text else
@@ -59,7 +63,7 @@ async def main(a):
                 else: await r.abort()
             await pg.route('**/*', route)
             await pg.goto(base + ('?' + q if q else ''))
-            await pg.wait_for_function('window.vibe?.ready' if player else 'document.querySelector("canvas")', timeout=15000)
+            await pg.wait_for_function('window.vibe?.ready' if player else 'document.querySelector("canvas")', timeout=READY_TIMEOUT_MS)
             await pg.evaluate('document.fonts.ready.then(()=>true)')
             await pg.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
             return pg
