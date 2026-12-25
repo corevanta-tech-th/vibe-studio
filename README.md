@@ -58,7 +58,6 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), a full Instagram caption check that understands Thai hashtags and closing questions, the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
-| `carousel` | Multi-picture Instagram posts: slide-by-slide copy (cover, stake, one idea per slide, recap, one ask) checked in Thai or English, then built in code as 1080×1350 pictures with your own colours and logo. Never uploads or posts |
 | `motion-graphics` | Code-driven motion graphics: Thai kinetic captions timed to words, orbit cameras and object-based match cuts for explainers, launches and short videos (`kit.motion`) |
 
 | Agent | What it does |
@@ -82,29 +81,6 @@ Open one yourself: build the page, then add `?tech=caustics` (`refraction`, `cau
 
 ```
 .venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-realism.src.html outputs/realism/realism.html
-```
-
-## Carousel and caption examples
-
-The slides below come from one file, [`deck-example.json`](skills/carousel/assets/deck-example.json), with the plain default look. Your own colours and logo go in a theme file; see [carousel](skills/carousel/SKILL.md).
-
-![Eight example slides in Thai: cover, why it matters, four tips, a recap and a closing question](docs/examples/carousel-slides.jpg)
-
-```bash
-.venv/bin/python skills/carousel/scripts/carousel.py skills/carousel/assets/deck-example.json --out outputs/my-post
-```
-
-The caption check reads a whole Instagram caption and says what to fix. This one opens with a greeting, asks for two things and has six hashtags:
-
-```text
-WARN  opener    line one opens with "สวัสดี"; start with the point
-FAIL  hashtags  6 hashtags; Instagram allows 5 on a post, comments included
-WARN  ask       2 asks (comment, save); keep the one this post is for
-WARN  link      https://example.com cannot be tapped in a caption; put it in the profile
-```
-
-```bash
-.venv/bin/python skills/shorts/scripts/caption.py caption.txt --job B --keywords "รหัสผ่าน"
 ```
 
 ## Motion graphics
@@ -154,7 +130,7 @@ vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from ot
 - `director` is adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (https://github.com/wuwangzhang1216/DirectorSKILL), MIT licence, included as `skills/director/LICENSE`. The AI-generation parts were removed and a vibe-video translation step was added.
 - The hook step in `director` (`skills/director/references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (https://github.com/yaxeen/storytelling-skills), MIT licence, included as `skills/director/LICENSE-storytelling-skills`. Rewritten for vibe-video clips and a Thai audience.
 - The hook formula bank and scorer in `director` and the `shorts` skill (packaging, pace, retention, outlier and audit ideas, channel profile) are adapted from **youtube-agent-skill** by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, included as `skills/director/LICENSE-youtube-agent-skill` and `skills/shorts/LICENSE-youtube-agent-skill`. Rebuilt for 3D vertical clips and Thai; the comment-reply, upload-planning and chapter skills were left out.
-- `carousel` and the Instagram caption linter in `shorts` (`caption.py`) are adapted from **instagram-agent-skill** by Jake Schincariol (https://github.com/Jakeschincariol/instagram-agent-skill), MIT licence, included as `skills/carousel/LICENSE-instagram-agent-skill` and `skills/shorts/LICENSE-instagram-agent-skill`. Rebuilt for Thai; the other parts were left out (see `skills/carousel/references/adaptation.md`).
+- The Instagram caption linter in `shorts` (`caption.py`) is adapted from **instagram-agent-skill** by Jake Schincariol (https://github.com/Jakeschincariol/instagram-agent-skill), MIT licence, included as `skills/shorts/LICENSE-instagram-agent-skill`. Rebuilt for Thai; the other parts were left out (see `skills/shorts/references/adaptation.md`).
 - `vibe-video` and `audio` by ManaphatDev.
 - `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).

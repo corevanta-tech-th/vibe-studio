@@ -11,6 +11,6 @@ The root `LICENSE` (MIT) covers the original code and text of vibe-studio. The p
 | `skills/sfxwright` (bundled v0.6.2) | sfxwright by Mark Rogers, https://github.com/m4bwav/sfxwright | MIT | `skills/sfxwright/LICENSE` |
 | `skills/vibe-video/assets/models/psx-*.glb` | "[PS1/PSX] Character Basemesh Male / Female" by Firewarden | CC BY 4.0 (not MIT): clips that use the `psx` rig must credit them; `render.py` adds the credit | `skills/vibe-video/assets/models/LICENSE.txt` |
 | `skills/vibe-video/assets/fonts/kanit-*.woff2` | Kanit by Cadson Demak, via @fontsource/kanit | SIL Open Font License 1.1 (not MIT) | `skills/vibe-video/assets/fonts/LICENSE.txt` |
-| `skills/carousel` and `skills/shorts/scripts/caption.py` (adapted) | instagram-agent-skill by Jake Schincariol, https://github.com/Jakeschincariol/instagram-agent-skill | MIT | `skills/carousel/LICENSE-instagram-agent-skill`, `skills/shorts/LICENSE-instagram-agent-skill` |
+| `skills/shorts/scripts/caption.py` (adapted) | instagram-agent-skill by Jake Schincariol, https://github.com/Jakeschincariol/instagram-agent-skill | MIT | `skills/shorts/LICENSE-instagram-agent-skill` |
 
 Assets fetched at build time (Poly Haven, ambientCG) and character packs you import yourself (Quaternius, Kenney) are CC0. They are not stored in this repository; each build lists what it used in `<clip>.html.credits.txt`.

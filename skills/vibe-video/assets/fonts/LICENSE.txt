@@ -1,2 +1,2 @@
 Kanit by Cadson Demak — SIL Open Font License 1.1 (https://openfontlicense.org).
-Files from @fontsource/kanit (weights 500 and 800, Thai + Latin subsets). Free to embed in videos and pages.
+Files from @fontsource/kanit (weight 800, Thai + Latin subsets). Free to embed in videos and pages.

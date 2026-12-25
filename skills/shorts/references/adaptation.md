@@ -26,8 +26,14 @@ were left out, so a later change can tell a deliberate difference from an oversi
 | `yt-plan` | Upload calendar and series planning for a long-form channel. vibe-studio makes the clip; scheduling belongs to the user's own calendar. The Audit mode keeps the one useful part (rhythm beats volume). |
 | `yt-chapters` | Shorts, TikTok and Reels have no chapters. |
 
-The full Instagram caption linter (`shorts/scripts/caption.py`) came later, from the same author's
-instagram-agent-skill; see `../../carousel/references/adaptation.md`.
+## From instagram-agent-skill
+
+The full Instagram caption linter (`scripts/caption.py`, the **Caption** section of `SKILL.md`) came later, from
+`ig-caption` in the same author's *instagram-agent-skill* (https://github.com/Jakeschincariol/instagram-agent-skill,
+MIT, notice in `../LICENSE-instagram-agent-skill`, read at commit d03c56b). What changed: its hashtag pattern was A-Z only, so "#ข่าวไอที" was not counted; Thai and emoji tags count now, with one shared pattern in `thaitext.py`. The feed window ends at a complete phrase, because a cut at exactly 125 splits Thai words. Thai asks are recognised, and a closing question counts as the ask. Asks need the word that makes them one, so "แชร์ลูกโซ่" is not "share this". Tags that stop at a hyphen are flagged. What a script cannot judge (a Thai name) is a NOTE, not a warning.
+
+Nothing else in that set is used: the hook, pace, viral and audit parts already exist here, and the rest writes to
+other people or runs an account.
 
 ## Rules carried over unchanged
 
