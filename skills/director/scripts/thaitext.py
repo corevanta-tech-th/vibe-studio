@@ -54,13 +54,6 @@ def cells(text):
     return n
 
 
-def word_estimate(text):
-    """About how many words a line has. Thai has no spaces between words, so every 4 Thai cells count as one:
-    an ESTIMATE that matches the "3 words or ~12 Thai cells" rule for covers."""
-    thai = cells(''.join(THAI.findall(NUMBER.sub('', text))))
-    return len(LATIN_WORD.findall(text)) + len(NUMBER.findall(text)) + -(-thai // 4)
-
-
 def compact(text):
     """Lower-case, letters and digits only, Thai digits as Arabic: the form used to compare two texts."""
     text = text.translate(_THAI_DIGITS).lower()

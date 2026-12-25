@@ -7,7 +7,7 @@
     python caption.py - --json < caption.txt
 
 package.py checks a clip's title, cover and first caption line as one unit. This checks the full caption
-of any Instagram post: a Reel, one picture or a carousel. READY and REVIEW exit 0, FIX exits 1.
+of any Instagram post: a Reel or a picture post. READY and REVIEW exit 0, FIX exits 1.
 
   length     2,200 characters at most (Instagram's documented limit)
   feed       the text before "more". 125 characters is an ESTIMATE: the real cut moves with the phone, the

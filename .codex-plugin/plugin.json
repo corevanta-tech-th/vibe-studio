@@ -1,7 +1,7 @@
 {
   "name": "vibe-studio",
   "version": "0.9.0",
-  "description": "Vibe Studio by ManaphatDev. Automatic per-shot music, recorded SFX and 3D story production. Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections), audio (music, ambience, SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance), shorts (scored hooks, pace check before render, title/cover/caption package, Instagram caption check, retention and niche research) and carousel (multi-picture Instagram posts, copy checked in Thai and built in code). No AI image or video generation.",
+  "description": "Vibe Studio by ManaphatDev. Automatic per-shot music, recorded SFX and 3D story production. Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections), audio (music, ambience, SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance) and shorts (scored hooks, pace check before render, title/cover/caption package, Instagram caption check, retention and niche research). No AI image or video generation.",
   "author": {
     "name": "ManaphatDev"
   },
@@ -13,7 +13,6 @@
     "director",
     "storyboard",
     "shorts",
-    "carousel",
     "animation",
     "audio"
   ],
@@ -21,7 +20,7 @@
   "interface": {
     "displayName": "Vibe Studio by ManaphatDev",
     "shortDescription": "3D stories, automatic mood music and recorded SFX by ManaphatDev",
-    "longDescription": "Vibe Studio by ManaphatDev. Automatic per-shot music, recorded SFX and 3D story production. Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections), audio (music, ambience, SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance), shorts (scored hooks, pace check before render, title/cover/caption package, Instagram caption check, retention and niche research) and carousel (multi-picture Instagram posts, copy checked in Thai and built in code). No AI image or video generation.",
+    "longDescription": "Vibe Studio by ManaphatDev. Automatic per-shot music, recorded SFX and 3D story production. Direct and make short 3D story clips in code: a director's pass (beats, staging, shot list, 20 director styles), vibe-video (Three.js clips with film-grammar cameras, keyframed motion with weight, rainy nights with real lamps and wet reflections), audio (music, ambience, SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance) and shorts (scored hooks, pace check before render, title/cover/caption package, Instagram caption check, retention and niche research). No AI image or video generation.",
     "developerName": "ManaphatDev"
   }
 }
