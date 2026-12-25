@@ -56,6 +56,16 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 
 Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (optional, see the end).
 
+## Default look for new clips
+
+Unless the person names another look, every **new** clip and set is realistic. Template: `assets/example-waterfall.src.html`.
+
+- Style `real`; realism wins over stylised choices (true scale, material variation and wear, contact shadows, restrained bloom and grade). If it costs render time, take it and say how long it took.
+- **No boxy, hard-edged shapes.** Model from a simple cage with `kit.subsurf` / `kit.softBox` / `kit.rock` (subdivision surface, smooth shading, creases where wood, stone or frames must stay readable).
+- New materials: `kit.pbrProc` or CC0 PBR from the library; effects from `kit.air` + `kit.grade` (not the older beam, particle and bloom effects).
+- Dense maps: `kit.undergrowth` / `kit.foliage` (references/api.md "Dense nature").
+- Old looks (`ps1`, `n64`, `soft`, `toon` …) stay available when asked for by name. Existing clips and examples are not restyled.
+
 ## Workflow
 
 1. **Pick** (ask only what the request leaves open; otherwise choose and say so in one line):
@@ -88,7 +98,7 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 
 ## Rules that bite
 
-- New maps are dense: fill empty ground with `kit.undergrowth` / `kit.foliage` / `kit.rock` (references/api.md "Dense nature"); existing built-in sets stay as they are.
+- New maps follow "Default look for new clips"; existing built-in sets stay as they are.
 
 - Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch. Real-world assets too: `kit.environment` / `kit.surface` / `kit.pbr` / `kit.model` feed the same shader (references/api.md "Real-world CC0 assets"); never add GLTFLoader, RGBELoader or PMREM.
 - Need a material (wood, brick, rusty metal, cloth, roof tiles…)? Take it from the library first: `python3 scripts/cc0.py library` → `"wall": "tex:lib:brick/red"` in `/*@ASSETS*/` → `kit.pbr(ASSETS.wall, { fallback: '#9c4a36' })` or `kit.surface('wood', …)`. For toon, paper or painted styles (Arcane-like) add `~paint` so a photo texture doesn't fight the drawn look.

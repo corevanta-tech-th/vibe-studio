@@ -89,11 +89,15 @@ Reusable in any set, built in or custom; nothing changes unless called. Template
 |---|---|
 | `undergrowth({ area: [x0, z0, x1, z1], y, density, avoid, seed })` | dense ground cover (grass, ferns, bushes, stones); start here for a full-looking map |
 | `foliage({ kind, count, at: (i, rnd) => [x, y, z] \| null, scale, seed })` | instanced `tree` `pine` `bush` `fern` `grass`, swaying with the wind |
-| `rock({ size, mat, seed, detail, rough, round, strata })` | a block pushed out of shape by noise: boulder, cliff, masonry stone |
+| `subsurf({ size, seg, level, crease, jitter, seed, mat })` or `({ verts, faces, … })` | cage → Catmull-Clark subdivision surface, smooth shaded; `crease` 0 pebble, 1 soft stone, 2 readable edges; `level` 1 far or small, 2-3 close |
+| `softBox({ size, mat, crease, wobble, seed })` | plank, post, frame or block without hard edges |
+| `rock({ size, mat, seed, detail, rough, round, strata })` | subdivided cage pushed out of shape by noise: boulder, cliff, masonry stone |
 | `pbrProc('rock' \| 'wood' \| 'slate' \| 'moss')` | colour + normal + roughness maps made in code (no download) |
-| `mat(color, map, { triplanar, moss })` | project maps in world space (no UVs needed) · moss on upward faces |
+| `mat(color, map, { triplanar, moss, damp })` | maps in world space (no UVs needed) · moss on upward faces · dark glossy waterline |
 | `waterfall({ top, width, height, out })` · `pool({ size, at, splash })` | falling water · mirror pool at street level |
-| `shafts({ from, to, count, spread, strength })` · `mist({ at, radius, count, glow })` | light beams · looping spray, smoke or (`glow`) fireflies |
+| `air.beams({ from, to, color, count, strength })` · `air.motes({ beams })` | soft depth-aware light shafts · dust floating inside them |
+| `air.puffs({ at, radius, count, rise, size, alpha })` · `air.fireflies({ at, radius, count })` · `air.halo({ at, radius, color })` | mist, spray and smoke lit by sun, sky and lamps · fireflies · glow around a lamp |
+| `grade({ bloom, threshold, exposure, contrast, sat, vignette, shadows, highlights })` · `grade(null)` | wide bloom, filmic curve and split tone over the finished frame |
 
 ## Characters — `makeCharacter(opts)` → rig
 

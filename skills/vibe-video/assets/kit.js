@@ -84,7 +84,7 @@ function createKit(THREE, renderer) {
   uniform float useMap, ambK, uAffine, uBands, unlit, emisMask, uDiff, uAmb, uKey, uFill, uSpec, uSmoothN, uShadow, uPcf, uShadowTexel, uSpread, noFog, uTime, uWind, uCloud, scroll;
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
-  uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float triK, mossK; uniform vec3 mossCol;
+  uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float triK, mossK, dampK; uniform vec3 mossCol;
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld; varying vec3 vInst;
   float shadowTap(vec2 uv, float z){        // 4 depth compares blended by sub-texel position (bilinear PCF)
     vec2 tc = uv/uShadowTexel - .5, f = fract(tc), b = (floor(tc) + .5)*uShadowTexel; float t = uShadowTexel;
@@ -139,6 +139,8 @@ function createKit(THREE, renderer) {
     float rough = useRmap > .5 ? (triK > .5 ? triTex(rmap, triP, triW).g : texture2D(rmap, uv).g) : -1.;            // roughness map (grey; glTF metal-rough keeps it in g)
     if(mossK > 0.){ float mo = smoothstep(.45, .8, N.y + (vn(vWorld.xz*2.3 + vWorld.y)-.5)*.7)*mossK;
       base = mix(base, mossCol*(.7 + .6*vn(vWorld.xz*11.)), mo); if(rough >= 0.) rough = mix(rough, .95, mo); }
+    if(dampK > 0.){ float dm = (1. - smoothstep(.12, .75, vWorld.y + (vn(vWorld.xz*3.1)-.5)*.35))*dampK;   // damp stone at the waterline: darker and glossier
+      base *= 1. - .5*dm; if(rough >= 0.) rough = mix(rough, .2, dm); }
     // wet ground: floor-facing surfaces near street level get darker, glossier, puddled and reflective
     float floorK = smoothstep(.85, .97, N.y) * (1. - smoothstep(.06, .4, vWorld.y)), wet = uWet*floorK;
     float pm = wet > 0. ? uPuddle*smoothstep(.5, .6, vn(vWorld.xz*.42)*.65 + vn(vWorld.xz*1.3 + 3.)*.35)*floorK : 0.;
@@ -195,7 +197,7 @@ function createKit(THREE, renderer) {
         unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 },
         nmap: { value: nm }, useNmap: { value: nm ? 1 : 0 }, rmap: { value: rm }, useRmap: { value: rm ? 1 : 0 }, nScale: { value: o.normalScale ?? pb.normalScale ?? 1 },
         uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 },
-        triK: { value: o.triplanar ? 1 : 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
+        triK: { value: o.triplanar ? 1 : 0 }, dampK: { value: o.damp || 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
         rimK: { value: o.rim ?? 0 }, wrapK: { value: o.wrap ?? 0 }, sssCol: { value: new THREE.Vector3(...(o.sss || [0, 0, 0])) } } });
     return m;
   }
@@ -2145,13 +2147,13 @@ function createKit(THREE, renderer) {
   const glowRT = new THREE.WebGLRenderTarget(160, 120, { depthBuffer: false, type: THREE.HalfFloatType }); 
   const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: rt.texture }, uLow: { value: new THREE.Vector2(320, 240) }, uOn: { value: 1 }, uSmooth: { value: 0 }, uMode: { value: 0 }, uTime: { value: 0 },
-      tDepth: { value: rt.depthTexture }, uNear: { value: .05 }, uFar: { value: 260 }, uAo: { value: 0 }, uBloom: { value: 0 },
+      tAir: { value: null }, uAir: { value: 0 }, tDepth: { value: rt.depthTexture }, uNear: { value: .05 }, uFar: { value: 260 }, uAo: { value: 0 }, uBloom: { value: 0 },
       uFilmic: { value: 0 }, uSat: { value: 1 }, uContrast: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uBW: { value: 0 },
       uShTint: { value: new THREE.Vector3(1, 1, 1) }, uHiTint: { value: new THREE.Vector3(1, 1, 1) }, uFade: { value: 0 }, uFadeColor: { value: new THREE.Color('#000') },
       uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color('#fff') }, uChroma: { value: 0 }, uSpeed: { value: 0 },
       uShock: { value: new THREE.Vector4(0, 0, 0, 0) }, uImpact: { value: 0 }, uImpactPos: { value: new THREE.Vector3(.5, .5, 8) }, uImpactTint: { value: new THREE.Color('#fff') }, uFlashPos: { value: new THREE.Vector3(.5, .5, 0) }, uDof: { value: 0 }, uFocus: { value: 6 }, tGlow: { value: glowRT.texture }, uGlow: { value: 1 } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse, tDepth, tGlow; uniform float uGlow; uniform vec3 uImpactPos, uImpactTint, uFlashPos; uniform vec2 uLow; uniform float uOn, uSmooth, uMode, uTime, uNear, uFar, uAo, uBloom, uFilmic, uSat, uContrast, uVig, uGrain, uBW; uniform vec3 uShTint, uHiTint, uFadeColor, uFlashColor; uniform float uFade, uFlash, uChroma, uSpeed, uImpact, uDof, uFocus; uniform vec4 uShock; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tDepth, tGlow, tAir; uniform float uAir; uniform float uGlow; uniform vec3 uImpactPos, uImpactTint, uFlashPos; uniform vec2 uLow; uniform float uOn, uSmooth, uMode, uTime, uNear, uFar, uAo, uBloom, uFilmic, uSat, uContrast, uVig, uGrain, uBW; uniform vec3 uShTint, uHiTint, uFadeColor, uFlashColor; uniform float uFade, uFlash, uChroma, uSpeed, uImpact, uDof, uFocus; uniform vec4 uShock; varying vec2 vUv;
     float lin(vec2 uv){ float d = texture2D(tDepth, uv).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-d*(uFar-uNear)); }
     float coc(float z){ return uDof * clamp(abs(z - uFocus)/max(z, .01) * 1.6, 0., 1.) * uLow.y * .011; }   // blur radius in px: 0 at the focus distance
     vec3 dof(vec2 uv, vec3 c0){                // depth of field: golden-angle gather; samples only count where they are blurred too → sharp subject edges, no halo
@@ -2178,6 +2180,7 @@ function createKit(THREE, renderer) {
       vec3 c = texture2D(tDiffuse,uv).rgb;
       if(uDof>0.){ c = dof(uv, c); }
       if(uChroma>0.){ vec2 o = (vUv-.5)*uChroma/uLow*2.; c.r = texture2D(tDiffuse, uv+o).r; c.b = texture2D(tDiffuse, uv-o).b; }   // impact colour split
+      if(uAir>.5){ vec4 air = texture2D(tAir, vUv); c = c*(1.-air.a) + air.rgb; }   // atmosphere (kit.air)
       c = mix(c*12.92, 1.055*pow(max(c,vec3(0.)), vec3(1./2.4)) - .055, step(.0031308, c));   // linear → sRGB: colours now match their hex values
       if(uMode>1.5 && uMode<2.5){ c.r = texture2D(tDiffuse, uv+vec2(.003,0.)).r; c.b = texture2D(tDiffuse, uv-vec2(.003,0.)).b;   // VHS
         c *= .9+.1*mod(floor(vUv.y*uLow.y),2.); c = mix(vec3(dot(c,vec3(.3,.59,.11))), c, .8);
@@ -2933,7 +2936,10 @@ function createKit(THREE, renderer) {
     shadowPass(); reflectionPass();
     renderer.setRenderTarget(rt); scene.overrideMaterial = VIEW_MAT; renderer.render(scene, camera); scene.overrideMaterial = null;
     glowPass();
-    renderer.setRenderTarget(out); renderer.render(postScene, postCam);
+    const pu = post.material.uniforms; pu.uAir.value = airPass() ? 1 : 0; if (pu.uAir.value) pu.tAir.value = airRT.texture;
+    if (gradeOpt) { const v = renderer.getDrawingBufferSize(_mbSize); if (!gradeRT) gradeRT = new THREE.WebGLRenderTarget(v.x, v.y, HALF); if (gradeRT.width !== v.x || gradeRT.height !== v.y) gradeRT.setSize(v.x, v.y); }
+    renderer.setRenderTarget(gradeOpt ? gradeRT : out); renderer.render(postScene, postCam);
+    if (gradeOpt) gradePass(out, grainT);
   }
   // ---------------- motion blur: temporal accumulation ----------------
   // ?mb=N draws N sub-frames spread over a shutter window (?shutter=<seconds>, render.py sends half a frame = 180°) and averages them.
@@ -3072,20 +3078,68 @@ function createKit(THREE, renderer) {
     const h = (i, j, k) => hash3(xi + i, yi + j, zi + k);
     return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w);
   }
+  // ---------------- subdivision surface (Catmull-Clark) with creases: model from a simple cage, smooth shaded ----------------
+  function catmullClark(V, F, C, levels) {                   // V: [x,y,z][], F: index loops (closed mesh), C: Map 'a_b' → crease sharpness
+    const key = (a, b) => (a < b ? a + '_' + b : b + '_' + a), add = (o, p, k = 1) => { o[0] += p[0] * k; o[1] += p[1] * k; o[2] += p[2] * k; return o; };
+    for (let l = 0; l < levels; l++) {
+      const fp = F.map(f => { const c = [0, 0, 0]; f.forEach(i => add(c, V[i], 1 / f.length)); return c; }), E = new Map();
+      F.forEach((f, fi) => f.forEach((a, i) => { const b = f[(i + 1) % f.length], k = key(a, b); let e = E.get(k); if (!e) E.set(k, e = { a, b, f: [], s: C.get(k) || 0 }); e.f.push(fi); }));
+      const near = V.map(() => ({ F: [], E: [] })); F.forEach((f, fi) => f.forEach(i => near[i].F.push(fi))); E.forEach(e => { near[e.a].E.push(e); near[e.b].E.push(e); });
+      const out = V.map((v, i) => {
+        const n = near[i].E.length, sharp = near[i].E.filter(e => e.s > 0), q = [0, 0, 0];
+        near[i].F.forEach(f => add(q, fp[f], 1 / near[i].F.length / n));
+        near[i].E.forEach(e => add(add(q, V[e.a], 1 / n / n), V[e.b], 1 / n / n));
+        add(q, v, (n - 3) / n);
+        if (sharp.length < 2) return q;
+        const t = Math.min(1, sharp.reduce((m, e) => m + e.s, 0) / sharp.length), h = [0, 0, 0];
+        if (sharp.length > 2) add(h, v); else { add(h, v, .75); sharp.forEach(e => add(h, V[e.a === i ? e.b : e.a], .125)); }
+        return add(add([0, 0, 0], q, 1 - t), h, t);
+      });
+      const NC = new Map(), fi0 = out.length; fp.forEach(c => out.push(c));
+      E.forEach(e => { const mid = add(add([0, 0, 0], V[e.a], .5), V[e.b], .5), sm = add(add(add(add([0, 0, 0], V[e.a], .25), V[e.b], .25), fp[e.f[0]], .25), fp[e.f[1] ?? e.f[0]], .25), t = Math.min(1, e.s);
+        e.i = out.length; out.push(add(add([0, 0, 0], sm, 1 - t), mid, t)); if (e.s > 1) { NC.set(key(e.a, e.i), e.s - 1); NC.set(key(e.i, e.b), e.s - 1); } });
+      const nf = []; F.forEach((f, fi) => f.forEach((a, i) => { const n = f.length; nf.push([a, E.get(key(a, f[(i + 1) % n])).i, fi0 + fi, E.get(key(f[(i + n - 1) % n], a)).i]); }));
+      V = out; F = nf; C = NC;
+    }
+    return { V, F };
+  }
+  function boxCage([w, h, d], [nx, ny, nz]) {                // a box as quads with shared vertices; `edge` lists the edges on the box's own edges
+    const V = [], F = [], at = new Map(), on = [], N = [nx, ny, nz], size = [w, h, d];
+    const vert = c => { const k = c.join(); if (!at.has(k)) { at.set(k, V.length); V.push(c.map((v, a) => (v / N[a] - .5) * size[a])); on.push(c.map((v, a) => (v === 0 || v === N[a]))); } return at.get(k); };
+    [0, 1, 2].forEach(a => { const b = (a + 1) % 3, c = (a + 2) % 3; [0, 1].forEach(side => { for (let i = 0; i < N[b]; i++) for (let j = 0; j < N[c]; j++) {
+      const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([u, v]) => { const p = [0, 0, 0]; p[a] = side * N[a]; p[b] = u; p[c] = v; return vert(p); }); F.push(side ? q : q.reverse()); } }); });
+    const edge = []; F.forEach(f => f.forEach((a, i) => { const b = f[(i + 1) % 4]; if (on[a].filter((x, k) => x && on[b][k] && V[a][k] === V[b][k]).length >= 2) edge.push([a, b]); }));
+    return { V, F, edge };
+  }
+  // kit.subsurf({ size, seg, level, crease, jitter, seed, mat }) or ({ verts, faces, … }) → cage → Catmull-Clark → smooth-shaded mesh.
+  //   crease 0 = pebble-round · 1 = soft stone · 2 = plank or frame whose edges stay readable. level 1 for small or far things, 2-3 close up.
+  function subsurf(o = {}) {
+    const R = seeded(o.seed || 1), level = o.level ?? 2, cage = o.verts ? { V: o.verts, F: o.faces, edge: o.faces.flatMap(f => f.map((a, i) => [a, f[(i + 1) % f.length]])) } : boxCage(o.size || [1, 1, 1], o.seg || [2, 2, 2]);
+    const j = o.jitter ?? 0, V = cage.V.map(v => v.map(c => c + (R() - .5) * j * 2)), C = new Map();
+    if (o.crease) cage.edge.forEach(([a, b]) => C.set(a < b ? a + '_' + b : b + '_' + a, o.crease));
+    const m = catmullClark(V, cage.F, C, level), g = new THREE.BufferGeometry(), idx = [];
+    m.F.forEach(f => { for (let i = 1; i < f.length - 1; i++) idx.push(f[0], f[i], f[i + 1]); });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(m.V.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(m.V.length * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g, o.mat || mat('#8a7a66'));
+  }
   // kit.rock({ size: [w, h, d], mat, seed, rough, detail, strata }) → a block pushed out of shape by noise (boulder, cliff chunk, masonry stone)
   function rock(o = {}) {
     const [w, h, d] = o.size || [1, 1, 1], n = o.detail ?? 10, k = o.rough ?? .22, sd = (o.seed || 1) * 13.7;
-    const g = new THREE.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3();
+    const level = o.level ?? (n <= 7 ? 2 : n <= 16 ? 3 : 4), seg = level >= 4 ? 3 : 2;
+    const mesh = subsurf({ size: [w * 1.06, h * 1.06, d * 1.06], seg: [seg, seg, seg], level, crease: 1.6 * (1 - (o.round ?? .45)), jitter: Math.min(w, h, d) * k * .45, seed: (o.seed || 1) + 3, mat: o.mat || mat('#77756f') });
+    const g = mesh.geometry, P = g.attributes.position;
     for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i);
-      q.copy(v).normalize().multiplyScalar(.62); v.lerp(q, o.round ?? .45);                                   // soften the box corners
-      const x = v.x * w, y = v.y * h, z = v.z * d, s = 1.6 / Math.max(.4, Math.min(w, h, d));
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), s = 1.6 / Math.max(.4, Math.min(w, h, d));
       let f = noise3(x * s * .6 + sd, y * s * .6, z * s * .6) * .65 + noise3(x * s * 1.7, y * s * 1.7 + sd, z * s * 1.7) * .25 + noise3(x * s * 4, y * s * 4, z * s * 4 + sd) * .1 - .5;
       if (o.strata) f += (noise3(sd, y * 2.4, 0) - .5) * .45;                                                // horizontal rock layers
       P.setXYZ(i, x * (1 + f * k * 2), y * (1 + f * k), z * (1 + f * k * 2));
     }
-    g.computeVertexNormals();
-    return new THREE.Mesh(g, o.mat || mat('#77756f'));
+    g.computeVertexNormals(); return mesh;
+  }
+  // kit.softBox({ size: [w, h, d], mat, crease, wobble, seed, level }) → plank, post or frame: a creased subdivision cage, slightly uneven
+  function softBox(o = {}) {
+    const size = o.size || [1, 1, 1];
+    return subsurf({ size, seg: [2, 2, 2], level: o.level ?? 2, crease: o.crease ?? 1.6, jitter: o.wobble ?? .012, seed: o.seed, mat: o.mat });
   }
   // kit.pbrProc('rock' | 'wood' | 'slate' | 'moss') → colour texture carrying its own normal + roughness maps: mat('#fff', tex, { triplanar: true })
   const procCache = {};
@@ -3131,7 +3185,10 @@ function createKit(THREE, renderer) {
       for (let i = 0; i < 700; i++) { const u = R() * 2 - 1, a = R() * 6.283, r = Math.cbrt(R()), q = Math.sqrt(1 - u * u);
         leaves.push(new THREE.CircleGeometry(.14, 5).scale(1, .6, 1).rotateX(R() * 2.4 - 1.2).rotateY(R() * 6.283).translate(q * Math.cos(a) * r * 1.35, 2.75 + u * r * .95, q * Math.sin(a) * r * 1.35)); }
       return [[new THREE.CylinderGeometry(.1, .2, 2.3, 7).translate(0, 1.15, 0), '#4a3424', 0], [joinGeos(leaves), '#4f8436', .25, THREE.DoubleSide]]; },
-    bush: () => [[joinGeos([[0, .3, 0, .42], [.3, .22, .1, .3], [-.28, .2, -.08, .32], [.02, .5, -.05, .26]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z))), '#3f7034', .3]],
+    bush: () => { const R = seeded(9), leaves = [];                        // leafy shrub: many small blades, ragged outline
+      for (let i = 0; i < 260; i++) { const a = R() * 6.283, u = R(), r = Math.cbrt(R()) * .5;
+        leaves.push(new THREE.CircleGeometry(.085, 5).scale(1, .55, 1).rotateX(R() * 2.6 - 1.3).rotateY(R() * 6.283).translate(Math.cos(a) * r, .08 + u * .55 * (1 - r), Math.sin(a) * r)); }
+      return [[joinGeos(leaves), '#47772f', .3, THREE.DoubleSide]]; },
     fern: () => [[joinGeos([...Array(9)].map((_, i) => new THREE.ConeGeometry(.09, .85, 3).translate(0, .42, 0).rotateZ(.95).rotateY(i * .7))), '#4f8a36', .7]],
     grass: () => [[joinGeos([...Array(7)].map((_, i) => new THREE.ConeGeometry(.028, .55, 3).translate(0, .27, 0).rotateZ(.15 + (i % 3) * .2).rotateY(i * .9))), '#6d9c3e', .9]]
   };
@@ -3195,18 +3252,6 @@ function createKit(THREE, renderer) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, .006, z);
     world.add(noCast(mesh)); mirrorHide.push(mesh); U.uReflOn.value = 1; return mesh;       // uReflOn alone runs the mirror pass; dry ground is unchanged
   }
-  // kit.shafts({ from: [x, y, z], to: [x, y, z], color, count, spread, strength }) → soft sun or moon beams seen in mist
-  function shafts(o = {}) {
-    const from = new THREE.Vector3(...(o.from || [-10, 18, -6])), to = new THREE.Vector3(...(o.to || [0, 0, 0])), R = seeded(o.seed || 17), G = new THREE.Group();
-    const spread = o.spread ?? 5, n = o.count ?? 6;
-    for (let i = 0; i < n; i++) {
-      const aim = to.clone().add(new THREE.Vector3((R() - .5) * spread * 2, 0, (R() - .5) * spread)), dir = aim.clone().sub(from), len = dir.length(); dir.normalize();
-      const m = beamMat(o.color || '#ffe7b0', (o.strength ?? 1) * (.6 + R() * .8)); m.uniforms.uH.value = len;
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(.12, .45 + R() * 1.1, len, 20, 1, true), m);
-      c.position.copy(from).addScaledVector(dir, len / 2); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); G.add(noCast(c)); mirrorHide.push(c);
-    }
-    world.add(G); return G;
-  }
   // kit.undergrowth({ area: [x0, z0, x1, z1], y, density, avoid: [[x, z, r]], seed }) → dense ground cover (grass, ferns, bushes, stones) for any map
   function undergrowth(o = {}) {
     const [x0, z0, x1, z1] = o.area || [-10, -10, 10, 10], y = o.y ?? 0, d = o.density ?? 1, sd = o.seed || 7, A = Math.abs((x1 - x0) * (z1 - z0)), G = new THREE.Group();
@@ -3216,18 +3261,157 @@ function createKit(THREE, renderer) {
     for (let i = 0; i < Math.round(A * .25 * d); i++) { const p = at(i, R); if (!p) continue; const s = .3 + R(), m = stones[i % 4].clone(); m.position.set(p[0], p[1] + .05 * s, p[2]); m.rotation.y = R() * 6.283; m.scale.setScalar(s); G.add(m); }
     world.add(G); return G;
   }
-  // kit.mist({ at: [x, y, z], radius, count, rise, size, alpha, color }) → drifting spray that loops for the whole clip
-  function mist(o = {}) {
-    const R = seeded(o.seed || 29), rr2 = (a, b) => a + (b - a) * R(), r = o.radius ?? 1.6, s = o.size ?? 1;
-    if (o.glow) return emit({ at: o.at || [0, 0, 0], loop: 1, t: -10, count: o.count ?? 40, life: [3, 5], pos: () => [rr2(-r, r), rr2(.2, 2.6), rr2(-r, r)], vel: () => [rr2(-.1, .1), rr2(-.05, .1), rr2(-.1, .1)],
-      wobble: .6, size: [.06 * s, .11 * s], c0: o.color || '#f6ff9a', c1: '#b8ff5a', add: 1, flicker: 1, tex: 'glow', glow: 1, fadeIn: .4, seed: o.seed });   // fireflies held in one place
-    return emit({ at: o.at || [0, 0, 0], loop: 1, t: -10, count: o.count ?? 60, life: [2, 3.6], pos: () => [rr2(-r, r), rr2(0, .4), rr2(-r, r) * .5],
-      vel: () => [rr2(-.35, .35), rr2(.15, o.rise ?? .8), rr2(.05, .45)], size: [.7 * s, 1.3 * s], grow: 1.4, c0: o.color || '#dcecf5', alpha: o.alpha ?? .2, tex: 'puff', spin: .5, lit: 1, fadeIn: .25, seed: o.seed });
+  // ---------------- air: depth-aware atmosphere (opt-in) — beams, dust, mist and smoke, fireflies, halos ----------------
+  // Drawn after the scene into their own buffer (layer 3), where they can read scene depth and fade softly into surfaces.
+  // Everything is a pure function of U.uTime. Colours are premultiplied: alpha 0 = pure light, alpha > 0 = covers what is behind.
+  const AIR_LAYER = 3, AIR = { depth: { value: null }, res: { value: new THREE.Vector2(1, 1) } };
+  const airNoise = `float an(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.5), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.5),
+            c = fract(sin(dot(i+vec2(0,1), vec2(127.1,311.7)))*43758.5), d = fract(sin(dot(i+vec2(1,1), vec2(127.1,311.7)))*43758.5);
+      return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }`;
+  const airDepth = `uniform sampler2D tDepth; uniform vec2 uRes; varying float vZ;
+    float soft(float dist){ float d = texture2D(tDepth, gl_FragCoord.xy/uRes).r; float n = .05, f = 260.; float z = 2.*n*f/(f + n - (d*2. - 1.)*(f - n)); return clamp((z - vZ)/dist, 0., 1.); }`;
+  const airMat = (vs, fs, uniforms) => new THREE.ShaderMaterial({ vertexShader: 'uniform vec2 uRes;\n' + vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { tDepth: AIR.depth, uRes: AIR.res, uTime: U.uTime, ...uniforms } });
+  const airAdd = (obj, G) => { obj.frustumCulled = false; obj.layers.set(AIR_LAYER); G.add(obj); return obj; };
+  function airPoints(G, n, fill, mat) {                      // fill(i) → { p, v, size, life, seed }
+    const P = [], V = [], A = [];
+    for (let i = 0; i < n; i++) { const q = fill(i); P.push(...q.p); V.push(...(q.v || [0, 0, 0])); A.push(q.size, q.life || 1, q.seed); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('aVel', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(A, 3));
+    return airAdd(new THREE.Points(g, mat), G);
   }
+  // kit.air.beams({ from, to, color, count, spread, width, strength, seed }) → soft-edged, slowly breathing shafts of light
+  function beams(o = {}) {
+    const from = new THREE.Vector3(...(o.from || [-10, 18, -6])), to = new THREE.Vector3(...(o.to || [0, 0, 0])), R = seeded(o.seed || 17), G = new THREE.Group();
+    const spread = o.spread ?? 5, n = o.count ?? 6, col = new THREE.Color(o.color || '#ffe7b0'); G.userData.beams = []; G.userData.color = col;
+    for (let i = 0; i < n; i++) {
+      const aim = to.clone().add(new THREE.Vector3((i / Math.max(1, n - 1) - .5) * spread * 2 + (R() - .5), 0, (R() - .5) * spread));
+      const axis = aim.clone().sub(from), len = axis.length(); axis.normalize(); const w = (o.width ?? 1.1) * (.5 + R());
+      G.userData.beams.push({ from: from.clone(), axis, len, w });
+      const geo = new THREE.PlaneGeometry(1, 1, 1, 24);
+      airAdd(new THREE.Mesh(geo, airMat(`uniform vec3 uFrom, uAxis; uniform float uLen, uW; varying vec2 vQ; varying float vZ;
+          void main(){ float t = .5 - position.y; vec3 c = uFrom + uAxis*uLen*t; vec3 side = normalize(cross(uAxis, cameraPosition - c));
+            vec3 w = c + side*position.x*uW*(.6 + t*2.2); vQ = vec2(position.x*2., t); vec4 mv = viewMatrix*vec4(w,1.); vZ = -mv.z; gl_Position = projectionMatrix*mv; }`,
+        `uniform float uTime, uK, uSeed; uniform vec3 uCol; varying vec2 vQ; ${airNoise} ${airDepth}
+          void main(){ float edge = exp(-vQ.x*vQ.x*4.5) - exp(-4.5); float along = smoothstep(.04, .4, vQ.y)*(1. - smoothstep(.8, 1., vQ.y));
+            float streak = .55 + .9*an(vec2(vQ.x*5. + uSeed + uTime*.12, uTime*.07 + uSeed)) ;
+            float a = max(edge, 0.)*along*streak*uK*soft(2.5)*smoothstep(1., 6., vZ); gl_FragColor = vec4(uCol*a, 0.); }`,
+        { uFrom: { value: from.clone() }, uAxis: { value: axis }, uLen: { value: len }, uW: { value: w }, uCol: { value: col }, uK: { value: (o.strength ?? .22) * (.6 + R() * .8) }, uSeed: { value: R() * 40 } })), G);
+    }
+    world.add(G); return G;
+  }
+  // kit.air.motes({ beams, count, size, strength }) → fine dust drifting inside those beams, in the beam's colour
+  function motes(o = {}) {
+    const src = o.beams.userData, R = seeded(o.seed || 53), G = new THREE.Group(), s = o.size ?? .045;
+    airPoints(G, o.count ?? 420, i => { const b = src.beams[i % src.beams.length], t = .35 + R() * .62, off = (R() + R() + R() - 1.5) * b.w * (.6 + t * 2.2) * .55;
+      const side = new THREE.Vector3(0, 0, 1).cross(b.axis).normalize(), p = b.from.clone().addScaledVector(b.axis, b.len * t).addScaledVector(side, off);
+      p.z += (R() - .5) * 2.5; return { p: p.toArray(), v: [R() - .5, R() - .5, R() - .5], size: s * (.5 + R() * R() * 1.6), seed: R() }; },
+      airMat(`attribute vec3 aVel, aInfo; uniform float uTime; varying float vSeed, vZ;
+          void main(){ vSeed = aInfo.z; float k = uTime*.22 + vSeed*31.;
+            vec3 w = position + vec3(sin(k + aVel.x*9.), sin(k*.7 + aVel.y*9.), cos(k*.9 + aVel.z*9.))*.3 + aVel*.05*uTime;
+            vec4 mv = viewMatrix*vec4(w,1.); vZ = -mv.z; gl_Position = projectionMatrix*mv; gl_PointSize = max(1.5, aInfo.x*projectionMatrix[1][1]*uRes.y*.5/vZ); }`,
+        `uniform float uTime, uK; uniform vec3 uCol; uniform vec2 dummy; varying float vSeed; ${airDepth}
+          void main(){ vec2 q = gl_PointCoord - .5; float d = dot(q,q)*4.; float a = max(0., 1. - d)*(.45 + .55*sin(uTime*(.8 + vSeed) + vSeed*40.)*.5 + .275)*uK*soft(.6); gl_FragColor = vec4(uCol*a, 0.); }`,
+        { uCol: { value: src.color }, uK: { value: o.strength ?? .8 } }));
+    world.add(G); return G;
+  }
+  // kit.air.puffs({ at, radius, count, rise, drift, size, grow, alpha, life, color }) → mist, spray or smoke lit by sun, sky and lamps
+  function puffs(o = {}) {
+    const R = seeded(o.seed || 29), G = new THREE.Group(), at = o.at || [0, 0, 0], r = o.radius ?? 1.6, size = o.size ?? 1.2, life = o.life ?? 3.2, rr2 = (a, b) => a + (b - a) * R();
+    airPoints(G, o.count ?? 60, i => ({ p: [at[0] + rr2(-r, r), at[1] + rr2(0, .25), at[2] + rr2(-r, r) * .4], v: [rr2(-.2, .2) + (o.drift ?? 0), (o.rise ?? .6) * rr2(.5, 1.2), rr2(0, .25)],
+        size: size * rr2(.6, 1.2), life: life * rr2(.75, 1.25), seed: R() }),
+      airMat(`attribute vec3 aVel, aInfo; uniform float uTime, uGrow, uAlpha; uniform vec4 uLampPos[8]; uniform vec3 uLampCol[8]; uniform float uLampN; varying float vSeed, vZ, vA; varying vec3 vLamp;
+          void main(){ vSeed = aInfo.z; float age = fract(uTime/aInfo.y + vSeed), t = age*aInfo.y; vec3 w = position + aVel*t + vec3(sin(t*1.3 + vSeed*20.), 0., 0.)*.12*age;
+            vLamp = vec3(0.); for(int i=0;i<8;i++){ if(float(i) >= uLampN) break; vec3 L = uLampPos[i].xyz - w; vLamp += uLampCol[i]/(dot(L,L) + 3.)*.18; }
+            vA = uAlpha*smoothstep(0., .2, age)*(1. - smoothstep(.45, 1., age)); vec4 mv = viewMatrix*vec4(w,1.); vZ = -mv.z; gl_Position = projectionMatrix*mv;
+            gl_PointSize = min(512., aInfo.x*(1. + uGrow*age)*projectionMatrix[1][1]*uRes.y*.5/vZ); }`,
+        `uniform float uTime, uDiff, uAmb; uniform vec3 uCol, uSky, uSunColor; varying float vSeed, vA; varying vec3 vLamp; ${airNoise} ${airDepth}
+          void main(){ vec2 q = gl_PointCoord - .5; float n = an(q*5. + vSeed*30. + vec2(0., uTime*.35))*.65 + an(q*11. - vSeed*17.)*.35;
+            float a = smoothstep(.5, .08, length(q) + (n - .5)*.28)*(.45 + n)*vA*soft(1.2);
+            vec3 light = uSky*(uAmb*1.5 + .1) + uSunColor*uDiff*(.35 + .5*(.5 - q.y)) + vLamp; gl_FragColor = vec4(uCol*light*a, a); }`,
+        { uGrow: { value: o.grow ?? 1.4 }, uAlpha: { value: o.alpha ?? .22 }, uCol: { value: new THREE.Color(o.color || '#dcecf5') }, uSky: U.uSky, uSunColor: U.uSunColor, uDiff: U.uDiff, uAmb: U.uAmb,
+          uLampPos: U.uLampPos, uLampCol: U.uLampCol, uLampN: U.uLampN }));
+    world.add(G); return G;
+  }
+  // kit.air.fireflies({ at, radius, height, count, color }) → slow wandering points with a halo, blinking softly
+  function fireflies(o = {}) {
+    const R = seeded(o.seed || 61), G = new THREE.Group(), at = o.at || [0, 0, 0], r = o.radius ?? 3;
+    airPoints(G, o.count ?? 18, () => ({ p: [at[0] + (R() - .5) * 2 * r, at[1] + .2 + R() * (o.height ?? 2), at[2] + (R() - .5) * r], v: [R(), R(), R()], size: .22 + R() * .14, seed: R() }),
+      airMat(`attribute vec3 aVel, aInfo; uniform float uTime; varying float vB, vZ;
+          void main(){ float s = aInfo.z, k = uTime*(.35 + s*.3) + s*40.;
+            vec3 w = position + vec3(sin(k + aVel.x*9.) + .4*sin(k*2.3), .6*sin(k*1.4 + aVel.y*9.), cos(k*.8 + aVel.z*9.))*.45;
+            vB = smoothstep(-.4, .7, sin(uTime*(1.1 + s*1.5) + s*60.)); vec4 mv = viewMatrix*vec4(w,1.); vZ = -mv.z; gl_Position = projectionMatrix*mv;
+            gl_PointSize = max(3., aInfo.x*projectionMatrix[1][1]*uRes.y*.5/vZ); }`,
+        `uniform vec3 uCol; varying float vB; ${airDepth}
+          void main(){ float d = length(gl_PointCoord - .5)*2.; float a = (smoothstep(.22, .04, d)*1.6 + exp(-d*d*5.)*.45*step(d, 1.))*(.15 + .85*vB)*soft(.4); gl_FragColor = vec4(uCol*a, 0.); }`,
+        { uCol: { value: new THREE.Color(o.color || '#d8ff7a') } }));
+    world.add(G); return G;
+  }
+  // kit.air.halo({ at, radius, color, strength }) → the glow around a lamp, window or moon
+  function halo(o = {}) {
+    const G = new THREE.Group();
+    airPoints(G, 1, () => ({ p: o.at || [0, 0, 0], size: (o.radius ?? 1) * 2, seed: 0 }),
+      airMat(`attribute vec3 aInfo; varying float vZ; void main(){ vec4 mv = viewMatrix*vec4(position,1.); vZ = -mv.z - aInfo.x*.35; gl_Position = projectionMatrix*mv; gl_PointSize = min(512., aInfo.x*projectionMatrix[1][1]*uRes.y*.5/-mv.z); }`,
+        `uniform vec3 uCol; uniform float uK; ${airDepth} void main(){ float d = length(gl_PointCoord - .5)*2.; float a = max(0., exp(-d*d*4.) - exp(-4.))*uK*soft(.8); gl_FragColor = vec4(uCol*a, 0.); }`,
+        { uCol: { value: new THREE.Color(o.color || '#ffb45a') }, uK: { value: o.strength ?? .5 } }));
+    world.add(G); return G;
+  }
+  // ---------------- cine grade (opt-in): wide multi-scale bloom, filmic curve, split tone, vignette, grain — kit.grade({ … }) · kit.grade(null) ----------------
+  let gradeOpt = null, gradeRT = null, airRT = null; const mips = [];
+  const quad = (fs, uniforms) => { const m = new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }', fragmentShader: fs });
+    const sc = new THREE.Scene(); sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); return { sc, m, u: m.uniforms }; };
+  const downQ = quad(`uniform sampler2D tSrc; uniform vec2 uPx; uniform float uThr; varying vec2 vUv;
+      void main(){ vec3 c = vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec3 s = texture2D(tSrc, vUv + vec2(float(i),float(j))*uPx*1.5).rgb;
+          if(uThr > 0.) s *= smoothstep(uThr, uThr + .25, max(s.r, max(s.g*.95, s.b*.7))); c += s*(i == 0 ? 2. : 1.)*(j == 0 ? 2. : 1.); }
+        gl_FragColor = vec4(c/16., 1.); }`, { tSrc: { value: null }, uPx: { value: new THREE.Vector2() }, uThr: { value: 0 } });
+  const gradeQ = quad(`uniform sampler2D tSrc, t0, t1, t2, t3; uniform float uBloom, uExposure, uContrast, uSat, uVig, uGrain, uTime; uniform vec3 uSh, uHi; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tSrc, vUv).rgb;
+        c += (texture2D(t0, vUv).rgb*.35 + texture2D(t1, vUv).rgb*.55 + texture2D(t2, vUv).rgb*.75 + texture2D(t3, vUv).rgb*.9)*uBloom;
+        c *= uExposure; c = mix(c, (c*(2.51*c + .03))/(c*(2.43*c + .59) + .14), .55);
+        float l = dot(c, vec3(.299,.587,.114)); c *= mix(uSh, uHi, smoothstep(.08, .7, l));
+        c = mix(vec3(dot(c, vec3(.299,.587,.114))), c, uSat); c = (c - .42)*uContrast + .42;
+        c *= 1. - uVig*smoothstep(.35, .95, length((vUv - .5)*vec2(.9, 1.1))*1.15);
+        c += (fract(sin(dot(gl_FragCoord.xy + uTime*61., vec2(12.9898,78.233)))*43758.5453) - .5)*uGrain;
+        gl_FragColor = vec4(c, 1.); }`,
+    { tSrc: { value: null }, t0: { value: null }, t1: { value: null }, t2: { value: null }, t3: { value: null }, uBloom: { value: .8 }, uExposure: { value: 1 }, uContrast: { value: 1.08 },
+      uSat: { value: 1.08 }, uVig: { value: .35 }, uGrain: { value: .02 }, uTime: { value: 0 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) } });
+  function grade(o) {
+    gradeOpt = o || null; if (!o) return;
+    const u = gradeQ.u; u.uBloom.value = o.bloom ?? .8; u.uExposure.value = o.exposure ?? 1; u.uContrast.value = o.contrast ?? 1.08; u.uSat.value = o.sat ?? 1.08;
+    u.uVig.value = o.vignette ?? .35; u.uGrain.value = o.grain ?? .02; u.uSh.value.set(...(o.shadows || [1, 1, 1])); u.uHi.value.set(...(o.highlights || [1, 1, 1]));
+    downQ.thr = o.threshold ?? .62;
+  }
+  const HALF = { depthBuffer: false, type: THREE.HalfFloatType };
+  function airPass() {                                       // atmosphere over the lit scene, in place in rt's colour (read through airRT)
+    let any = false; world.traverseVisible(o => { if (!any && (o.isPoints || o.isMesh) && o.layers.isEnabled(AIR_LAYER)) any = true; });
+    if (!any) return false;
+    if (!airRT) airRT = new THREE.WebGLRenderTarget(1, 1, HALF);
+    if (airRT.width !== rt.width || airRT.height !== rt.height) airRT.setSize(rt.width, rt.height);
+    AIR.res.value.set(rt.width, rt.height); AIR.depth.value = rt.depthTexture;
+    const bg = scene.background, a = renderer.getClearAlpha(); renderer.getClearColor(_clr); scene.background = null;
+    renderer.setRenderTarget(airRT); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
+    camera.layers.set(AIR_LAYER); renderer.render(scene, camera); camera.layers.set(0); camera.layers.enable(1);
+    scene.background = bg; renderer.setClearColor(_clr, a); AIR.depth.value = null; return true;
+  }
+  function gradePass(out, time) {
+    let w = gradeRT.width, h = gradeRT.height, src = gradeRT;
+    for (let i = 0; i < 4; i++) {
+      w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
+      if (!mips[i]) mips[i] = new THREE.WebGLRenderTarget(w, h, HALF);
+      if (mips[i].width !== w || mips[i].height !== h) mips[i].setSize(w, h);
+      downQ.u.tSrc.value = src.texture; downQ.u.uPx.value.set(1 / src.width, 1 / src.height); downQ.u.uThr.value = i ? 0 : downQ.thr;
+      renderer.setRenderTarget(mips[i]); renderer.render(downQ.sc, postCam); src = mips[i];
+      gradeQ.u['t' + i].value = src.texture;
+    }
+    gradeQ.u.tSrc.value = gradeRT.texture; gradeQ.u.uTime.value = time % 10; renderer.setRenderTarget(out); renderer.render(gradeQ.sc, postCam);
+  }
+  const air = { beams, motes, puffs, fireflies, halo };
 
   const motion = createVibeMotion(camera, state);
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, shafts, mist, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, subsurf, softBox, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 
