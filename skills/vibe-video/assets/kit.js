@@ -3230,7 +3230,9 @@ function createKit(THREE, renderer) {
     const G = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
     PLANTS[o.kind || 'bush'](o.seed || 41).forEach(([geo, color, sway, side]) => {
       const im = new THREE.InstancedMesh(geo, mat(color, null, { sway, side }), spots.length);
-      spots.forEach(([p, s, yaw, shade], i) => { m4.compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4); im.setColorAt(i, tint.setScalar(shade)); });
+      spots.forEach(([p, s, yaw, shade], i) => { m4.compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4);
+        const dry = hash3(i, o.seed || 41, 3);                                  // no two plants the same green: some yellowed, some deep
+        im.setColorAt(i, tint.setRGB(shade * (1 + Math.max(0, dry - .62) * 1.1), shade * (1 + (dry - .5) * .14), shade * (1 - (dry - .5) * .35))); });
       im.frustumCulled = false; G.add(im);
     });
     world.add(G); return G;
