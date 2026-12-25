@@ -577,7 +577,7 @@ function createKit(THREE, renderer) {
     return noCast(sky);
   }
   function buildScene(name, variant = 'day', opt = {}) {
-    world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.clear(); sky = null; clearVfx(); clearLamps(); wet(false);
+    world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.clear(); sky = null; clearVfx(); clearRealism(); clearLamps(); wet(false);
     const rainy = variant === 'rain'; if (rainy) variant = 'night';                // 'rain' = a rainy night: night light + wet ground + rain + lamps
     // name: a built-in set, or a function (variant, kit) => sceneInfo that builds a custom set into kit.world (see references/scenes.md "Custom sets")
     seed = 7; sceneInfo = (typeof name === 'function' ? name(variant, kitApi) : SCENES[name](variant)) || {}; sceneInfo.name = typeof name === 'function' ? (name.setName || name.name || 'custom') : name; sceneInfo.variant = variant;
@@ -2173,7 +2173,7 @@ function createKit(THREE, renderer) {
     reflCam.position.copy(_rv); reflCam.up.copy(_ru); reflCam.lookAt(_rt); reflCam.near = camera.near; reflCam.far = camera.far;
     reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask;
     U.uReflMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
-    const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); const inPond = mirrorHide.length > 0; if (inPond) U.tRefl.value = null; U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
+    const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); const inPond = mirrorHide.length + ponds.length > 0; if (inPond) U.tRefl.value = null; U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam);
     U.uReflPass.value = 0; U.uReflOn.value = keep; if (inPond) U.tRefl.value = reflRT.texture;   // a texture can't be read while it is being drawn into
     mirrorHide.forEach((o, i) => o.visible = shown[i]);
@@ -3102,7 +3102,7 @@ function createKit(THREE, renderer) {
   }
   // budget check: live particle buffers / counts (what game-vfx calls the effect budget); check.py prints it
   function vfxStats() { let particles = 0, draws = 0; vfxItems.forEach(it => { if (it.obj) { draws++; particles += it.obj.geometry.attributes.position.count; } }); return { draws, particles, debris: debris.length }; }
-  function clearVfx() { mirrorHide.length = 0; ponds.length = 0; U.uCausK.value = 0; giVol = null; U.uGiOn.value = 0; vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; hits.length = 0; hitsDirty = false; scars.forEach(S => { S.d.removeFromParent(); S.hot.removeFromParent(); }); scars.length = 0; bolts.forEach(B => B.obj.removeFromParent()); bolts.length = 0; U.uPLI.value = 0; }
+  function clearVfx() { mirrorHide.length = 0; vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; hits.length = 0; hitsDirty = false; scars.forEach(S => { S.d.removeFromParent(); S.hot.removeFromParent(); }); scars.length = 0; bolts.forEach(B => B.obj.removeFromParent()); bolts.length = 0; U.uPLI.value = 0; }
   function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; actors.length = 0; voices.length = 0; captions.length = 0; }
 
   // ---------------- nature (opt-in): noise rocks, procedural PBR maps, instanced plants, falling and still water, light shafts ----------------
@@ -3567,6 +3567,7 @@ function createKit(THREE, renderer) {
     }
     return G;
   }
+  function clearRealism() { ponds.length = 0; U.uCausK.value = 0; giVol = null; U.uGiOn.value = 0; }   // a new set starts without water, light net or probes
   const _pb = new THREE.Vector3(), _pvp = new THREE.Matrix4();
   function clearWaterPass() {                                 // light net first, then the scene without its water (only the part of the frame the water covers)
     const on = ponds.filter(p => { let o = p; while (o) { if (!o.visible) return false; if (o === world) return true; o = o.parent; } return false; }); if (!on.length) return;
