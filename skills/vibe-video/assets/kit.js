@@ -49,12 +49,23 @@ function createKit(THREE, renderer) {
     uLampDir: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -1, 0, -2)) }, uLampN: { value: 0 }, uLampShadow: { value: -1 },
     // wet ground (kit.wet): wetness, puddles, rain ripples, planar reflection
     uWet: { value: 0 }, uPuddle: { value: 0 }, uRainI: { value: 0 }, uReflOn: { value: 0 }, uReflPass: { value: 0 }, tRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() },
+    // realism kit (kit.clearWater, kit.gi): light net under water · probe grid for bounce light
+    tCaus: { value: null }, uCausK: { value: 0 }, uPond: { value: new THREE.Vector4() }, uGiOn: { value: 0 }, uGiMin: { value: new THREE.Vector3() }, uGiSize: { value: new THREE.Vector3(1, 1, 1) }, uGiN: { value: new THREE.Vector3(2, 2, 2) },
+    tGiR: { value: null }, tGiG: { value: null }, tGiB: { value: null },
     uTime: { value: 0 }, uWind: { value: 0 }, uCloud: { value: 0 },   // environment life: clock, wind strength (gusty), drifting cloud shadows
     // image-based light (kit.environment): order-2 spherical-harmonic ambient from an HDRI, turned about y by uEnvRot (cos, sin)
     uEnvOn: { value: 0 }, uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uEnvRot: { value: new THREE.Vector2(1, 0) }
   };
   const VS = `uniform vec2 uRes; uniform float uSnap, uFogNear, uFogFar, uTime, uWind, sway; attribute vec3 normalS;
-  varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld; varying vec3 vInst;
+  varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld; varying vec3 vInst; uniform float flutterK;
+  #ifdef USE_TINT
+  attribute vec3 aTint;
+  #endif
+  #ifdef USE_FLY
+  attribute vec4 aFly, aFly2; uniform vec3 uFlyWind;   // kit.petals: start xyz + seed · life, fall speed, size, seed 2 · wind x, floor y, wind z
+  float blown(float t){ return t - .62*cos(t*.8)/.8 - .38*cos(t*1.9 + 1.)/1.9; }   // distance carried by a gusty wind: the integral of 1 + .62 sin + .38 sin
+  mat3 turn(vec3 a, float r){ float c = cos(r), s = sin(r), k = 1. - c; return mat3(a.x*a.x*k + c, a.x*a.y*k + a.z*s, a.x*a.z*k - a.y*s, a.x*a.y*k - a.z*s, a.y*a.y*k + c, a.y*a.z*k + a.x*s, a.x*a.z*k + a.y*s, a.y*a.z*k - a.x*s, a.z*a.z*k + c); }
+  #endif
   #include <skinning_pars_vertex>
   void main(){ vec3 transformed = position, objectNormal = normal, objNS = normalS; vInst = vec3(1.0);
     #ifdef USE_INSTANCING_COLOR
@@ -69,7 +80,19 @@ function createKit(THREE, renderer) {
     #ifdef USE_INSTANCING
     transformed = (instanceMatrix*vec4(transformed,1.0)).xyz; objectNormal = mat3(instanceMatrix)*objectNormal; objNS = mat3(instanceMatrix)*objNS;
     #endif
+    #ifdef USE_TINT
+    vInst *= aTint;
+    #endif
+    #ifdef USE_FLY
+    float fAge = mod(uTime + aFly.w*aFly2.x*7.31, aFly2.x), fT0 = uTime - fAge, fLand = max(aFly.y - uFlyWind.y, .01)/aFly2.y, fA = min(fAge, fLand), fAir = 1. - smoothstep(fLand - .45, fLand, fAge), fP = aFly.w*40., fQ = fA*(2.2 + aFly2.w*1.6) + fP;
+    vec2 fSlip = vec2(cos(fP*3.), sin(fP*3.));                                     // side-slip direction: a falling petal rocks and slides, it doesn't drop straight
+    vec3 fPos = aFly.xyz + vec3(uFlyWind.x, 0., uFlyWind.z)*(blown(fT0 + fA) - blown(fT0))*(.6 + aFly2.w*.8); fPos.y -= aFly2.y*fA + fAir*.045*sin(fQ*2.);
+    fPos.xz += fSlip*(.16*sin(fQ)*smoothstep(0., .8, fA)*mix(.4, 1., fAir) + .1*fA*(aFly2.w - .5)); fPos.y = max(fPos.y, uFlyWind.y);
+    mat3 fM = turn(vec3(0., 1., 0.), fP + fA*(aFly2.w - .5)*3.)*turn(normalize(vec3(fSlip.y, 0., -fSlip.x)), fAir*(sin(fQ + 1.)*1.15 + fA*(aFly.w - .3)*4.))*turn(vec3(1., 0., 0.), -1.5708 + .16*(1. - fAir)*sin(fP*5.));
+    float fS = aFly2.z*smoothstep(0., .35, fAge)*(1. - smoothstep(aFly2.x - .8, aFly2.x, fAge)); transformed = fPos + fM*transformed*fS; objectNormal = fM*objectNormal;
+    #endif
     vec4 wp = modelMatrix*vec4(transformed,1.0);
+    if(flutterK > 0.) wp.xyz += normalize(mat3(modelMatrix)*objectNormal)*sin(uTime*8.5 + dot(wp.xyz, vec3(9., 5., 7.)))*sin(uTime*2.1 + dot(wp.xz, vec2(1.7, 2.3)))*.007*flutterK*min(uWind, 2.);   // each leaf trembles
     if(sway > 0.){ float h = max(wp.y - .4, 0.), ph = wp.x*.31 + wp.z*.23;              // wind: tops bend more, neighbours out of phase, gusts from uWind
       float b = (sin(uTime*1.7 + ph) + .45*sin(uTime*3.9 + ph*2.3) + .25*sin(uTime*7.1 + wp.y*1.7)) * sway * uWind * h * .045;
       wp.xz += vec2(1., .35) * (b + sway * uWind * h * .03); }
@@ -85,6 +108,10 @@ function createKit(THREE, renderer) {
   uniform vec3 color, uFogColor, uLight, uSunColor, uSky, uGround, uPLPos, uPLColor; uniform float uPLI;
   uniform vec4 uLampPos[8], uLampDir[8]; uniform vec3 uLampCol[8]; uniform float uLampN, uLampShadow, uWet, uPuddle, uRainI, uReflOn, uReflPass;
   uniform sampler2D tRefl; uniform mat4 uReflMat; uniform float triK, mossK, dampK, weatherK; uniform vec3 mossCol;
+  uniform sampler2D tCaus; uniform float uCausK, uGiOn, thinK; uniform vec4 uPond; uniform vec3 uGiMin, uGiSize, uGiN, thinCol; uniform sampler3D tGiR, tGiG, tGiB;
+  vec4 bounced(vec3 p, vec3 n){                // light gathered by the kit.gi probes for this spot and direction; a = 1 inside the grid, fading out at its edge
+    vec3 q = (p + n*uGiSize/uGiN*.35 - uGiMin)/uGiSize, e = min(q, 1. - q)*uGiN; float a = clamp(min(e.x, min(e.y + 1., e.z))*.7 + .5, 0., 1.); q = (clamp(q, 0., 1.)*(uGiN - 1.) + .5)/uGiN; vec4 k = vec4(1., n*.6667);
+    return vec4(max(vec3(dot(texture(tGiR, q), k), dot(texture(tGiG, q), k), dot(texture(tGiB, q), k)), 0.), a); }
   varying vec2 vUv, vUvA; varying float vW, vFog; varying vec3 vN, vNS, vWorld; varying vec3 vInst;
   float shadowTap(vec2 uv, float z){        // 4 depth compares blended by sub-texel position (bilinear PCF)
     vec2 tc = uv/uShadowTexel - .5, f = fract(tc), b = (floor(tc) + .5)*uShadowTexel; float t = uShadowTexel;
@@ -151,12 +178,16 @@ function createKit(THREE, renderer) {
     if(wet > 0.){ base *= mix(1., .5, wet); base *= mix(1., .45, pm); }
     vec3 Nw = normalize(N + vec3(rip.x, 0., rip.y)*1.4);
     float ndl = max(dot(N,uLight),0.0), ndlW = wrapK > 0. ? max((dot(N,uLight) + wrapK)/(1. + wrapK), 0.) : ndl;   // wrapK: soft terminator (characters)
+    if(thinK > 0. && !gl_FrontFacing){ N = -N; Nw = -Nw; ndl = max(dot(N,uLight),0.0); ndlW = ndl; }   // thin sheets show the side that faces the camera
     float key = ndlW*(uLampShadow < -.5 ? shadowAt(ndl) : 1.);
+    if(uCausK > 0. && vWorld.y < 0. && vWorld.x > uPond.x && vWorld.x < uPond.z && vWorld.z > uPond.y && vWorld.z < uPond.w)   // under clear water: sunlight arrives focused by the waves
+      key *= mix(1., texture2D(tCaus, (vWorld.xz - uLight.xz/max(uLight.y, .3)*vWorld.y*.75)*0.2).r, min(uCausK, 1.5)*smoothstep(0., .22, -vWorld.y));
     if(uCloud > 0.){ vec2 q = vWorld.xz*.035 + uTime*vec2(.045, .018)*(1. + uWind); float n = vn(q)*.65 + vn(q*2.3 + 7.)*.35;   // cloud shadows sliding over the set
       key *= 1. - uCloud*smoothstep(.48, .72, n); }
     if(uBands>0.5) key = floor(key*uBands+0.5)/uBands;
     vec3 hemi = uEnvOn > .5 ? shAmb(N) : mix(uGround, uSky, N.y*0.5+0.5);
     vec3 light = uSunColor*key*uDiff*uKey + hemi*uAmb*uFill*ambK;      // sun (shadowed) + sky/ground bounce (ambK < 1: indoors, less sky)
+    if(uGiOn > 0.){ vec4 b = bounced(vWorld, N); light = max(light + (b.rgb - hemi*uAmb*uFill)*ambK*b.a*uGiOn, 0.); }   // bounce light replaces the flat sky/ground ambient
     if(wrapK > 0.) light += uSunColor*sssCol*max(ndlW - ndl, 0.)*uDiff*uKey;   // skin: light bleeding warm into the shadow side
     if(uPLI > 0.){ vec3 dl = uPLPos - vWorld; float dd = dot(dl, dl); light += uPLColor*uPLI*max(dot(N, dl*inversesqrt(dd)), 0.)/(1. + dd*.18); }   // VFX light (explosions, fire, flashes)
     vec3 V = normalize(cameraPosition - vWorld), H = normalize(uLight + V);
@@ -170,8 +201,10 @@ function createKit(THREE, renderer) {
       float win = pow(clamp(1. - pow(d/uLampPos[i].w, 4.), 0., 1.), 2.), att = win/(d2 + .6);
       float cone = uLampDir[i].w < -1. ? 1. : smoothstep(uLampDir[i].w, uLampDir[i].w + .14, dot(-L, uLampDir[i].xyz));
       float nl = max(dot(N, L), 0.), sh = abs(float(i) - uLampShadow) < .5 ? shadowAt(nl) : 1.;
-      vec3 Li = uLampCol[i]*att*cone*sh; light += Li*nl;
+      vec3 Li = uLampCol[i]*att*cone*sh; light += Li*nl; if(thinK > 0.) light += Li*thinCol*max(dot(-N, L), 0.)*thinK;
       lampSpec += Li*pow(max(dot(Nw, normalize(L + V)), 0.), shin)*sAmt*(shin + 8.)/36.; }
+    if(thinK > 0.){ float bk = max(dot(-N, uLight), 0.), thr = pow(max(dot(-V, uLight), 0.), 5.);   // sun behind a leaf or petal: tinted light comes through, strongest looking toward the sun
+      if(bk + thr > .001) light += uSunColor*thinCol*uDiff*uKey*thinK*(bk*.8 + thr*.45)*(uLampShadow < -.5 ? shadowAt(bk) : 1.); }
     float glow = (emisMask>0.5 && t.r>0.8 && t.g>0.65 && t.b<0.6) ? 1.0 : 0.0;
     vec3 c = (unlit>0.5 || glow>0.5) ? base : base*light + spec*uSunColor + lampSpec;
     if(rimK > 0. && uRim > 0. && unlit < .5){   // rim/back light on characters: a lit edge that separates round shapes from the background
@@ -200,7 +233,7 @@ function createKit(THREE, renderer) {
         unlit: { value: o.unlit ? 1 : 0 }, ambK: { value: o.amb ?? 1 }, emisMask: { value: o.glow ? 1 : 0 }, noFog: { value: o.noFog ? 1 : 0 }, sway: { value: o.sway || 0 }, scroll: { value: o.scroll || 0 },
         nmap: { value: nm }, useNmap: { value: nm ? 1 : 0 }, rmap: { value: rm }, useRmap: { value: rm ? 1 : 0 }, nScale: { value: o.normalScale ?? pb.normalScale ?? 1 },
         uvMul: { value: Array.isArray(mul) ? new THREE.Vector2(...mul) : new THREE.Vector2(mul, mul) }, equirect: { value: o.equirect ? 1 : 0 },
-        triK: { value: o.triplanar ? 1 : 0 }, dampK: { value: o.damp || 0 }, weatherK: { value: o.weather || 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
+        triK: { value: o.triplanar ? 1 : 0 }, dampK: { value: o.damp || 0 }, weatherK: { value: o.weather || 0 }, thinK: { value: o.thin || 0 }, thinCol: { value: new THREE.Color(o.thinColor || color) }, flutterK: { value: o.flutter || 0 }, mossK: { value: o.moss || 0 }, mossCol: { value: new THREE.Color(o.mossColor || '#4f7a2a') },
         rimK: { value: o.rim ?? 0 }, wrapK: { value: o.wrap ?? 0 }, sssCol: { value: new THREE.Vector3(...(o.sss || [0, 0, 0])) } } });
     return m;
   }
@@ -544,7 +577,7 @@ function createKit(THREE, renderer) {
     return noCast(sky);
   }
   function buildScene(name, variant = 'day', opt = {}) {
-    world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.clear(); sky = null; clearVfx(); clearLamps(); wet(false);
+    world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.clear(); sky = null; clearVfx(); clearRealism(); clearLamps(); wet(false);
     const rainy = variant === 'rain'; if (rainy) variant = 'night';                // 'rain' = a rainy night: night light + wet ground + rain + lamps
     // name: a built-in set, or a function (variant, kit) => sceneInfo that builds a custom set into kit.world (see references/scenes.md "Custom sets")
     seed = 7; sceneInfo = (typeof name === 'function' ? name(variant, kitApi) : SCENES[name](variant)) || {}; sceneInfo.name = typeof name === 'function' ? (name.setName || name.name || 'custom') : name; sceneInfo.variant = variant;
@@ -2141,7 +2174,7 @@ function createKit(THREE, renderer) {
     reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask;
     U.uReflMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
     const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
-    const inPond = mirrorHide.length > 0; if (inPond) U.tRefl.value = null;   // a pool is in the scene: never sample the mirror while drawing it (WebGL drops the draw)
+    const inPond = mirrorHide.length + ponds.length > 0; if (inPond) U.tRefl.value = null;   // a pool is in the scene: never sample the mirror while drawing it (WebGL drops the draw)
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam);
     if (inPond) U.tRefl.value = reflRT.texture;
     U.uReflPass.value = 0; U.uReflOn.value = keep; mirrorHide.forEach((o, i) => o.visible = shown[i]);
@@ -2938,7 +2971,7 @@ function createKit(THREE, renderer) {
     post.material.uniforms.uTime.value = grainT % 10 + 1;
     if (sky) sky.position.copy(camera.position);
     if (!shotThisFrame) dofShot(null); shotThisFrame = false;
-    shadowPass(); reflectionPass();
+    giPass(); shadowPass(); reflectionPass(); clearWaterPass();
     renderer.setRenderTarget(rt); scene.overrideMaterial = VIEW_MAT; renderer.render(scene, camera); scene.overrideMaterial = null;
     glowPass();
     const pu = post.material.uniforms; pu.uAir.value = airPass() ? 1 : 0; if (pu.uAir.value) pu.tAir.value = airRT.texture;
@@ -3163,6 +3196,10 @@ function createKit(THREE, renderer) {
         h = gap ? 0 : .55 + g * .45; c = mix([72, 45, 26], [152, 103, 62], g * 1.4 - .2 + (hash3(plank, 2, 3) - .5) * .5); if (gap) c = [28, 18, 10]; r = .62 + g * .2; }
       else if (kind === 'slate') { const row = Math.floor(v * 6), su = u * 5 + (row % 2) * .5, edge = Math.abs(su - Math.round(su)) < .03, lip = v * 6 - row, g = fbm(u, v, 14, 14, 9);
         h = edge ? .1 : lip * .7 + g * .3; c = mix([44, 52, 68], [96, 104, 116], g * 1.5 - .3 + (hash3(Math.floor(su) % 5, row, 4) - .5) * .6); if (edge || lip < .08) c = [24, 28, 36]; r = .45 + g * .3; }
+      else if (kind === 'sand') { const g = fbm(u, v, 9, 9, 21), f = fbm(u, v, 62, 62, 23), peb = fbm(u, v, 30, 30, 27);                 // silt, plaster, dry earth: no cracks
+        h = g * .35 + f * .4 + (peb > .6 ? .3 : 0); c = mix([128, 112, 88], [206, 192, 164], g * 1.2 - .2 + (f - .5) * .9); r = .8 + f * .18; }
+      else if (kind === 'bark') { const g = fbm(u, v, 18, 5, 31), f = fbm(u, v, 40, 22, 33), band = fbm(u, v, 3, 26, 35), ring = band > .57 ? 1 : 0;   // cherry bark: grey-brown with raised cross bands
+        h = g * .6 + f * .25 + ring * .3; c = mix([70, 58, 52], [142, 122, 108], g * 1.4 - .2 + (f - .5) * .5); if (ring) c = mix(c, [168, 140, 118], .5); r = .7 + f * .25; }
       else if (kind === 'moss') { const g = fbm(u, v, 24, 24, 11); h = g; c = mix([30, 52, 18], [110, 148, 46], g * 1.8 - .45); r = .96; }
       else { const g = fbm(u, v, 6, 6, 1), f = fbm(u, v, 26, 26, 3), crack = Math.abs(fbm(u, v, 5, 5, 7) - .5) < .012;
         h = g * .7 + f * .3 - (crack ? .25 : 0); c = mix([70, 68, 66], [152, 146, 134], g * 1.7 - .4 + (f - .5) * .6); if (crack) c = c.map(k => k * .6); r = .72 + f * .22; }
@@ -3453,8 +3490,237 @@ function createKit(THREE, renderer) {
   const air = { beams, motes, puffs, fireflies, halo };
 
   const motion = createVibeMotion(camera, state);
+  // ================= realism kit (opt-in): clear water with refraction and caustics · bounce light · thin translucent leaves and petals · blown petals =================
+  // Nothing here runs unless a page calls it. Everything is a pure function of time, so frames repeat exactly in parallel renders.
+
+  // ---- clear water: see the bed, stones and fish through the surface, bent by the waves, with sunlight focused on whatever lies below ----
+  // One wave field drives the surface normal, the refraction and the caustics, so they always agree. It repeats every WAVE_TILE metres.
+  const WAVE_TILE = 5, WAVES = (() => { const R = seeded(77), w = [];
+    for (let i = 0; i < 18; i++) { const k = 3 + 15 * Math.pow(i / 17, 1.1), a = .5 + (R() - .5) * 6.283; let x = Math.round(Math.cos(a) * k), z = Math.round(Math.sin(a) * k); if (!x && !z) x = 2;
+      const len = Math.hypot(x, z), kk = len * 2 * Math.PI / WAVE_TILE; w.push({ x: x * 2 * Math.PI / WAVE_TILE, z: z * 2 * Math.PI / WAVE_TILE, om: Math.sqrt(9.8 * kk), ph: R() * 6.283, s: 1 / Math.pow(len, .2) }); }   // s = slope amplitude
+    const rms = Math.sqrt(w.reduce((m, q) => m + q.s * q.s / 2, 0)); w.forEach(q => q.s /= rms); return w; })();
+  const f4 = v => v.toFixed(5), WAVE_GLSL = `vec2 waveSlope(vec2 p, float t){ vec2 g = vec2(0.); float c;   // surface slope (dh/dx, dh/dz), rms 1
+      ${WAVES.map(w => `c = cos(${f4(w.x)}*p.x + ${f4(w.z)}*p.y - ${f4(w.om)}*t + ${f4(w.ph)}); g += c*vec2(${f4(w.x / Math.hypot(w.x, w.z) * w.s)}, ${f4(w.z / Math.hypot(w.x, w.z) * w.s)});`).join('\n      ')}
+      return g; }`;
+  const ponds = []; let refrRT = null, causRT = null, causScene = null, causU = null;
+  // kit.clearWater({ size: [w, d], at: [x, z], depth, color, clarity, waves, caustics, focus, round, bed, bank, seed }) → clear pond at street level (y = 0)
+  //   The set must leave the ground open there; bed: false if the page models its own bottom, bank: metres of shore built around it (0 = none).
+  //   clarity ≈ how many metres you can see · waves 0..1 calm to choppy · caustics 0..1.5 · focus: sharpness of the light net
+  function clearWater(o = {}) {
+    const [w, d] = o.size || [8, 6], [x, z] = o.at || [0, 0], depth = o.depth ?? .7, col = new THREE.Color(o.color || '#2f7f78'), clarity = o.clarity ?? 2.6, slope = .02 + .1 * (o.waves ?? .4), sd = o.seed || 5;
+    const G = new THREE.Group(); world.add(G);
+    // shape: 1 at the shoreline, 0 in the middle, > 1 on land; wobbled so the shore is never an oval
+    const shore = (px, pz) => { const a = Math.atan2(pz / d, px / w), r = Math.pow(Math.pow(Math.abs(px / w * 2), 2.4) + Math.pow(Math.abs(pz / d * 2), 2.4), 1 / 2.4); return o.round ? r : r * (1 + .1 * Math.sin(a * 3 + sd) + .06 * Math.sin(a * 5 + sd * 2.3)); };
+    const lie = (px, pz) => { const r = shore(px, pz), n = noise3(px * 1.1 + sd, 3, pz * 1.1) - .5, n2 = noise3(px * 4 + sd, 9, pz * 4) - .5;   // height of bed and bank
+      const k = r < 1 ? -depth * (1 - r * r * r) : Math.min(.16, (r - 1) * .7); return k + n * .14 * Math.min(1, Math.abs(r - 1) * 5 + .15) + n2 * .035; };
+    const smooth = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }, turf = (px, pz) => .1 * smooth((shore(px, pz) - 1 + (noise3(px * 2.3, 5, pz * 2.3 + sd) - .5) * .16) / .13) - .07;   // the turf starts under the bed's rim and climbs over it, so the edge is ragged
+    const terrain = (x0, z0, x1, z1, step, keep, m, lift) => { const nx = Math.ceil((x1 - x0) / step), nz = Math.ceil((z1 - z0) / step), P = [], I = [], UV = [];
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz; P.push(px, lie(px, pz) + (lift ? lift(px, pz) : 0), pz); UV.push(px, pz); }
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; if (keep(P[a * 3], P[a * 3 + 2])) I.push(a, c, b, b, c, e); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, m); mesh.position.set(x, 0, z); G.add(mesh); return mesh; };
+    if (o.bed !== false) {
+      const rk = pbrProc('sand'), R = seeded(sd + 2), b = Math.max(0, o.bank ?? 3), hw = w * .62, hd = d * .62;
+      terrain(-hw, -hd, hw, hd, .12, (px, pz) => shore(px, pz) < 1.16, o.bedMat || mat('#c8b690', pbrProc('sand'), { triplanar: true, uvScale: .5, damp: .25 }));
+      if (b) terrain(-w / 2 - b, -d / 2 - b, w / 2 + b, d / 2 + b, .2, (px, pz) => shore(px, pz) > .96, o.bankMat || mat(new THREE.Color(1.15, .8, 1.35), pbrProc('moss'), { triplanar: true, uvScale: .45 }), turf);
+      const n = Math.round(w * d * (o.pebbles ?? 9)), kinds = [0, 1, 2].map(i => rock({ size: [.2, .11, .16], seed: sd + 60 + i, detail: 5, rough: .16, round: .9 }).geometry), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+      kinds.forEach((g, k) => { const list = []; for (let i = 0; i < n / 3; i++) { const px = (R() - .5) * w * 1.1, pz = (R() - .5) * d * 1.1, s = .35 + Math.pow(R(), 3) * 2.2, r = shore(px, pz); if (r < 1.12) list.push([px, lie(px, pz) + .02 * s, pz, s, R() * 6.283, R()]); }
+        const im = new THREE.InstancedMesh(g, mat('#ffffff', rk, { triplanar: true, uvScale: 1.1, damp: .25 }), list.length);
+        list.forEach(([px, py, pz, s, a, t], i) => { im.setMatrixAt(i, m4.compose(new THREE.Vector3(px, py, pz), q.setFromEuler(e.set((t - .5) * .5, a, 0)), new THREE.Vector3(s, s, s))); im.setColorAt(i, c.set(['#b9ab92', '#8d8a84', '#cfc6b4', '#7a6a58', '#a5795c'][Math.floor(t * 4.99)])); });
+        im.position.set(x, 0, z); im.frustumCulled = false; G.add(im); });
+    }
+    if (!refrRT) { refrRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4), depthBuffer: true, samples: 4 }); refrRT.scissorTest = true; }
+    const abs = [1 - col.r * .8, 1 - col.g * .8, 1 - col.b * .8].map(v => Math.pow(v, 1.6) * 2.4 / clarity);   // the colour that is missing from the tint is absorbed first
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uTime: U.uTime, uSky: U.uSky, uSunColor: U.uSunColor, uLight: U.uLight, uDiff: U.uDiff, uAmb: U.uAmb, uKey: U.uKey, uFill: U.uFill, tRefl: U.tRefl, uReflMat: U.uReflMat,
+        uLampPos: U.uLampPos, uLampCol: U.uLampCol, uLampN: U.uLampN, uFogColor: U.uFogColor, uFogNear: U.uFogNear, uFogFar: U.uFogFar,
+        tUnder: { value: null }, tUnderZ: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, uVP: { value: new THREE.Matrix4() }, uIVP: { value: new THREE.Matrix4() },
+        uSlope: { value: slope }, uAbs: { value: new THREE.Vector3(...abs) }, uCol: { value: col }, uBend: { value: o.refraction === false ? 0 : 1 } },
+      vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 p = modelMatrix*vec4(position,1.); vW = p.xyz; vec4 mv = viewMatrix*p; vD = -mv.z; gl_Position = projectionMatrix*mv; }',
+      fragmentShader: `uniform float uTime, uDiff, uAmb, uKey, uFill, uLampN, uFogNear, uFogFar, uSlope, uBend; uniform vec3 uSky, uSunColor, uLight, uCol, uAbs, uFogColor, uLampCol[8]; uniform vec4 uLampPos[8];
+        uniform sampler2D tRefl, tUnder, tUnderZ; uniform mat4 uReflMat, uVP, uIVP; uniform vec2 uPx; varying vec3 vW; varying float vD; ${WAVE_GLSL}
+        vec3 seen(vec2 uv){ vec4 p = uIVP*vec4(uv*2. - 1., texture2D(tUnderZ, uv).r*2. - 1., 1.); return p.xyz/p.w; }   // world position of what the no-water picture shows there
+        void main(){ vec2 uv0 = gl_FragCoord.xy/uPx, uv = uv0; vec3 V = normalize(cameraPosition - vW);
+          vec2 g = waveSlope(vW.xz, uTime)*uSlope*mix(1., .35, smoothstep(6., 40., vD)); vec3 N = normalize(vec3(-g.x, 1., -g.y)), R = refract(-V, N, 1./1.33);
+          float d0 = max(vW.y - seen(uv0).y, 0.), dep = d0;
+          if(uBend > .5) for(int i=0;i<3;i++){ vec4 q = uVP*vec4(vW + R*(dep/max(-R.y, .25)), 1.); vec2 u = q.xy/q.w*.5 + .5; float y = seen(clamp(u, .002, .998)).y;   // follow the bent ray to the bottom, then look there
+            if(y > vW.y - .004) break; uv = clamp(u, .002, .998); dep = vW.y - y; }
+          else dep = d0;
+          vec3 T = exp(-uAbs*(dep/max(-R.y, .25) + dep/max(uLight.y, .35)*.6));                                  // light lost on the way down and back up
+          vec3 body = texture2D(tUnder, uv).rgb*T + uCol*uCol*(uSky*uAmb*uFill*.8 + uSunColor*uDiff*uKey*.35)*(1. - T);
+          vec4 rp = uReflMat*vec4(vW, 1.); vec3 refl = texture2D(tRefl, rp.xy/rp.w - g*vec2(.55, .9)*.35).rgb;
+          float F = .02 + .98*pow(1. - max(dot(N, V), 0.), 5.); vec3 c = mix(body, refl, clamp(F, 0., 1.));
+          vec2 fg = (waveSlope(vW.zx*3.7 + 1.3, uTime*1.6) + waveSlope(vW.xz*9.1, uTime*2.3)*.8)*uSlope*.55; vec3 Ng = normalize(N + vec3(-fg.x, 0., -fg.y));   // fine ripples break the sun into small sparks
+          c += uSunColor*pow(max(dot(Ng, normalize(uLight + V)), 0.), 2600.)*uDiff*uKey*9.;
+          for(int i=0;i<8;i++){ if(float(i) >= uLampN) break; vec3 L = uLampPos[i].xyz - vW; float d2 = dot(L, L); c += uLampCol[i]*pow(max(dot(N, normalize(normalize(L) + V)), 0.), 240.)*3./(d2 + 4.); }
+          c = mix(texture2D(tUnder, uv0).rgb, c, smoothstep(.0, .035, d0));                                       // the last centimetres at the shore melt into wet ground
+          gl_FragColor = vec4(mix(c, uFogColor, smoothstep(uFogNear, uFogFar, vD)), 1.); }` });
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.14, d * 1.14), m); top.rotation.x = -Math.PI / 2; top.position.set(x, .006, z); G.add(noCast(top)); mirrorHide.push(top); ponds.push(top); U.uReflOn.value = 1;
+    G.userData = { top, heightAt: (wx, wz) => lie(wx - x, wz - z), isWater: (wx, wz) => shore(wx - x, wz - z) < .97 };
+    const k = o.caustics ?? 1;
+    if (k > 0) {
+      if (!causRT) {                                         // light falling through the waves: a fine sheet of rays, each bent by the slope it meets, landing on a flat target; where rays crowd it gets bright
+        causRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: maxAniso });
+        causU = { uTime: U.uTime, uThrow: { value: 0 } }; causScene = new THREE.Scene();
+        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4, 260, 260), new THREE.ShaderMaterial({ uniforms: causU, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+          vertexShader: `uniform float uTime, uThrow; varying vec2 vFrom; ${WAVE_GLSL} void main(){ vFrom = position.xy + .5; vec2 to = vFrom - waveSlope(vFrom*${f4(WAVE_TILE)}, uTime)*uThrow/${f4(WAVE_TILE)}; gl_Position = vec4(to*2. - 1., 0., 1.); }`,
+          fragmentShader: 'varying vec2 vFrom; void main(){ vec2 a = dFdx(vFrom), b = dFdy(vFrom); float k = abs(a.x*b.y - a.y*b.x)*262144.; gl_FragColor = vec4(vec3(min(k, 9.)), 1.); }' }));
+        sheet.frustumCulled = false; causScene.add(sheet); }
+      causU.uThrow.value = slope * (o.focus ?? 1) * 1.45; U.uCausK.value = k; U.uPond.value.set(x - w * .57, z - d * .57, x + w * .57, z + d * .57);
+    }
+    return G;
+  }
+  function clearRealism() { ponds.length = 0; U.uCausK.value = 0; giVol = null; U.uGiOn.value = 0; }   // a new set starts without water, light net or probes
+  const _pb = new THREE.Vector3(), _pvp = new THREE.Matrix4();
+  function clearWaterPass() {                                 // light net first, then the scene without its water (only the part of the frame the water covers)
+    const on = ponds.filter(p => { let o = p; while (o) { if (!o.visible) return false; if (o === world) return true; o = o.parent; } return false; }); if (!on.length) return;
+    camera.updateMatrixWorld(); _pvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const fr = new THREE.Frustum().setFromProjectionMatrix(_pvp); if (!on.some(p => fr.intersectsObject(p))) return;
+    if (U.uCausK.value > 0) { const bg = _clr.clone(); renderer.getClearColor(bg); const a = renderer.getClearAlpha(); renderer.setRenderTarget(causRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(causScene, postCam); renderer.setClearColor(bg, a); U.tCaus.value = causRT.texture; }
+    const W = rt.width, H = rt.height; if (refrRT.width !== W || refrRT.height !== H) refrRT.setSize(W, H);
+    let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+    on.forEach(p => { p.updateWorldMatrix(true, false); const s = p.geometry.parameters; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { _pb.set((i / 8 - .5) * s.width, (j / 8 - .5) * s.height, 0).applyMatrix4(p.matrixWorld);
+      const q = new THREE.Vector4(_pb.x, _pb.y, _pb.z, 1).applyMatrix4(_pvp); if (q.w < .05) { x0 = y0 = -1; x1 = y1 = 1; return; } x0 = Math.min(x0, q.x / q.w); x1 = Math.max(x1, q.x / q.w); y0 = Math.min(y0, q.y / q.w); y1 = Math.max(y1, q.y / q.w); } });
+    const c = v => Math.min(1, Math.max(-1, v)), px = Math.floor((c(x0 - .04) * .5 + .5) * W), py = Math.floor((c(y0 - .04) * .5 + .5) * H), pw = Math.ceil((c(x1 + .04) * .5 + .5) * W) - px, ph = Math.ceil((c(y1 + .04) * .5 + .5) * H) - py;
+    if (pw > 0 && ph > 0) { refrRT.scissor.set(px, py, pw, ph); on.forEach(p => p.visible = false); renderer.setRenderTarget(refrRT); renderer.clear(); renderer.render(scene, camera); on.forEach(p => p.visible = true); }
+    on.forEach(p => { const u = p.material.uniforms; u.tUnder.value = refrRT.texture; u.tUnderZ.value = refrRT.depthTexture; u.uPx.value.set(W, H); u.uVP.value.copy(_pvp); u.uIVP.value.copy(_pvp).invert(); });
+  }
+
+  // ---- bounce light: a grid of light probes, path-traced on the CPU once (no graphics card needed), read by every kit material ----
+  // Colour from sunlit things tints what is near them, and places the sky can't reach go dark. The set is baked; moving things receive the light but don't throw any.
+  // kit.gi({ min: [x, y, z], max: [x, y, z], step, rays, bounces, strength, saturation }) → { bake(key) } · kit.gi(false)
+  //   call it after the set, lamps and style are in place. Light changed (day → night)? G.bake('night') bakes once per key and switches back for free.
+  let giVol = null;
+  function meanColor(t) {                                      // average colour of a texture, linear
+    if (!t || !t.image) return [1, 1, 1]; if (t.userData.mean) return t.userData.mean; let d = null; const im = t.image, lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    try { if (im.data) d = im.data; else { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16); d = g.getImageData(0, 0, 16, 16).data; } } catch (e) { return [1, 1, 1]; }
+    const s = [0, 0, 0], step = Math.max(1, Math.floor(d.length / 4 / 2048)) * 4; let n = 0; for (let i = 0; i < d.length; i += step) { if (d[i + 3] < 128) continue; for (let k = 0; k < 3; k++) s[k] += lin(d[i + k]); n++; }
+    return (t.userData.mean = n ? s.map(v => v / n) : [1, 1, 1]);
+  }
+  function buildBvh(n, boxOf) {                                // n items with boxes → flat tree; leaves hold up to 4
+    const B = new Float32Array(n * 6), ids = new Uint32Array(n), nodes = []; for (let i = 0; i < n; i++) { boxOf(i, B, i * 6); ids[i] = i; }
+    const make = (a, b) => { const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let c0 = [1e9, 1e9, 1e9], c1 = [-1e9, -1e9, -1e9];
+      for (let i = a; i < b; i++) { const o = ids[i] * 6; for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], B[o + k]); box[k + 3] = Math.max(box[k + 3], B[o + k + 3]); const c = B[o + k] + B[o + k + 3]; c0[k] = Math.min(c0[k], c); c1[k] = Math.max(c1[k], c); } }
+      const N = { box, a, b, l: null, r: null }; nodes.push(N); if (b - a <= 4) return N;
+      let ax = 0; for (let k = 1; k < 3; k++) if (c1[k] - c0[k] > c1[ax] - c0[ax]) ax = k; const mid = (c0[ax] + c1[ax]) / 2; let i = a, j = b - 1;
+      while (i <= j) { const o = ids[i] * 6; if (B[o + ax] + B[o + ax + 3] < mid) i++; else { const t = ids[i]; ids[i] = ids[j]; ids[j] = t; j--; } }
+      if (i === a || i === b) i = (a + b) >> 1; N.l = make(a, i); N.r = make(i, b); return N; };
+    return { root: n ? make(0, n) : null, ids };
+  }
+  const hitBox = (b, ox, oy, oz, ix, iy, iz, t) => { let a = (b[0] - ox) * ix, c = (b[3] - ox) * ix, lo = Math.min(a, c), hi = Math.max(a, c); a = (b[1] - oy) * iy; c = (b[4] - oy) * iy; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c));
+    a = (b[2] - oz) * iz; c = (b[5] - oz) * iz; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c)); return hi >= Math.max(lo, 0) && lo < t; };
+  function traceScene(min, max, reach) {                       // the set as triangles: one tree per geometry, one over all the objects (instances included)
+    const geos = new Map(), items = [], m4 = new THREE.Matrix4(), ic = new THREE.Color(), bb = new THREE.Box3(), area = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)).expandByScalar(reach); let tris = 0;
+    world.updateMatrixWorld(true);
+    world.traverseVisible(o => { const u = o.isMesh && !o.isSkinnedMesh && o.material.uniforms; if (!u || !u.color || !u.useMap || o === sky || o.userData.noGi || u.equirect.value > .5 || !o.geometry.attributes.position || o.material.defines?.USE_FLY) return;
+      let g = geos.get(o.geometry);
+      if (!g) { const P = o.geometry.attributes.position.array, I = o.geometry.index ? o.geometry.index.array : null, n = (I ? I.length : P.length / 3) / 3; if (n > 400000) return; const T = new Float32Array(n * 9);
+        for (let i = 0; i < n * 3; i++) { const v = (I ? I[i] : i) * 3; T[i * 3] = P[v]; T[i * 3 + 1] = P[v + 1]; T[i * 3 + 2] = P[v + 2]; }
+        g = { T, bvh: buildBvh(n, (i, B, q) => { for (let k = 0; k < 3; k++) { const a = T[i * 9 + k], b = T[i * 9 + 3 + k], c = T[i * 9 + 6 + k]; B[q + k] = Math.min(a, b, c); B[q + 3 + k] = Math.max(a, b, c); } }) }; geos.set(o.geometry, g); tris += n; }
+      if (!g.bvh.root) return; const mc = meanColor(u.map.value), moss = Math.min(1, u.mossK.value) * .35, base = u.color.value, col = [base.r * mc[0], base.g * mc[1], base.b * mc[2]].map((v, k) => v * (1 - moss) + [u.mossCol.value.r, u.mossCol.value.g, u.mossCol.value.b][k] * moss), em = u.unlit.value > .5 ? 1 : 0;
+      for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { m4.copy(o.matrixWorld); let c = col; if (o.isInstancedMesh) { const l = new THREE.Matrix4(); o.getMatrixAt(i, l); m4.multiply(l); if (o.instanceColor) { o.getColorAt(i, ic); c = [col[0] * ic.r, col[1] * ic.g, col[2] * ic.b]; } }
+        const b = g.bvh.root.box; bb.min.set(b[0], b[1], b[2]); bb.max.set(b[3], b[4], b[5]); bb.applyMatrix4(m4); if (!bb.intersectsBox(area)) continue; if (em && bb.max.distanceTo(bb.min) > 60) continue;
+        items.push({ g, inv: m4.clone().invert().elements.slice(), box: [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z], c, em, thin: u.thinK.value }); } });
+    const top = buildBvh(items.length, (i, B, q) => { for (let k = 0; k < 6; k++) B[q + k] = items[i].box[k]; }), st = [], st2 = [], H = { t: 0, it: null, nx: 0, ny: 0, nz: 0, back: false };
+    function trace(ox, oy, oz, dx, dy, dz, tmax, any) { H.t = tmax; H.it = null; if (!top.root) return false; const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; st.length = 0; st.push(top.root);
+      while (st.length) { const N = st.pop(); if (!hitBox(N.box, ox, oy, oz, ix, iy, iz, H.t)) continue; if (N.l) { st.push(N.l, N.r); continue; }
+        for (let q = N.a; q < N.b; q++) { const it = items[top.ids[q]], e = it.inv, T = it.g.T; if (!hitBox(it.box, ox, oy, oz, ix, iy, iz, H.t)) continue;
+          const px = e[0] * ox + e[4] * oy + e[8] * oz + e[12], py = e[1] * ox + e[5] * oy + e[9] * oz + e[13], pz = e[2] * ox + e[6] * oy + e[10] * oz + e[14], vx = e[0] * dx + e[4] * dy + e[8] * dz, vy = e[1] * dx + e[5] * dy + e[9] * dz, vz = e[2] * dx + e[6] * dy + e[10] * dz, jx = 1 / vx, jy = 1 / vy, jz = 1 / vz;
+          st2.length = 0; st2.push(it.g.bvh.root);
+          while (st2.length) { const M = st2.pop(); if (!hitBox(M.box, px, py, pz, jx, jy, jz, H.t)) continue; if (M.l) { st2.push(M.l, M.r); continue; }
+            for (let r = M.a; r < M.b; r++) { const k = it.g.bvh.ids[r] * 9, ax = T[k], ay = T[k + 1], az = T[k + 2], e1x = T[k + 3] - ax, e1y = T[k + 4] - ay, e1z = T[k + 5] - az, e2x = T[k + 6] - ax, e2y = T[k + 7] - ay, e2z = T[k + 8] - az;
+              const hx = vy * e2z - vz * e2y, hy = vz * e2x - vx * e2z, hz = vx * e2y - vy * e2x, det = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(det) < 1e-12) continue; const f = 1 / det, sx = px - ax, sy = py - ay, sz = pz - az, uu = f * (sx * hx + sy * hy + sz * hz); if (uu < 0 || uu > 1) continue;
+              const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, vv = f * (vx * qx + vy * qy + vz * qz); if (vv < 0 || uu + vv > 1) continue; const t = f * (e2x * qx + e2y * qy + e2z * qz); if (t < 1e-3 || t >= H.t) continue;
+              H.t = t; H.it = it; if (any) return true; H.nx = e1y * e2z - e1z * e2y; H.ny = e1z * e2x - e1x * e2z; H.nz = e1x * e2y - e1y * e2x; } } } }
+      if (!H.it) return false; const e = H.it.inv, nx = e[0] * H.nx + e[1] * H.ny + e[2] * H.nz, ny = e[4] * H.nx + e[5] * H.ny + e[6] * H.nz, nz = e[8] * H.nx + e[9] * H.ny + e[10] * H.nz, l = 1 / (Math.hypot(nx, ny, nz) || 1);
+      H.back = nx * dx + ny * dy + nz * dz > 0; const s = H.back ? -l : l; H.nx = nx * s; H.ny = ny * s; H.nz = nz * s; return true; }
+    return { trace, H, items: items.length, tris };
+  }
+  function gi(o = {}) {
+    if (o === false) { giVol = null; U.uGiOn.value = 0; return null; }
+    const min = o.min || [-6, 0, -6], max = o.max || [6, 4, 6], step = o.step ?? .8, n = [0, 1, 2].map(k => Math.max(2, Math.min(40, Math.round((max[k] - min[k]) / step) + 1)));
+    const V = { o, min, max, n, cache: new Map(), key: null, want: 'default', stats: null, bake(key = 'default') { V.want = key; return V; }, rebake(key = V.want) { V.cache.delete(key); V.key = null; V.want = key; return V; } };
+    giVol = V; U.uGiMin.value.set(...min); U.uGiSize.value.set(max[0] - min[0], max[1] - min[1], max[2] - min[2]); U.uGiN.value.set(...n); U.uGiOn.value = o.strength ?? 1; return V;
+  }
+  function giPass() { if (!giVol || U.uGiOn.value <= 0 || giVol.key === giVol.want) return; if (!giVol.cache.has(giVol.want)) giVol.cache.set(giVol.want, giBake(giVol)); giVol.key = giVol.want; const t = giVol.cache.get(giVol.want); U.tGiR.value = t[0]; U.tGiG.value = t[1]; U.tGiB.value = t[2]; }
+  function giBake(V) {
+    const t0 = performance.now(), { min, max, n, o } = V, nr = o.rays ?? 128, passes = Math.max(1, o.bounces ?? 2), sat = o.saturation ?? 1, S = traceScene(min, max, o.reach ?? 14), { trace, H } = S, total = n[0] * n[1] * n[2];
+    const L = U.uLight.value, kS = U.uDiff.value * U.uKey.value, kA = U.uAmb.value * U.uFill.value, sun = U.uSunColor.value, sk = U.uSky.value, gr = U.uGround.value, lin = c => [c.r, c.g, c.b], Sun = lin(sun).map(v => v * kS), Sk = lin(sk).map(v => v * kA), Gr = lin(gr).map(v => v * kA), dirs = [];
+    for (let i = 0; i < nr; i++) { const y = 1 - 2 * (i + .5) / nr, r = Math.sqrt(1 - y * y), a = i * 2.399963 + .37; dirs.push([Math.cos(a) * r || 1e-6, y || 1e-6, Math.sin(a) * r || 1e-6]); }
+    let cur = new Float32Array(total * 12), prev = null; const inside = new Uint8Array(total), hits = new Array(total);
+    const read = (A, x, y, z, nx, ny, nz, out) => { out[0] = out[1] = out[2] = 0; const g = [(x - min[0]) / (max[0] - min[0]) * (n[0] - 1), (y - min[1]) / (max[1] - min[1]) * (n[1] - 1), (z - min[2]) / (max[2] - min[2]) * (n[2] - 1)].map((v, k) => Math.min(n[k] - 1.001, Math.max(0, v))), i = g.map(Math.floor), f = g.map((v, k) => v - i[k]);
+      for (let q = 0; q < 8; q++) { const a = q & 1, b = q >> 1 & 1, c = q >> 2, w = (a ? f[0] : 1 - f[0]) * (b ? f[1] : 1 - f[1]) * (c ? f[2] : 1 - f[2]), p = (((i[2] + c) * n[1] + i[1] + b) * n[0] + i[0] + a) * 12;
+        for (let k = 0; k < 3; k++) out[k] += w * Math.max(0, A[p + k * 4] + (A[p + k * 4 + 1] * nx + A[p + k * 4 + 2] * ny + A[p + k * 4 + 3] * nz) * .6667); } };
+    // first pass finds what every probe sees and how the sun, sky and lamps light it; later passes only add light already gathered by the probes
+    for (let pass = 0; pass < passes; pass++) { prev = pass ? cur : null; cur = new Float32Array(total * 12); const add = [0, 0, 0];
+      for (let p = 0; p < total; p++) { const ix = p % n[0], iy = Math.floor(p / n[0]) % n[1], iz = Math.floor(p / n[0] / n[1]), ox = min[0] + (max[0] - min[0]) * ix / (n[0] - 1), oy = min[1] + (max[1] - min[1]) * iy / (n[1] - 1), oz = min[2] + (max[2] - min[2]) * iz / (n[2] - 1);
+        if (!pass) { const list = hits[p] = []; let back = 0;
+          for (const [dx, dy, dz] of dirs) { if (!trace(ox, oy, oz, dx, dy, dz, 60, false)) { const k = dy * .5 + .5; list.push([0, Gr[0] + (Sk[0] - Gr[0]) * k, Gr[1] + (Sk[1] - Gr[1]) * k, Gr[2] + (Sk[2] - Gr[2]) * k]); continue; }
+            const it = H.it, t = H.t, nx = H.nx, ny = H.ny, nz = H.nz; if (H.back && !it.thin && t < 1.5) back++; const x = ox + dx * t + nx * .004, y = oy + dy * t + ny * .004, z = oz + dz * t + nz * .004;
+            if (it.em) { list.push([0, it.c[0], it.c[1], it.c[2]]); continue; }
+            const E = [0, 0, 0], nl = nx * L.x + ny * L.y + nz * L.z, lit = nl > 0 ? nl : -nl * it.thin * .7; if (lit > 0 && kS > 0) { const s = Math.sign(nl) * .008; if (!trace(x + nx * s, y + ny * s, z + nz * s, L.x, L.y, L.z, 80, true)) for (let k = 0; k < 3; k++) E[k] += Sun[k] * lit; }
+            for (const l of lamps) { const vx = l.pos.x - x, vy = l.pos.y - y, vz = l.pos.z - z, d2 = vx * vx + vy * vy + vz * vz, d = Math.sqrt(d2), c = (nx * vx + ny * vy + nz * vz) / d; if (c <= 0 || d > l.range) continue; let k = c * Math.max(0, 1 - Math.pow(d / l.range, 4)) ** 2 / (d2 + .6);
+              if (l.dir) { const q = -(l.dir.x * vx + l.dir.y * vy + l.dir.z * vz) / d, e = Math.cos(l.cone * Math.PI / 180), s = Math.min(1, Math.max(0, (q - e) / .14)); k *= s * s * (3 - 2 * s); } if (k > .002 && !trace(x, y, z, vx / d, vy / d, vz / d, Math.max(.01, d - .3), true)) { E[0] += l.color.r * l.intensity * k; E[1] += l.color.g * l.intensity * k; E[2] += l.color.b * l.intensity * k; } }
+            list.push([it, E[0], E[1], E[2], x, y, z, nx, ny, nz]); }
+          inside[p] = back > nr * .28 ? 1 : 0; }
+        const q = p * 12;
+        for (let r = 0; r < nr; r++) { const h = hits[p][r], d = dirs[r]; let a = h[1], b = h[2], c = h[3];
+          if (h[0]) { if (prev) { read(prev, h[4] + h[7] * step2(V), h[5] + h[8] * step2(V), h[6] + h[9] * step2(V), h[7], h[8], h[9], add); a += add[0]; b += add[1]; c += add[2]; } else { const k = h[8] * .5 + .5; a += (Gr[0] + (Sk[0] - Gr[0]) * k) * .5; b += (Gr[1] + (Sk[1] - Gr[1]) * k) * .5; c += (Gr[2] + (Sk[2] - Gr[2]) * k) * .5; }
+            a *= h[0].c[0]; b *= h[0].c[1]; c *= h[0].c[2]; if (sat !== 1) { const m = (a + b + c) / 3; a = Math.max(0, m + (a - m) * sat); b = Math.max(0, m + (b - m) * sat); c = Math.max(0, m + (c - m) * sat); } }
+          const v = [a, b, c]; for (let k = 0; k < 3; k++) { cur[q + k * 4] += v[k] / nr; cur[q + k * 4 + 1] += v[k] * d[0] * 3 / nr; cur[q + k * 4 + 2] += v[k] * d[1] * 3 / nr; cur[q + k * 4 + 3] += v[k] * d[2] * 3 / nr; } } }
+      for (let turn = 0; turn < 3; turn++) { const src = cur.slice(), done = [];                    // probes buried in rock or walls take their neighbours' light
+        for (let p = 0; p < total; p++) { if (!inside[p]) continue; const x = p % n[0], y = Math.floor(p / n[0]) % n[1], z = Math.floor(p / n[0] / n[1]), s = new Float32Array(12); let c = 0;
+          for (const [a, b, e] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const i = x + a, j = y + b, k = z + e; if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2]) continue; const q = (k * n[1] + j) * n[0] + i; if (inside[q]) continue; for (let m = 0; m < 12; m++) s[m] += src[q * 12 + m]; c++; }
+          if (c) { for (let m = 0; m < 12; m++) cur[p * 12 + m] = s[m] / c; done.push(p); } }
+        done.forEach(p => { inside[p] = 0; hits[p].buried = 1; }); }
+      hits.forEach((h, p) => { if (h.buried) inside[p] = 1; });
+    }
+    const texs = [0, 1, 2].map(k => { const D = new Uint16Array(total * 4); for (let p = 0; p < total; p++) for (let m = 0; m < 4; m++) D[p * 4 + m] = THREE.DataUtils.toHalfFloat(cur[p * 12 + k * 4 + m]);
+      const t = new THREE.Data3DTexture(D, n[0], n[1], n[2]); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; });
+    V.stats = { probes: total, rays: total * nr, objects: S.items, triangles: S.tris, ms: Math.round(performance.now() - t0) }; return texs;
+  }
+  const step2 = V => (V.o.step ?? .8) * .5;
+
+  // ---- thin leaves and petals: mat(color, map, { thin: 0..1, thinColor, flutter }) lets sunlight and lamps glow through from behind ----
+  // kit.petalGeo({ size, cup }) → one notched, cupped sakura petal · kit.blossoms({ at: [[x, y, z], …], color, size, thin }) → one flower instanced over every spot
+  function petalGeo({ size = .05, cup = .35 } = {}) {
+    const P = [], T = [], I = [], nu = 4, nv = 5;                // v: stem → tip, u: across; widest past the middle, a small notch at the tip
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, u = i / nu * 2 - 1, wid = Math.sin(Math.pow(v, .8) * 2.75 + .12) * .46, x = u * wid, y = v - (1 - Math.abs(u)) * .13 * smooth01((v - .7) / .3), z = cup * (u * u * wid + (v - .5) * (v - .5) * .5);
+      P.push(x * size, y * size, z * size); const k = Math.pow(1 - v, 2); T.push(1, 1 - .42 * k, 1 - .28 * k); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aTint', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  const smooth01 = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+  function joinTinted(list) { const parts = list.map(g => g.index ? g.toNonIndexed() : g), out = new THREE.BufferGeometry(); [['position', 3], ['normal', 3], ['uv', 2], ['aTint', 3]].forEach(([k, s]) => { const a = []; parts.forEach(g => { for (const v of g.attributes[k].array) a.push(v); }); out.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); }); return out; }
+  function blossomGeo(size) {
+    const tint = (g, c) => { const n = g.attributes.position.count, a = []; for (let i = 0; i < n; i++) a.push(...c); g.setAttribute('aTint', new THREE.Float32BufferAttribute(a, 3)); return g; }, list = [];
+    for (let i = 0; i < 5; i++) list.push(petalGeo({ size, cup: .3 }).rotateX(.42).rotateZ(i * 1.2566 + (i % 2) * .06));      // faces +z
+    for (let i = 0; i < 7; i++) { const a = i * 2.4, r = size * (.1 + .16 * (i % 3) / 2); list.push(tint(new THREE.CylinderGeometry(size * .012, size * .012, size * .36, 3, 1, true).rotateX(Math.PI / 2).translate(Math.cos(a) * r, Math.sin(a) * r, size * .2), [1, .72, .74]), tint(new THREE.OctahedronGeometry(size * .035).translate(Math.cos(a) * r, Math.sin(a) * r, size * .39), [1, .78, .3])); }
+    return joinTinted(list);
+  }
+  function blossoms(o = {}) {
+    const at = o.at || [], R = seeded(o.seed || 19), im = new THREE.InstancedMesh(blossomGeo(o.size ?? .045), tinted(mat(o.color || '#ffd9e4', null, { thin: o.thin ?? .75, thinColor: o.thinColor || '#ff9fbd', flutter: o.flutter ?? 1, sway: o.sway ?? .25, side: THREE.DoubleSide })), at.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), c = new THREE.Color();
+    at.forEach((p, i) => { const n = p.length > 3 ? new THREE.Vector3(p[3], p[4], p[5]) : new THREE.Vector3(R() - .5, R() - .35, R() - .5); n.x += (R() - .5) * .7; n.y += (R() - .5) * .7; n.z += (R() - .5) * .7; q.setFromUnitVectors(z, n.normalize()); const s = .75 + R() * .5;
+      im.setMatrixAt(i, m4.compose(new THREE.Vector3(p[0], p[1], p[2]), q, new THREE.Vector3(s, s, s))); im.setColorAt(i, c.setRGB(1, .86 + R() * .14, .9 + R() * .1)); });
+    im.frustumCulled = false; (o.parent || world).add(im); return im;
+  }
+  const tinted = m => { m.defines = { ...(m.defines || {}), USE_TINT: 1 }; return m; };
+
+  // ---- petals and leaves on the wind: let go from the branches, tumble and side-slip as they fall, gather speed in gusts, land and rest ----
+  // kit.petals({ from: [[x, y, z], …] or area: [x0, z0, x1, z1] + height, count, wind: [x, z], floor, size, color, fall, life, thin, kind: 'petal' | 'leaf' })
+  function petals(o = {}) {
+    const R = seeded(o.seed || 23), n = o.count ?? 160, leaf = o.kind === 'leaf', size = o.size ?? (leaf ? .09 : .045), A = [], B = [], [ax, az, bx, bz] = o.area || [-5, -5, 5, 5], W = o.wind || [.8, .25], life = o.life ?? 14;
+    const g = petalGeo({ size, cup: leaf ? .55 : .4 }).translate(0, -size * .5, 0); if (leaf) g.scale(.62, 1.25, 1);
+    for (let i = 0; i < n; i++) { const p = o.from ? o.from[Math.floor(R() * o.from.length)] : [ax + R() * (bx - ax), (o.height ?? 4) * (.7 + R() * .5), az + R() * (bz - az)]; A.push(p[0] + (R() - .5) * .1, p[1], p[2] + (R() - .5) * .1, R()); B.push(life * (.75 + R() * .5), (o.fall ?? (leaf ? .75 : .55)) * (.75 + R() * .5), .75 + R() * .5, R()); }
+    const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; Object.entries(g.attributes).forEach(([k, a]) => ig.setAttribute(k, a)); ig.instanceCount = n;
+    ig.setAttribute('aFly', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); ig.setAttribute('aFly2', new THREE.InstancedBufferAttribute(new Float32Array(B), 4));
+    const m = tinted(mat(o.color || (leaf ? '#b8752e' : '#ffd3df'), null, { thin: o.thin ?? .7, thinColor: o.thinColor || (leaf ? '#ffb04a' : '#ff9fbd'), side: THREE.DoubleSide })); m.defines.USE_FLY = 1; m.uniforms.uFlyWind = { value: new THREE.Vector3(W[0], o.floor ?? .02, W[1]) };
+    const mesh = new THREE.Mesh(ig, m); mesh.frustumCulled = false; world.add(noCast(mesh)); return mesh;
+  }
+  // ================= end of the realism kit =================
+
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, shade, fractalTree, subsurf, softBox, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, clearWater, gi, petals, petalGeo, blossoms, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, shade, fractalTree, subsurf, softBox, undergrowth, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 
