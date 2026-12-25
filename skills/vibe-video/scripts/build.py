@@ -2,7 +2,7 @@
 
 Usage: python3 build.py page.src.html out.html [--voices voices.js] [--copy copy.json] [--offline]
 Markers in the page:
-  /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit); its /*@MODELS*/ gets assets/models/*.glb
+  /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit) with assets/sets/*.js; its /*@MODELS*/ gets assets/models/*.glb
   /*@VOICES*/ inside build() (optional) — replaced by the kit.voice(...) calls in --voices (scripts/voices.py), else nothing
   /*@COPY*/{…}/*@END*/  the clip's words as JSON (scripts/copydeck.py); --copy replaces them after checking keys, types and list lengths
   /*@FONTS*/  inside <style> (optional) — replaced by @font-face rules for Kanit 800 (Thai + Latin)
@@ -13,7 +13,7 @@ Markers in the page:
               Credits go to <out>.credits.txt.
 """
 import argparse, base64, hashlib, json, pathlib, re, sys
-from runtime import ROOT
+from runtime import ROOT, kit_source
 import copydeck
 
 root = ROOT / 'assets'
@@ -65,7 +65,7 @@ if m:
         args.output.with_name(args.output.name + '.credits.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 if '/*@KIT*/' not in src:
     sys.exit('no /*@KIT*/ marker in ' + str(args.source))
-kit = (root / 'kit.js').read_text(encoding='utf-8')
+kit = kit_source()
 revision = hashlib.sha256(kit.encode()).hexdigest()[:16]
 out = src.replace('/*@KIT*/', f'// vibe-kit {revision}\n' + kit).replace('/*@VOICES*/', voices)
 # skinned GLB base meshes for rig 'psx' (assets/models/<name>.glb), embedded as base64 so the page works offline

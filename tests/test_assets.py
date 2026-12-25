@@ -20,6 +20,7 @@ SCRIPTS = ROOT / 'scripts'
 ASSETS = ROOT / 'assets'
 sys.path.insert(0, str(SCRIPTS))
 import cc0  # noqa: E402
+from runtime import kit_source  # noqa: E402
 
 
 def rle_hdr(img):
@@ -299,7 +300,7 @@ class Assets(unittest.TestCase):
         if node.returncode:
             self.skipTest('node not installed')
         js = self.tmp / 'kit.mjs'
-        js.write_text((ASSETS / 'kit.js').read_text(encoding='utf-8'), encoding='utf-8')
+        js.write_text(kit_source(), encoding='utf-8')
         proc = subprocess.run(['node', '--check', js], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
 

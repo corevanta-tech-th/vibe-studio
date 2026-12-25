@@ -14,6 +14,14 @@ ADDON = ROOT / 'assets/remotion-addon'
 LOCAL = ADDON / 'node_modules/three/build'
 
 
+def kit_source():
+    """assets/kit.js with the building parts and the demo street (assets/sets/*.js, in name order) pasted at its /*@SETS*/ marker."""
+    kit = (ROOT / 'assets/kit.js').read_text(encoding='utf-8')
+    if kit.count('/*@SETS*/') != 1:
+        raise SystemExit('assets/kit.js needs exactly one /*@SETS*/ marker')
+    return kit.replace('/*@SETS*/', '\n'.join(f.read_text(encoding='utf-8') for f in sorted((ROOT / 'assets/sets').glob('*.js'))))
+
+
 def ensure_three():
     if not (LOCAL / 'three.module.js').is_file():
         npm = shutil.which('npm')

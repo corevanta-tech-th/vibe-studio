@@ -35,12 +35,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
-<div class="tag"><span id="tagName">PS1</span> · <span id="shotName">SHOT 1/6</span></div>
+<div class="tag"><span id="tagName"></span> · <span id="shotName">SHOT 1/6</span></div>
 <div class="cap" id="cap"></div>
 <div class="bar">
   <div class="prog"><i id="prog"></i></div>
   <div class="btns">
-    <button id="bStyle">STYLE: PS1</button>
+    <button id="bStyle">STYLE</button>
     <button id="bPlay">หยุด</button>
     <button id="bRestart">เริ่มใหม่</button>
     <button id="bRig">ตัวละคร: HUMAN</button>
@@ -56,17 +56,34 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(ren
 const kit = createKit(THREE, renderer);
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t, ss = kit.sstep;
-let style = Q.get('style') || 'ps1', rig = Q.get('rig') || 'human';
+let style = Q.get('style') || 'real', rig = Q.get('rig') || 'human';
 
 // ---- set: canyon + two pipelines + thermometer (rebuilt when the rig changes so props stay with the world) ----
 let heroPipe, rivalPipe, therm, hero, rival;
 const N = 80;
 const heroPath = heat => { const d = 3.6 + heat * .5; return [[-5, 1.2, -100], [-5, 1.2, -3], [-5 - d, 1.2, -3], [-5 - d, 1.2, 3], [-5, 1.2, 3], [-5, 1.2, 100]]; };
 const rivalPath = amp => { const P = []; for (let i = 0; i <= N; i++) { const z = -100 + i * 2.5; P.push([5, 1.2 + amp * Math.exp(-((z + 14) ** 2) / 30), z]); } return P; };
+// ---- where it stands: a desert canyon, written for this page with the realism tools ----
+const CANYON = (v, k) => {
+  const P = k.parts, M = P.M, b = P.builder(); let n = 5; const R = () => (n = (n * 16807) % 2147483647) / 2147483647, r = (a, z) => a + (z - a) * R();
+  const sand = k.plane(60, 210, M('sand', '#e2b184', { vary: .8, uvScale: .3 }), 0, 0, 0, [1, 1], [40, 120]), A = sand.geometry.attributes.position;
+  for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), e = Math.max(0, Math.abs(x) - 10); A.setZ(i, Math.sin(x * .8 + y * .35) * .05 + e * e * .035); } sand.geometry.computeVertexNormals();
+  const cliffM = M('rock', '#d98f5c', { vary: .5, uvScale: .16, triplanar: true, weather: .5 }), stoneM = M('rock', '#c98a5e', { uvScale: .5, triplanar: true });
+  [-1, 1].forEach(s => { for (let i = 0; i < 9; i++) { const z = -88 + i * 22 + r(-3, 3), h = r(17, 27), m = k.rock({ size: [13, h, 25], seed: 60 + i + (s > 0 ? 20 : 0), detail: 26, rough: .2, round: .3, strata: true, mat: cliffM }); m.position.set(s * r(19.5, 22), h * .36, z); k.world.add(m); } });
+  for (let i = 0; i < 120; i++) { const s = i % 2 ? 1 : -1, big = i % 5 === 0, w = big ? r(.9, 2.2) : r(.12, .5), x = s * (big ? r(10.5, 13) : r(6.6, 12.5)); b.put(P.once('boulder' + i % 9, () => k.rock({ size: [1, .7, .85], seed: 90 + i % 9, detail: 9, mat: stoneM }).geometry), stoneM, x, w * .15, r(-70, 60), r(0, 6), w); }
+  const cactus = P.proto('cactus', c => { const m = M('cloth', '#5f8a4e', { vary: .5 }); c.put(P.B([[0, 0, 0], [.02, .8, 0], [0, 1.7, 0]], .17, 18, 12), m, 0, 0, 0); c.put(P.S(.17), m, 0, 1.7, 0); c.put(P.B([[.05, .7, 0], [.42, .74, 0], [.46, 1.2, 0]], .1, 16, 10), m, 0, 0, 0); c.put(P.S(.1), m, .46, 1.2, 0); c.put(P.B([[-.05, .95, 0], [-.36, 1, 0], [-.4, 1.35, 0]], .09, 16, 10), m, 0, 0, 0); c.put(P.S(.09), m, -.4, 1.35, 0); });
+  for (let i = 0; i < 26; i++) b.use(cactus, (i % 2 ? 1 : -1) * r(8.2, 11.5), 0, r(-70, 40), r(0, 6), r(.6, 1.5));
+  const wood = M('wood', '#a98d6e', { weather: .8 }), tops = []; for (let z = -78; z < 60; z += 14) { b.put(P.C(.09, .13, 7.4, 12), wood, 10, 3.6, z); b.put(P.R(1.9, .12, .14, .03), wood, 10, 6.7, z); tops.push(z); }
+  tops.slice(1).forEach((z, i) => [-.8, .8].forEach(dx => P.cables(b, [10 + dx, 6.8, tops[i]], [10 + dx, 6.8, z], 1, { sag: .5, seed: i, r: .012 })));
+  k.foliage({ kind: 'grass', count: 420, at: (i, Q) => [(i % 2 ? 1 : -1) * (6.8 + Q() * 5), 0, -60 + Q() * 100], scale: [.35, .8], seed: 8 }).children.forEach(m => m.material.uniforms.color.value.set('#c2a25e'));
+  b.flush({ name: 'canyon' });
+  return { real: true, fog: '#ecc09a', outdoor: true, light: { sunColor: '#ffe6c4', sky: '#cfe0ff', ground: '#d08a5e' } };
+};
+CANYON.setName = 'canyon';   // picks the wind and the desert sound
 function build() {
-  kit.buildScene('canyon', 'day'); kit.clearCast();
+  kit.buildScene(CANYON, 'day'); kit.clearCast();
   heroPipe = kit.props.pipe(5); rivalPipe = kit.props.pipe(N);
-  const steel = kit.mat('#5c6168'); for (let z = -98; z < 100; z += 6) [-5, 5].forEach(x => { kit.box(.25, .75, .25, steel, x, .37, z); kit.box(1.4, .16, .5, steel, x, .72, z); });
+  const P = kit.parts, steel = P.M('metal', '#8b9298', { peel: .4, peelColor: '#7a4526', gloss: .15 }), rest = P.builder(); for (let z = -98; z < 100; z += 6) [-5, 5].forEach(x => { rest.put(P.R(.25, .75, .25, .04), steel, x, .37, z); rest.put(P.R(1.4, .16, .5, .04), steel, x, .72, z); }); rest.flush({ name: 'rests' });
   therm = kit.props.thermometer({ start: 34, min: 20, max: 50 }); therm.position.set(8, 0, 9); therm.rotation.y = -.35;
   hero = kit.makeCharacter({ rig, name: 'hero', top: 'vest', hat: 'hard' });
   rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e', belly: true }).at(2.8, 5);

@@ -1,33 +1,40 @@
 ---
 name: vibe-video
-description: "Make short 3D story clips in code with Three.js, exported as a playable page and an MP4 with sound — no AI video, no Blender. Use for 'make a 3D clip / cartoon explainer / Shorts story', 'ทำคลิป 3D', 'คลิปการ์ตูนสั้น', 'วิดีโอเล่าเรื่องแนวตั้ง': characters with lip-sync and poses, sets (Thai shophouse soi, city, office, forest, canyon, site), retro (PS1, N64, VHS) or modern (soft, toon, clay, anime, noir) looks, rainy nights with real lamps, shadows and wet reflective streets, film-grammar camera shots for 9:16, 4:5, 1:1 or 16:9, VFX (impacts, spells, lightning, weather), Thai captions and voice, keyframed motion with real weight (anticipation, follow-through, squash and stretch) (procedural walking is experimental). Not for editing a video the user supplied, AI-generated footage or slide-style videos; for sound alone use the audio skill."
+description: "Make short 3D story clips in code with Three.js, exported as a playable page and an MP4 with sound — no AI video, no Blender. Use for 'make a 3D clip / cartoon explainer / Shorts story', 'ทำคลิป 3D', 'คลิปการ์ตูนสั้น', 'วิดีโอเล่าเรื่องแนวตั้ง': a realistic place built from scratch for each story, characters with lip-sync and poses, retro (PS1, N64, VHS) or modern (soft, toon, clay, anime, noir) looks on request, rainy nights with real lamps, shadows and wet reflective streets, film-grammar camera shots for 9:16, 4:5, 1:1 or 16:9, VFX (impacts, spells, lightning, weather), Thai captions and voice, keyframed motion with real weight (anticipation, follow-through, squash and stretch) (procedural walking is experimental). Not for editing a video the user supplied, AI-generated footage or slide-style videos; for sound alone use the audio skill."
 ---
 
 # Vibe Video
 
-For expressive acting, two-handed props or word highlights, start with [the short-form walkthrough](references/short-form.md) and `assets/example-soi.src.html`. Use `scripts/doctor.py` for dependency checks and `scripts/check.py --strict` for sampled visual checks. Render to distinct output paths for simultaneous jobs.
+For expressive acting, two-handed props or word highlights, see [the short-form walkthrough](references/short-form.md). Use `scripts/doctor.py` for dependency checks and `scripts/check.py --strict` for sampled visual checks. Render to distinct output paths for simultaneous jobs.
 
-Story clips in the "3D cartoon explainer" format (characters in a set, cameras cutting and whip-panning, word-by-word captions) built entirely from code. All pieces live in one library, `assets/kit.js`, so a new clip = pick pieces + write a shot list. Never rebuild the engine from scratch.
+Story clips in the "3D cartoon explainer" format (characters in a set, cameras cutting and whip-panning, word-by-word captions) built entirely from code. All pieces live in one library, `assets/kit.js`, so a new clip = write its place from its story + write a shot list. Never rebuild the engine from scratch, and never reuse a place.
 
 ## Files
 
-**Start from** (copy, never rebuild the engine)
+**The kit and the page** (never rebuild the engine)
 | file | use it for |
 |---|---|
 | `assets/kit.js` | the library: `createKit(THREE, renderer)` → styles, sets, sun + shadows + sky/ground light, characters, poses, faces, props, shot runner, post pass |
-| `assets/example-story.src.html` | 20 s, 6-shot story (two characters, reshaping pipes, thermometer, Thai captions, rig + style buttons). **Default template for any story clip.** |
-| `assets/example-office.src.html` | 22 s, 7-shot chibi office comedy at night: seated poses, power cut (lights/screens/fog animated by hand via `kit.U`), wall-clock sign, fall gag. Indoor or lighting-driven stories. |
-| `assets/example-soi.src.html` + `example-soi.lines.json` | 20 s golden-hour Thai shophouse soi comedy (SOFT 3D + paper cut-outs, Thai shop signs, voiced dialogue, fade in/out), the popular Thai 3D-story Shorts look |
-| `assets/example-spell.src.html` | 10.5 s magic duel (chibi, forest golden hour): `kit.spell` charge → shot → miss → impact, then `lightning` on the caster; glow, depth of field, VFX-timed poses (`cast.hit`). **Template for action / VFX clips.** |
-| `assets/example-weight.src.html` | 10 s weight & keyframes demo: heavy crate vs light ball dropped together, walk-stop lean, crouch-hop-land, keyed camera with impact shake and a smooth crane. **Template for anything that moves with weight.** |
-| `assets/example-rain.src.html` | 11 s rainy night in the soi: lamps (one casting shadows), wet street with puddle reflections and rain ripples, puddle-level camera, side-lit close shot, crane. **Template for night and rain.** |
-| `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
-| `assets/example-waterfall.src.html` | 23.6 s moonlit waterfall hut built up in 10 labelled steps: noise rocks, instanced plants, procedural PBR, water, light shafts, bloom. **Template for dense natural maps** (`?stage=4` holds one step). |
-| `assets/example-realism.src.html` | 17.5 s, five techniques before and after: water refraction, caustics, global illumination, light through petals, petals on the wind. **Template for ponds, blossom trees and bounce light** (`?tech=gi&off=1`). Before and after pictures: the repository README, "Realism examples". |
-| `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
-| `assets/example-hdri.src.html` | 8 s real-light demo: a Poly Haven HDRI as sun + sky light + backdrop (`kit.environment`), scanned asphalt (`kit.surface`) and a CC0 model (`kit.model`); `?env=0` compares with the kit's own light. **Template for photoreal skies and CC0 assets.** |
-| `assets/example-textures.src.html` + `texture-library.json` | 14 s walk past one panel per texture category (wood, brick, stone, metal, fabric, ground, wall, roof, floor, road) and brick next to its hand-painted `~paint` version. **Template for dressing a set with library textures.** |
-| `assets/playground.src.html` | try every scene × variant × rig × pose × face × style (and a 4-rig lineup) |
+| `assets/clip-page.html` | **the empty page every clip starts from**: engine, captions, player. No scene, no shots |
+| `assets/sets/00-parts.js` | `kit.parts`: rounded shapes, PBR materials, the builder and small things (references/api.md "Building parts") |
+
+**Technique demos.** Each `assets/example-*.src.html` page shows how one feature is called, and doubles as a test. Open one to see a call at work, never as a place, layout, palette or shot list to copy: every clip builds its own place (references/scenes.md).
+| page | shows |
+|---|---|
+| `example-realism` | refraction, caustics, bounce light, light through petals, wind, each before and after (`?tech=gi&off=1`) |
+| `example-waterfall` | one scene upgraded in 10 steps (`?stage=4` holds one) |
+| `example-shots` | every composed camera shot with `shot: {...}`; `?guides=1` draws the thirds |
+| `example-weight` · `example-terrain` | keyframes with mass · procedural walking on stairs and ramps (experimental) |
+| `example-spell` | `kit.spell`, `lightning`, poses timed to the hit |
+| `example-rain` | lamps, wet ground, reflections at puddle level |
+| `example-hdri` · `example-textures` | HDRI light, scanned ground and a CC0 model · the texture library, plain and `~paint` |
+| `example-soi` + `example-soi.lines.json` | voiced dialogue with lip-sync, reactions, props held in two hands |
+| `example-story` · `example-office` | props animated from the clock · light, screens and windows driven by hand (`kit.U`), a copy block for `copydeck.py` |
+| `example-motion` | motion graphics (`kit.motion`) |
+
+| file | use it for |
+|---|---|
+| `assets/playground.src.html` | look at every rig × pose × face × style in a plain studio or on the demo street × variant (and a 4-rig lineup) |
 
 **Scripts**
 | file | what it does |
@@ -50,7 +57,9 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 |---|---|
 | `references/api.md` | every kit function and option, and "Extending" |
 | `references/camera.md` | `shot: { size, on, angle, side, lens, move, roll }` auto-framing, thirds and look room, 180° rule, lenses, moves, 9:16 safe zones, which shot for which beat |
-| `references/styles.md`, `characters.md`, `scenes.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, imported CC0 characters (`kit.actor`), set recipes and the shot-list format |
+| `references/realism-checklist.md` | the 15 techniques every new clip is planned against, built with and checked for |
+| `references/scenes.md` | the place card, how to write a place from the story, shot-list format |
+| `references/styles.md`, `characters.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, imported CC0 characters (`kit.actor`) |
 | `references/animation.md` | `kit.keys()` keyframes (characters, props, camera), eases, `mass` / anticipation / follow-through / squash / lean, the 12 principles, physics timings for falls and bounces |
 | `references/vfx.md` | impact, spell, lightning, glow, particles, cartoon marks, text pops, screen effects, `?calm=1` reduced motion, budgets |
 | `references/audio.md` | sound layers, triggers, engines, Openverse licensing |
@@ -59,31 +68,30 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
 
 ## Default look for new clips
 
-Unless the person names another look, every **new** clip and set is realistic. Template: `assets/example-waterfall.src.html`.
+Unless the person names another look, every **new** clip is realistic. The standard is [the realism checklist](references/realism-checklist.md), 15 techniques that must be visible in the clip's own frames; there is no example scene to match or copy.
 
 - Style `real`; realism wins over stylised choices (true scale, material variation and wear, contact shadows, restrained bloom and grade). If it costs render time, take it and say how long it took.
-- **No boxy, hard-edged shapes.** Model from a simple cage with `kit.subsurf` / `kit.softBox` / `kit.rock` (subdivision surface, smooth shading, creases where wood, stone or frames must stay readable).
-- New materials: `kit.pbrProc` or CC0 PBR from the library; effects from `kit.air` + `kit.grade` (not the older beam, particle and bloom effects).
+- **No boxy, hard-edged shapes.** Model with `kit.parts` (rounded shapes, bent tubes, turned profiles, lofted skins) and `kit.subsurf` / `kit.softBox` / `kit.rock` (subdivision surface, smooth shading, creases where wood, stone or frames must stay readable).
+- New materials: `kit.parts.M` / `kit.pbrProc` or CC0 PBR from the library, with wear (`peel`, `weather`, `moss`); effects from `kit.air` + `kit.grade` (not the older beam, particle and bloom effects).
 - Light and water that behave: `kit.gi` for porches, rooms and anything beside a strong colour, `kit.clearWater` for ponds and streams seen from above (`kit.pool` for a far or night mirror), `thin` on leaves, petals and paper with the sun behind them, `kit.petals` when there is wind (references/api.md "Realism kit").
 - Dense maps: `kit.undergrowth` / `kit.foliage` (references/api.md "Dense nature").
-- Old looks (`ps1`, `n64`, `soft`, `toon` …) stay available when asked for by name. Existing clips and examples are not restyled.
+- Old looks (`ps1`, `n64`, `soft`, `toon` …) stay available when asked for by name. Existing clips are not restyled.
 
 ## Workflow
 
 1. **Pick** (ask only what the request leaves open; otherwise choose and say so in one line):
-   style — retro (`ps1` `n64` `gameboy` `vhs`) or modern (`soft` `clean` `pastel` `clay` `anime` `toon` `real` `noir`) · set (`soi` `canyon` `city` `office` `forest` `site`, variant `day` `golden` `night` `rain` `snow`) — or a custom set (`kit.buildScene(fn, variant)`, references/scenes.md "Custom sets"; in the vibe-studio plugin the `set-builder` agent builds and tests one)
-   For the bright "Thai 3D story Shorts" look (sunset street, soft shadows, 2D characters): `soft` + `golden` + `paper` rig. · rig (`human` `chibi` `block` `paper` `psx` = low-poly GLB body, `body: 'male'|'female'`) · cast looks · story beats.
+   style — retro (`ps1` `n64` `gameboy` `vhs`) or modern (`soft` `clean` `pastel` `clay` `anime` `toon` `real` `noir`) · place: a **place card** written from the story (references/scenes.md), variant `day` `golden` `night` `rain` `snow`; in the vibe-studio plugin the `set-builder` agent can build and test a large one · rig (`human` `chibi` `block` `paper` `psx` = low-poly GLB body, `body: 'male'|'female'`) · cast looks · story beats.
 2. **Direct, then write the shot list.** In the vibe-studio plugin, the `director` skill plans the clip (subtext, beats, staging, shot list, optional director style) and ends with "Translate to vibe-video", which maps every row to the parameters below; use it for anything longer than a single gag, or whenever the user names a director, a genre or a mood. Shot list (scenes.md format): 4–8 shots, 2–4 s each, every shot = camera from/to + look from/to + caption words + what each character does. Prefer composed shots: `{ t, shot: { size: 'mcu', on: 'hero', angle: 'low', side: 35 }, caps }`. The kit frames the rig live by film rules (references/camera.md). Use raw `cam`/`look` only for shots with no character.
-3. **Copy** `assets/example-story.src.html` to the working dir and edit only:
-   - `build()` → `kit.buildScene(set, variant)`, props, `kit.makeCharacter({...}).at(x, z)`
+3. **Copy** `assets/clip-page.html` (the empty page) to the working dir as `<clip>.src.html` and write:
+   - `PLACE` from the place card, then the cast after `kit.buildScene`: `kit.makeCharacter({...}).at(x, z)`
    - `SHOTS` array (`fadeIn`/`fadeOut` seconds, `fadeColor`, `whip`, `shake`) — a caption `{ who: 'hero', text: '…' }` makes the character named `hero` talk (lip-sync + nod); plain strings are narration
    - pages end with `kit.run({ duration, frame: frameAt, shots: SHOTS, mood })` (loop, `?t=` freeze, `?render=1` for render.py) — keep it
    - Depth of field is on in the modern styles and focuses on each shot's `look` target; per shot `focus: 'name'`, `dof: 0..1`, rack focus `focus: [from, to]` + `rack: [t0, t1]`, animated `dof: [a, b]` (scenes.md).
    - VFX in `build()`: `kit.impact({t, at, power, beat})` for any hit (light, hit-spark, shockwave, sparks, debris, ground scar) — mark the story's big hit `beat: 'climax'` and let the kit choose which hits get the impact frame, hit-stop and flash (`kit.impactPlan()` says why); `kit.impactOn(track)` for keyed landings, `kit.vfx('sparks', {t, at})`, `kit.mark('!', {follow: rig, t})`, `kit.textPop('ตูม!', {t, at})`, `kit.screen('punch', {t})`, `kit.spell({t, from, to})` for magic (charge → shot → hit), `kit.vfx('lightning', {t, at})`; `?calm=1` = reduced-motion version (references/vfx.md)
    - `frameAt(T)` → per-character pose changes with `rig.act(T, [[t, pose, face?], …], { mass })` (weighted blend, never a bare `if (T > t) pose(...)` snap) / `face(name)`, held props with `rig.carry(prop, { use: 'look' | 'show' | 'call' })` so a phone screen faces its reader, prop animation
-   - moves (walks, drops, hops, camera paths): `kit.keys({...}, { mass })` tracks applied in `frameAt` (references/animation.md; `assets/example-weight.src.html`)
-   Need something the kit lacks (a new set, prop, pose, style)? Add it **to kit.js** in the same pattern (see api.md "Extending"), so the next clip has it too.
-4. **Build + verify**: `python3 scripts/build.py page.src.html page.html` then `python3 scripts/check.py page.html out --views "t=<mid of each shot>" [--aspect 16:9]` and Read `out/sheet.png`. Check: no errors, `framing: ok` (or fix the 30° / 180° / eyeline warnings it lists), subject framed, captions not over faces, nothing black or missing. Fix once, re-check.
+   - moves (walks, drops, hops, camera paths): `kit.keys({...}, { mass })` tracks applied in `frameAt` (references/animation.md)
+   Need something the kit lacks (a pose, a style, a part any place could use)? Add it **to kit.js** in the same pattern (see api.md "Extending"), so the next clip has it too.
+4. **Build + verify**: `python3 scripts/build.py page.src.html page.html` then `python3 scripts/check.py page.html out --views "t=<mid of each shot>" [--aspect 16:9]` and Read `out/sheet.png`. Check: no errors, `framing: ok` (or fix the 30° / 180° / eyeline warnings it lists), subject framed, captions not over faces, nothing black or missing. Then mark all 15 items of the realism checklist against the frames and fix what is missing. Re-check.
 5. **Deliver** the built page as a published artifact (it plays in the browser, buttons switch style/rig).
 6. **MP4 with sound**
    - Draft: `python3 scripts/render.py page.html draft.mp4 --sfx --draft` (full size, `--ss 1`, CRF 23, JPEG q90 frames; `--from 4 --to 8` renders one part).
@@ -100,7 +108,7 @@ Unless the person names another look, every **new** clip and set is realistic. T
 
 ## Rules that bite
 
-- New maps follow "Default look for new clips"; existing built-in sets stay as they are.
+- There are no ready-made sets. `kit.buildScene('forest')` and the like throw; `'soi'` is only the demo and test street.
 
 - Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch. Real-world assets too: `kit.environment` / `kit.surface` / `kit.pbr` / `kit.model` feed the same shader (references/api.md "Real-world CC0 assets"); never add GLTFLoader, RGBELoader or PMREM.
 - Need a material (wood, brick, rusty metal, cloth, roof tiles…)? Take it from the library first: `python3 scripts/cc0.py library` → `"wall": "tex:lib:brick/red"` in `/*@ASSETS*/` → `kit.pbr(ASSETS.wall, { fallback: '#9c4a36' })` or `kit.surface('wood', …)`. For toon, paper or painted styles (Arcane-like) add `~paint` so a photo texture doesn't fight the drawn look.
@@ -113,12 +121,12 @@ Unless the person names another look, every **new** clip and set is realistic. T
 - Crisp, not hazy: keep `crispTex` styles for small textures; paper rigs cast only a contact blob (no streaky sun shadow); AO ignores big depth jumps (no halos).
 - Animate with `kit.keys()` and a `mass`, not hand-written `lerp`: it gives slow in / out, anticipation, follow-through and squash for free (references/animation.md). Drops take `√(2h/9.8)` s whatever the mass; hold the camera still for jumps. Walks use the classic pose with `ease: 'cruise'`. Experimental (off by default): `{ gait: true }` on a track gives procedural walks and runs with feet locked to the ground, and is needed for stairs and ramps (`kit.props.stairs` / `ramp` / `kit.walkable`).
 - Film grammar is checked on real camera positions: 30° rule, 180° line (buffer shot on the line to cross), eyeline match in shot / reverse shot. `side` is relative to each character's facing: two characters facing each other take mirrored values (35 / −35), not the same sign. Mark deliberate breaks `jump`, `cross` or `scene: true` instead of ignoring the warning.
-- Cameras must stay outside buildings: shophouse fronts are at x = ±6.4 in `soi`.
+- Cameras must stay outside buildings and trees: note the clear lanes in the place's `spots`.
 - Close-ups: frame the face from the front ¾ and keep monitors/props out of the line of sight; put captions at ~70% height so they sit under faces.
-- Thai text: captions in HTML (Kanit embedded); shop signs in `soi` render Thai too (Kanit, wait for `document.fonts.load` before `build()`).
-- Keep ≤ ~3k meshes; reuse geometry/material inside loops.
+- Thai text: captions in HTML (Kanit embedded); signs drawn with `parts.art` render Thai too (Kanit; the page waits for `document.fonts.load` before it builds).
+- Build repeated things with `parts.proto` + `builder().use`; keep a place under about 1.5 million triangles and 900 draws.
 - Hits: one `t` drives the pose, the VFX and the sound (from a key, `spell().hit` or `impactOn`). Don't add `screen('flash'|'hitstop'|'impactframe')` by hand for a hit: the impact director spaces flashes ≥ .34 s, gives ~1 impact frame per 8 s to the highest `power × beat`, and the sound follows its tier.
-- Sets: every built-in set gets a dress pass (ground breakup, edge tufts and litter, mid-size anchors; `?detail=0` to compare). A custom set ends with `kit.dress({ ground, area, avoid, kinds })` and passes the density check in references/scenes.md; an empty flat ground wider than ~3 m in shot is a bug.
+- An empty flat ground wider than ~3 m in shot is a bug, and so is anything with a hard square edge (references/realism-checklist.md "Faults").
 - Held props: front on local +z, held with `rig.carry`. A screen, book or sign facing away from the person using it is a bug (`check.py` warns).
 
 ## Final master: Remotion + GPU (`assets/remotion-addon/`)

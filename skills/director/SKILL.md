@@ -46,7 +46,7 @@ Chain modes only when the user asked for the downstream deliverable. Over-produc
 
 ## Intake and defaults
 
-Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (a vibe-video set: soi, city, office, forest, canyon, site), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
+Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (an exact spot that belongs to this story, never a stock set: "the back step of a noodle shop at closing time", not "a street"), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
 
 ## Hard rules
 
@@ -94,7 +94,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | the music's mood per beat | `mood: 'calm' \| 'tense' \| 'action' \| 'fun' \| 'sad'` on each `SHOTS` entry where the feeling changes; equal moods in a row share one track. It picks tracks from the user's music folders (`VIBE_MUSIC_LIB`) with `--sfx`; without them the built-in music follows `kit.run`'s `mood` |
 | a prop in hand (phone, letter, sign) and who it faces | `rig.carry(prop, { use: 'look' })` (the holder reads it) / `'show'` with `at` (shown to someone) / `'call'`; the front of a held object faces its reader unless the beat is "showing" |
 | a hit, a fall, a spell, a crash (the strongest beats) | `kit.impact({ t, at, power, beat: 'minor' \| 'hit' \| 'climax' })`, `kit.spell({ …, beat })`, `kit.impactOn(track)` for keyed landings; mark exactly one `beat: 'climax'` per ~8 s and the kit gives it the impact frame, the longest hit-stop and the biggest sound. The pose change, the VFX and the sound share one `t` |
-| the set's texture and life | built-in sets are dressed automatically; a custom set → `set-builder` (with `kit.dress`); name in the plan what's on the ground where the hit lands |
+| the place, its texture and life | the place card in vibe-video `references/scenes.md` (three landmark things, near / middle / far, what is worn, what moves); name in the plan what's on the ground where the hit lands |
 | time of day, weather | `kit.buildScene(set, 'day' \| 'golden' \| 'night' \| 'rain' \| 'snow')` |
 | practicals, key light on an actor | `kit.lamp({ pos, color, intensity, dir, cone, shadow, beam })` |
 | palette, grade, film look | new clips default to the realistic look (vibe-video "Default look for new clips"); another style only when the person names it or a style lens they chose needs it. style: `real`, `soft`, `noir`, `clay`, `anime`, `toon`, `pastel`, `vhs`, `ps1`… |
@@ -106,7 +106,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 
 **Style lens → defaults.** Map the lens module's `lens_kit_mm` → `lens`, `shot_size_bias` → `size`, `camera` → `move` and `angle` (locked-off lenses: `static`), `composition` → `side`, `room`, symmetry by staging on the axis, `lighting` + `palette` → variant, style and lamps, `editing` → shot durations and transitions.
 
-**What vibe-video cannot do (plan around it):** photoreal faces, cloth and hair simulation, crowds beyond a handful of rigs, hand-precise props work, sets outside its library (build simple ones from boxes or say so). Prefer staging, light and timing over detail, and keep shot counts within what the brief's duration supports.
+**What vibe-video cannot do (plan around it):** photoreal faces, cloth and hair simulation, crowds beyond a handful of rigs, hand-precise props work, anything that needs a real, recognisable building or product to be exact. Prefer staging, light and timing over detail in the cast, and keep shot counts within what the brief's duration supports.
 
 ## Mode A output
 

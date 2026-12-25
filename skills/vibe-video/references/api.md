@@ -9,7 +9,7 @@ import * as THREE from 'three';
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
 const kit = createKit(THREE, renderer);
-kit.buildScene('city', 'night'); kit.applyStyle('ps1');
+kit.buildScene(PLACE, 'night'); kit.applyStyle('real');   // PLACE = (variant, kit) => {…}: references/scenes.md
 const hero = kit.makeCharacter({ rig: 'human', top: 'suit' }).at(0, 0);
 addEventListener('resize', () => kit.resize());
 renderer.setAnimationLoop(now => { const T = now / 1000; hero.pose('walk', T); kit.camera.position.set(2, 2, 5); kit.camera.lookAt(0, 1.3, 0); kit.render(T); });
@@ -20,7 +20,7 @@ renderer.setAnimationLoop(now => { const T = now / 1000; hero.pose('walk', T); k
 
 | call | does |
 |---|---|
-| `buildScene(name, variant)` | clears `kit.world`, builds set, sets fog/background/light. names `kit.SCENES`; variants `day` `golden` `night` `snow`; names `soi canyon city office forest site` (snow: canyon, forest) |
+| `buildScene(place, variant)` | clears `kit.world`, runs `place(variant, kit)` and sets sky, fog, light, lamps and ambience from what it returns (references/scenes.md). Variants `day` `golden` `night` `rain` `snow`. `'soi'` is the demo street for tests and technique demos; there are no other names |
 | `applyStyle(name)` | `kit.STYLES` keys: ps1 n64 gameboy vhs toon anime clean soft pastel clay real noir |
 | `render(T)` | billboards paper rigs, renders low-res target + post pass. Call every frame |
 | `resize()` | call on window resize |
@@ -31,7 +31,7 @@ renderer.setAnimationLoop(now => { const T = now / 1000; hero.pose('walk', T); k
 | `noCast(mesh)` | mesh is seen but casts no shadow |
 | `U` | live uniforms: `uLight` (sun dir), `uSunColor`, `uSky`, `uGround`, `uDiff`, `uAmb`, `uShadow`, `uFogColor` … |
 
-Sets keep a walkable lane along z at x≈0 (z −60..60). Office is a 22×34 room centred at origin (desks at x ±5).
+Keep a walkable lane clear along z near x ≈ 0 when characters walk.
 
 ## Real-world CC0 assets (Poly Haven, ambientCG)
 
@@ -81,28 +81,73 @@ kit.surface('grass', ASSETS.yard, { scale: 2 });                                
 
 Licence: Poly Haven and ambientCG assets are CC0 (free for any use, no attribution required). Poly Haven's API asks for a unique User-Agent (`VIBE_ASSET_UA`, default `vibe-studio-assets/1.0`) and a "Powered by Poly Haven" credit, which build.py writes to `<out>.credits.txt`.
 
+## Building parts (`kit.parts`)
+
+The tools a realistic place is built from: smooth shapes, one set of PBR materials, and a builder that draws many copies cheaply. Units are metres, y is up; characters are 2.5 tall unless you pass `height: 1.7`, so pass it. How to use them together: [scenes.md](scenes.md) "Writing the place".
+
+```js
+const P = kit.parts, { R, C, L, S, T, B, M } = P, b = P.builder();
+const bench = P.proto('bench', c => {                                   // a thing made of pieces, built once
+  for (let i = 0; i < 4; i++) c.put(R(.095, .032, 2, .01), M('wood', '#d8c8ae', { weather: .6 }), -.17 + i * .115, .45, 0);
+  [-.8, .8].forEach(z => c.put(B([[-.2, 0, z], [-.18, .42, z], [.2, .42, z], [.3, 0, z]], .02, 20, 8), P.dark(), 0, 0, 0)); });
+b.use(bench, 5.6, 0, -1); b.use(bench, 5.6, 0, -6.4, .1);               // and set down as often as needed
+b.in(3, 2, 0, Math.PI / 2, () => { b.put(R(1.2, .3, .04, .01), M('metal', '#3f6b57', { peel: .5, peelColor: '#7a4526' }), 0, 0, 0); });   // everything inside is relative to this spot
+b.flush({ name: 'place' });                                              // draws it all; call once at the end
+```
+
+| shape | makes |
+|---|---|
+| `R(w, h, d, r)` | block with a rounded edge of radius `r` (boards, slabs, frames). Always give `r`: 5-10 mm on wood, 2-5 cm on masonry |
+| `C(rTop, rBottom, h, seg)` · `S(r)` · `T(R, r)` | round bar, drum or disc with eased rims · ball · ring |
+| `L(key, [[radius, y], …], seg)` | turned shape from its profile, outside then back along the inside, in either direction: pots, bells, lamps, bottles |
+| `B([[x, y, z], …], r, seg, rad)` | bent tube through points: handles, pipes, brackets, legs (`tube` = the same, uncached) |
+| `loft(rings, level)` · `blob(w, h, d, square)` | smooth skin through rings of points (car bodies, hulls, cushions) · puffy solid |
+| `sheet` · `art(w, h, draw(g, w, h))` | flat unit sheet lying on the ground · canvas picture that stays readable far away (signs, posters, labels): `kit.mat('#fff', art(…))` |
+
+| builder | does |
+|---|---|
+| `b.put(geo, mat, x, y, z, yaw, scale, rx, rz, tint)` | one piece; `scale` a number or `[x, y, z]` |
+| `b.use(proto, x, y, z, yaw, scale, tint, rx, rz)` | a whole thing; `tint` colours the materials made with `{ tint: 1 }` |
+| `b.in(x, y, z, yaw, fn, scale, rx, rz)` | moves the origin for what `fn` puts down |
+| `b.flush({ name, cell })` | draws: copies are instanced, odd pieces joined per material, small things far away left out |
+| `proto(key, build, reach)` · `once(key, make)` | build a thing or a shape one time; `reach` = metres at which it stops being drawn |
+
+**Materials** `M(kind, colour, options)`: `plaster` `concrete` `asphalt` `paver` `brick` `tile` `metal` `rust` `wood` `cloth` `soil` `turf` `rock` `sand` `bark` carry relief and grain in world space (no UVs needed); `paint` `glass` `chrome` `plastic` `rubber` `plain` are smooth.
+
+| option | does |
+|---|---|
+| `peel: 0..1`, `peelColor` | paint flaking off, with a raised edge, showing what is under it: `.45` a flake here and there, `.7` clearly worn, `.85` most of it gone. Patches are 10-60 cm across |
+| `stick: 1` | **for anything that moves** (a cart, a door, a boat): grain and wear stay on the thing. Without it they are laid out in world metres and slide as it travels |
+| `weather: 0..1` · `vary: 0..1` · `moss` · `damp` | rain streaks and grime · broad uneven patches · moss on upward faces · dark glossy waterline |
+| `gloss: 0..1`, `metal: 0..1` | reflection of the sky and skyline · how much of a mirror; above `.4` the reflection takes the material's colour (brass, copper) |
+| `emit` | lit from inside: a window at night, a lamp glass, a sign |
+| `uvScale` · `amb` · `sway` · `thin`, `thinColor` | size of the grain (higher = finer; close-up cloth wants 8-14) · less sky light indoors (.6-.8) · bends in the wind · light shines through |
+
+**Small things with nothing of a place in them**: `car('sedan' \| 'hatch' \| 'pickup' \| 'van')` `bike()` `stool()` `table()` `pot()` `crate()` `bin()` `bag()` `cone()` `gas()` `ac()` `tank()` `plant('bush' \| 'fern' \| 'grass' \| 'tree' \| 'pine')` with `green(kind, i)` as its tint; `cables(b, from, to, n, { sag, spread, r, seed })`; `grime(b, 'stain' \| 'crack' \| 'tyre' \| 'run', x, z, w, d, { y, k, yaw })` darkens the floor it lies on; for a wall, wrap it in `b.in(x, y, z, yaw, () => …, 1, Math.PI / 2)`. The things a story is about are modelled for that story.
+
 ## Dense nature (opt-in)
 
-Reusable in any set, built in or custom; nothing changes unless called. Template: `assets/example-waterfall.src.html`.
+Reusable in any place; nothing changes unless called.
 
 | call | does |
 |---|---|
 | `undergrowth({ area: [x0, z0, x1, z1], y, density, avoid, seed })` | dense ground cover (grass, ferns, bushes, stones); start here for a full-looking map |
 | `foliage({ kind, count, at: (i, rnd) => [x, y, z] \| null, scale, seed })` | instanced `tree` (fractal branching, one shape per seed) `pine` `bush` `fern` `grass` `reed` `lily`, swaying with the wind |
-| `fractalTree(seed)` · `shade({ at, size, flat, strength })` · `mat(…, { weather })` | branch and leaf geometry · soft contact shade under eaves, stones and plants · rain streaks, grime and lichen |
+| `fractalTree(seed, { depth, leaf, leaves })` (smaller `leaf`, more `leaves` for a tree near the lens) · `shade({ at, size, flat, strength })` · `mat(…, { weather })` | branch and leaf geometry · soft contact shade under eaves, stones and plants · rain streaks, grime and lichen |
 | `subsurf({ size, seg, level, crease, jitter, seed, mat })` or `({ verts, faces, … })` | cage → Catmull-Clark subdivision surface, smooth shaded; `crease` 0 pebble, 1 soft stone, 2 readable edges; `level` 1 far or small, 2-3 close |
 | `softBox({ size, mat, crease, wobble, seed })` | plank, post, frame or block without hard edges |
 | `rock({ size, mat, seed, detail, rough, round, strata })` | subdivided cage pushed out of shape by noise: boulder, cliff, masonry stone |
-| `pbrProc('rock' \| 'wood' \| 'slate' \| 'moss')` | colour + normal + roughness maps made in code (no download) |
+| `pbrProc('rock' \| 'wood' \| 'slate' \| 'moss' \| 'plaster' \| 'concrete' \| 'asphalt' \| 'paver' \| 'brick' \| 'tile' \| 'metal' \| 'rust' \| 'cloth' \| 'turf' \| 'soil')` | colour + normal + roughness maps made in code (no download); `parts.M` wraps them |
 | `mat(color, map, { triplanar, moss, damp })` | maps in world space (no UVs needed) · moss on upward faces · dark glossy waterline |
 | `waterfall({ top, width, height, out })` · `pool({ size, at, splash })` | falling water · mirror pool at street level |
 | `air.beams({ from, to, color, count, strength })` · `air.motes({ beams })` | soft depth-aware light shafts · dust floating inside them |
 | `air.puffs({ at, radius, count, rise, size, alpha })` · `air.fireflies({ at, radius, count })` · `air.halo({ at, radius, color })` | mist, spray and smoke lit by sun, sky and lamps · fireflies · glow around a lamp |
+| `air.weather('rain' \| 'snow' \| 'dust', { k, color })` | falling drops with splashes, flakes or fine dust around the camera (a `real` place gets it from its variant) |
 | `grade({ bloom, threshold, exposure, contrast, sat, vignette, shadows, highlights })` · `grade(null)` | wide bloom, filmic curve and split tone over the finished frame |
 
 ## Realism kit (opt-in)
 
-Clear water, bounce light, light through petals, and petals on the wind. Nothing changes unless called. Template: `assets/example-realism.src.html` (`?tech=refraction|caustics|gi|sss|wind`, `&off=1` for the "before").
+Clear water, bounce light, light through petals, and petals on the wind. Nothing changes unless called. Each one before and after: `assets/example-realism.src.html` (`?tech=refraction|caustics|gi|sss|wind`, `&off=1`).
 
 | call | does |
 |---|---|
@@ -162,7 +207,7 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 
 `mat(color, map, {unlit, glow, side, amb})` (`amb` < 1: less sky light, for interiors) · `tex(w, h, draw(g,w,h), repeat)` · `box(w,h,d,m,x,y,z,parent)` · `cyl(rTop,rBot,h,sides,m,x,y,z,parent)` · `plane(w,d,m,x,y,z,[repU,repV],[segX,segZ])` · `part(geo,m,x,y,z,parent,{noOutline,smooth})` (faceted + toon outline) · `joint(x,y,z,parent)` · `rnd()` · `sstep(a,b,x)` · `TX` (sand snow grass dirt asphalt rock tiles wood sidewalk windows windows2 hazard screen sky).
 
-`detail` — set-dressing helpers (chamfered `box`, `wallTex`, `window`, `door`, `trimRoom`, `wire`, `prop`, `scatter`, `merge`); see scenes.md "Detail pass".
+`detail` — set-dressing helpers for the old looks (chamfered `box`, `wallTex`, `window`, `door`, `trimRoom`, `wire`, `prop`, `scatter`, `merge`); see scenes.md "Old looks".
 
 `glow: true` makes yellow texture pixels (windows) ignore light and fog — night cities.
 
@@ -170,11 +215,11 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 
 ## Extending (add to kit.js, same patterns)
 
-- **Set**: add `SCENES.name = (variant) => { …build into world…; return { fog: '#hex', outdoor: true } }`.
+- **Place**: not in the kit. It belongs to its clip's page (references/scenes.md). A part that is useful anywhere goes into `assets/sets/00-parts.js`.
 - **Prop**: add to `props`, build into `world`, return a group with a `.set()` if it animates.
 - **Pose**: add a `case` in `pose()`; reset is automatic; use `h = r.hipY` for heights.
 - **Face**: add an entry to `EXPR` `{ brow, eyes, mouth, look?, flush? }`; new layer shapes go in the brow/eyes/mouth tables of `drawFace()` (16×16 grid; brows row 2–5, eyes ~row 5, mouth ~row 12–15).
-- **Lighting for a set**: return `light: { sun:[x,y,z], sunColor, sky, ground }` from its SCENES entry.
+- **Lighting for a place**: return `light: { sun:[x,y,z], sunColor, sky, ground }` from its function.
 - **Style**: add a row to `STYLES` (incl. shadow/pcf/spec/smoothN/key/fill); for a new colour treatment add a `post` id and a branch in the post fragment shader.
 - **Rig**: add a branch in `makeCharacter` that creates the same joint names.
 
@@ -188,4 +233,4 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 - Shot entry `keys: track | { t: { pos, look: [x,y,z] | 'rig', lens, fov, roll, shake } }` keys the camera for that shot.
 - `kit.EASE` (names), `kit.MASS` (`light` .4, `normal` 1, `heavy` 2.5). Full guide: references/animation.md.
 - `kit.walkable(obj)` marks a mesh or group as ground for procedural feet; `kit.groundAt(x, z)` → its height (street = 0). `kit.props.stairs({...})`, `kit.props.ramp({...})` build walkable ones (references/animation.md).
-- Night light: `kit.lamp({ pos, color, intensity, range, dir, cone, shadow, bulb, beam })` → lamp (max 8), `kit.lamps`, `kit.updateLamps()`, `kit.clearLamps()`; `kit.wet({ amount, puddles, ripples })` / `kit.wet(false)`; scene variant `'rain'` (rainy night) and `'night'` light the set's lamps (references/styles.md "Night, lamps, rain and wet streets").
+- Night light: `kit.lamp({ pos, color, intensity, range, dir, cone, shadow, bulb, beam })` → lamp (max 8), `kit.lamps`, `kit.updateLamps()`, `kit.clearLamps()`; `kit.wet({ amount, puddles, ripples })` / `kit.wet(false)`; variants `'rain'` (rainy night) and `'night'` light the place's lamps (references/styles.md "Night, lamps, rain and wet streets").

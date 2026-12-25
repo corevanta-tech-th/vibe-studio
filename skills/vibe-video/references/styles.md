@@ -64,8 +64,8 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 - Time of day = scene variant: `day`, `golden` (low warm sun from behind-left of a camera looking down −z, blue-ish shadow fill, warm haze, clouds lit gold — the look of popular Thai 3D story Shorts), `night` (moon + lit windows), `snow`.
 - Outdoor sets get a sky dome (gradient + clouds, stars at night) that follows the camera.
 - Output is sRGB-encoded in the post pass, so hex colours in `mat()` / textures appear as authored.
-- Each set has a light preset (`light: {sun, sunColor, sky, ground}` in its SCENES entry); `night` swaps to blue moonlight, `snow` brightens the bounce.
-- Change it live: `kit.U.uLight.value.set(x,y,z).normalize()`, `kit.U.uSunColor/uSky/uGround.value.set('#hex')`, `kit.U.uDiff/uAmb.value` (see example-office: lamps vs moonlight during a power cut).
+- Each place returns its light (`light: {sun, sunColor, sky, ground}`); `night` swaps to blue moonlight, `snow` brightens the bounce.
+- Change it live: `kit.U.uLight.value.set(x,y,z).normalize()`, `kit.U.uSunColor/uSky/uGround.value.set('#hex')`, `kit.U.uDiff/uAmb.value` (lamps against moonlight during a power cut, for example).
 - Drama: low sun (y ≈ .4) = long shadows; sun from behind the subject (z < 0 when the camera is at +z) = rim light and shadows towards camera.
 - Objects that must not cast (ceilings, glass, light panels): `kit.noCast(mesh)`.
 - Shadows cover ~32×32 units centred 9 units in front of the camera; very wide shots lose distant shadows (fine — fog hides them).
@@ -74,7 +74,7 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 
 ## Night, lamps, rain and wet streets
 
-`kit.buildScene(name, 'rain')` is a rainy night: overcast (no moon shadows), very little fill, wet ground, rain with ripples, and the set's own street lamps (soi: lamps on the poles, one casting real shadows, plus cool strip lights under the shop awnings). `'night'` gets the same lamps on dry ground. Best with `style: 'real'` or `'soft'`; it also works in PS1, toon and the rest.
+`kit.buildScene(PLACE, 'rain')` is a rainy night: overcast (no moon shadows), very little fill, wet ground, rain with ripples, and the place's own `lamps` (street lamps, one of them the `shadowLamp`, strip lights, a lit window). `'night'` gets the same lamps on dry ground. Best with `style: 'real'` or `'soft'`; it also works in PS1, toon and the rest.
 
 **Lamps.** `kit.lamp({ pos, color, intensity, range, dir, cone, shadow, bulb, beam })`, up to 8. Light falls off with distance squared inside `range`; `dir` + `cone` (degrees) make a spot with a soft edge; `shadow: true` (one lamp) casts real shadows from the bulb, replacing the sun's/moon's shadow; `bulb` draws the glowing bulb (on by default); `beam: 0–1` shows the light shaft in the fog or rain. Rough intensities: street lamp 20–30 (7 m up), shop strip light 5–8, window or phone screen 1–3. `kit.lamps` lists them; change fields then `kit.updateLamps()`. `kit.clearLamps()` removes all (`buildScene` does it too).
 
@@ -84,7 +84,7 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 1. **Light the actors on purpose.** A night set lights the street, not the faces: put the character under or beside a lamp, or add a `kit.lamp` near them as the key (a shop window, a phone, a sign). A face exactly under a lamp gets a dark top-light (a cap brim hides it); a lamp to the side reads better.
 2. **Lamps should dominate.** If the ambient fill is close to the lamp's light, shadows disappear. The night variants keep the fill low for that reason.
 3. **Shoot low for reflections.** Puddle-level cameras (0.3 m) see lamps mirrored in the street; that's what sells "wet".
-4. **Keep parked cars out of the lens.** In `soi`, cars sit at x = ±2.4: keep a low camera in the middle of the lane.
+4. **Keep parked cars out of the lens.** Leave the camera's lane clear when you place them.
 5. **Shadows on wet ground are softer** (the dark surface and its reflections cut the contrast); dry `night` shows them strongly.
 
 Example: `assets/example-rain.src.html` (puddle-level walk under the lamps, side-lit close shot, crane up).

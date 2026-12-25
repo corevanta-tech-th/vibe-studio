@@ -1,4 +1,6 @@
-# Short-form example • Thai street scene
+# Short-form walkthrough
+
+The commands below run a dialogue demo (`example-soi`) to check the installation, voices and render. It shows how the tools are called. A clip of your own starts from the empty page and builds its own place ([scenes.md](scenes.md)).
 
 Run these PowerShell commands at the repository root with Node.js, FFmpeg and ffprobe on PATH. Skip installation steps for an existing environment.
 
