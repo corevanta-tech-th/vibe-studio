@@ -74,14 +74,17 @@ function build() {
 
 // ---- shot list ----
 const DUR = 22;
+// The words live in one block so they can be remixed without touching code: python3 scripts/copydeck.py <this file> --dump > copy.json, edit, then build.py --copy copy.json
+const COPY = /*@COPY*/{"open": ["ทำงานมา 8 ชั่วโมง", "ไม่เคยกดเซฟ"], "hope": ["อีกนิดเดียว...", "เสร็จแล้ว!"], "dark": ["แล้วไฟก็ดับ"], "loss": ["งาน 8 ชั่วโมง...", "หายเกลี้ยง"], "regret": ["ทำไมไม่เซฟ..."], "mate": ["ส่วนผม", "กด Ctrl+S", "ทุก 5 นาที"], "end": ["อย่าลืมกดเซฟ", "นะทุกคน"]}/*@END*/;
+const say = (who, lines) => lines.map(text => ({ who, text }));
 const SHOTS = [
-  { t: [0, 3.6],    cam: [[8.2, 2.3, 3.8], [7.4, 2, 2.8]], look: [[5, 1.1, 0], [5, 1.1, 0]],           caps: ['ทำงานมา 8 ชั่วโมง', 'ไม่เคยกดเซฟ'] },
-  { t: [3.6, 6.6],  cam: [[6.3, 1.75, -1.4], [6.2, 1.7, -1.25]], look: [[5, 1.25, .75]],                caps: [{ who: 'hero', text: 'อีกนิดเดียว...' }, { who: 'hero', text: 'เสร็จแล้ว!' }] },
-  { t: [6.6, 8.8],  cam: [[0, 3.3, 9.5], [0, 3.1, 8.8]], look: [[0, 1.2, -2]],                          caps: ['แล้วไฟก็ดับ'] },
-  { t: [8.8, 11.6], cam: [[6.3, 1.75, -1.35]], look: [[5, 1.25, .75]], whip: 1, shake: .015,               caps: [{ who: 'hero', text: 'งาน 8 ชั่วโมง...' }, { who: 'hero', text: 'หายเกลี้ยง' }] },
-  { t: [11.6, 14.6], cam: [[3.6, .85, -.7], [3.8, .82, -.5]], look: [[5, 1.15, .65]],                      caps: [{ who: 'hero', text: 'ทำไมไม่เซฟ...' }] },
-  { t: [14.6, 18.2], cam: [[-6.3, 1.75, -1.4], [-6.2, 1.7, -1.25]], look: [[-5, 1.25, .75]], whip: -1,   caps: [{ who: 'mate', text: 'ส่วนผม' }, { who: 'mate', text: 'กด Ctrl+S' }, { who: 'mate', text: 'ทุก 5 นาที' }] },
-  { t: [18.2, 22],  cam: [[1.2, 2.3, 6], [1.8, 2.1, 5]], look: [[4, .7, .8]],                           caps: ['อย่าลืมกดเซฟ', 'นะทุกคน'] }
+  { t: [0, 3.6],    cam: [[8.2, 2.3, 3.8], [7.4, 2, 2.8]], look: [[5, 1.1, 0], [5, 1.1, 0]],           caps: COPY.open },
+  { t: [3.6, 6.6],  cam: [[6.3, 1.75, -1.4], [6.2, 1.7, -1.25]], look: [[5, 1.25, .75]],                caps: say('hero', COPY.hope) },
+  { t: [6.6, 8.8],  cam: [[0, 3.3, 9.5], [0, 3.1, 8.8]], look: [[0, 1.2, -2]],                          caps: COPY.dark },
+  { t: [8.8, 11.6], cam: [[6.3, 1.75, -1.35]], look: [[5, 1.25, .75]], whip: 1, shake: .015,               caps: say('hero', COPY.loss) },
+  { t: [11.6, 14.6], cam: [[3.6, .85, -.7], [3.8, .82, -.5]], look: [[5, 1.15, .65]],                      caps: say('hero', COPY.regret) },
+  { t: [14.6, 18.2], cam: [[-6.3, 1.75, -1.4], [-6.2, 1.7, -1.25]], look: [[-5, 1.25, .75]], whip: -1,   caps: say('mate', COPY.mate) },
+  { t: [18.2, 22],  cam: [[1.2, 2.3, 6], [1.8, 2.1, 5]], look: [[4, .7, .8]],                           caps: COPY.end }
 ];
 
 // power: on → flicker → off (6.6–14.6) → back on. Max ~2.5 toggles/s.

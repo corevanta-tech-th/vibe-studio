@@ -2903,19 +2903,56 @@ function createKit(THREE, renderer) {
     }
     renderer.setClearColor(_clr, ca);
   }
-  function render(time = 0, realT = time) {
+  // ?view=wire | normals draws every mesh as bare structure (wireframe, or smooth normals as colour) to judge shape apart from surface; check.py --passes uses it
+  const VIEW = new URLSearchParams(location.search).get('view');
+  const VIEW_MAT = VIEW === 'wire' ? new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true }) : VIEW === 'normals' ? new THREE.MeshNormalMaterial() : null;
+  function render(time = 0, realT = time, out = null, grainT = time) {
     updateEnv(time); updateVfx(time, realT);
     if (voices.length) applyVoices(realT);
     updateActors(time);
     rigs.forEach(r => { if (r.root.parent) { updateFace(r, time); r.blob.position.set(r.root.position.x, .03, r.root.position.z); } });
     billboards.forEach(b => { if (!b.root.parent) return; const p = b.root.position; b.root.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z); });
-    post.material.uniforms.uTime.value = time % 10 + 1;
+    post.material.uniforms.uTime.value = grainT % 10 + 1;
     if (sky) sky.position.copy(camera.position);
     if (!shotThisFrame) dofShot(null); shotThisFrame = false;
     shadowPass(); reflectionPass();
-    renderer.setRenderTarget(rt); renderer.render(scene, camera);
+    renderer.setRenderTarget(rt); scene.overrideMaterial = VIEW_MAT; renderer.render(scene, camera); scene.overrideMaterial = null;
     glowPass();
-    renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    renderer.setRenderTarget(out); renderer.render(postScene, postCam);
+  }
+  // ---------------- motion blur: temporal accumulation ----------------
+  // ?mb=N draws N sub-frames spread over a shutter window (?shutter=<seconds>, render.py sends half a frame = 180°) and averages them.
+  // Every pose is a pure function of time, so each sub-frame is exact; each also gets a golden-angle sub-pixel offset, which adds anti-aliasing.
+  // Skipped for pixel styles (lowRes), whose look is deliberate.
+  const mbCopy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uW: { value: 1 } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'uniform sampler2D tSrc; uniform float uW; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb*uW, 1.); }' }));
+  const mbScene = new THREE.Scene(); mbScene.add(mbCopy);
+  const mbOpt = { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+  let mbSub = null, mbAcc = null; const _mbSize = new THREE.Vector2();
+  function mbTargets() {
+    renderer.getDrawingBufferSize(_mbSize); const w = _mbSize.x, h = _mbSize.y;
+    if (!mbSub) { mbSub = new THREE.WebGLRenderTarget(w, h, mbOpt); mbAcc = new THREE.WebGLRenderTarget(w, h, mbOpt); }
+    else if (mbSub.width !== w || mbSub.height !== h) { mbSub.setSize(w, h); mbAcc.setSize(w, h); }
+  }
+  // frameAt(ts) poses the clip at a time and returns its warped time; samples = sub-frame count; shutter = window in seconds
+  function renderBlurred(t, samples, shutter, frameAt) {
+    mbTargets();
+    renderer.setRenderTarget(mbAcc); renderer.setClearColor(0x000000, 1); renderer.clear(true, false, false);
+    const W = rt.width, H = rt.height, mat = mbCopy.material;
+    for (let i = 0; i < samples; i++) {
+      const ts = Math.max(0, t + ((i + .5) / samples - .5) * shutter), a = (i + .5) * 2.39996, r = Math.sqrt((i + .5) / samples) * .5;
+      const w = frameAt(ts);
+      camera.setViewOffset(W, H, Math.cos(a) * r, Math.sin(a) * r, W, H);
+      render(w, ts, mbSub, t);
+      mat.uniforms.tSrc.value = mbSub.texture; mat.uniforms.uW.value = 1 / samples;
+      mat.blending = THREE.CustomBlending; mat.blendEquation = THREE.AddEquation; mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.OneFactor;
+      const keep = renderer.autoClear; renderer.autoClear = false;     // add onto the accumulator instead of clearing it
+      renderer.setRenderTarget(mbAcc); renderer.render(mbScene, postCam); renderer.autoClear = keep;
+    }
+    camera.clearViewOffset();
+    mat.uniforms.tSrc.value = mbAcc.texture; mat.uniforms.uW.value = 1; mat.blending = THREE.NoBlending;
+    renderer.setRenderTarget(null); renderer.render(mbScene, postCam);
   }
   // ---------------- player ----------------
   // kit.run({ duration, frame(T), shots?: SHOTS, mood?: 'light'|'tense'|'sad', audio?: url, onTick?(T) }) → { play, pause, toggle, restart, seek(T), get time, get playing }
@@ -2938,13 +2975,23 @@ function createKit(THREE, renderer) {
   function run(o) {
     const Q = new URLSearchParams(location.search), frozen = Q.get('t'), rendering = Q.get('render') === '1';
     if (Q.get('calm') === '1') state.calm = true;
+    if (Q.get('motion') || o.motion) motion.use(Q.get('motion') || o.motion);   // motion personality: playful | premium | corporate | energetic
     state.protect = Q.get('protect') || o.protect || null;          // center-safe: ?protect=9:16 keeps every composed shot inside a 9:16 strip
     if (Q.get('guides') === '1') guides();                         // rule-of-thirds grid + platform safe zones for the current aspect
     if (o.shots && o.lint !== false && !rendering) lintShots(o.shots, o.frame).forEach(w => console.warn('[vibe-lint] ' + w));
     let T = +(frozen || 0), playing = !frozen && !rendering; const audio = o.audio && !rendering ? new Audio(o.audio) : null;
     const nodraw = Q.get('nodraw') === '1';                         // render.py's sound pass: run the clip's logic (cues, footsteps) without drawing
+    const MB = Math.min(32, Math.max(1, Math.round(+Q.get('mb') || 1))), SHUTTER = Math.max(0, +Q.get('shutter') || 0);
     const draw = t => {
-      const w = warp(t); nowT = w;
+      let w = warp(t); nowT = w;
+      if (!nodraw && MB > 1 && SHUTTER > 0 && !STYLES[state.style].lowRes) {
+        const log = logEvents; logEvents = false;          // sub-frames must not log footsteps or impacts twice
+        renderBlurred(t, MB, SHUTTER, ts => { const ws = warp(ts); nowT = ws; o.frame(ws); return ws; });
+        logEvents = log; w = warp(t); nowT = w; o.frame(w);   // leave the clip's state, events and captions at the centre time
+        if (o.captionElement && captions.length) paintCaption(o.captionElement, t);
+        o.onTick && o.onTick(t);
+        return;
+      }
       o.frame(w);
       if (!nodraw) {
         render(w, t);
@@ -3017,6 +3064,46 @@ function createVibeMotion(camera, state) {
       throw new RangeError('Use finite times in seconds and a positive duration');
     return clamp((t - start) / duration);
   }
+  // Motion personality (after LottieFiles motion-design-skill, MIT): one signature entrance easing, a three-step
+  // duration palette and an overshoot budget per archetype. Unset (the default) keeps the original curves.
+  const outCubic = k => 1 - (1 - k) ** 3;
+  const inCubic = k => k ** 3;
+  const inOutCubic = k => k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+  const outExpo = k => k >= 1 ? 1 : 1 - 2 ** (-10 * k);
+  const back = c => k => 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2;
+  const peakOf = f => { let p = 0; for (let j = 0; j <= 400; j++) p = Math.max(p, f(j / 400)); return p - 1; };
+  function backFor(overshoot) {   // the back() whose peak passes 1 by `overshoot` (.15 = 15 %)
+    let lo = 0, hi = 8;
+    for (let i = 0; i < 40; i++) { const c = (lo + hi) / 2; if (peakOf(back(c)) < overshoot) lo = c; else hi = c; }
+    return back((lo + hi) / 2);
+  }
+  const PERSONALITIES = {
+    playful:   {dur: [.15, .25, .4], overshoot: .15, enter: 'back', pulse: 1},
+    premium:   {dur: [.35, .5, .8], overshoot: 0, enter: 'cubic', pulse: .45},
+    corporate: {dur: [.2, .3, .45], overshoot: .02, enter: 'cubic', pulse: .7},
+    energetic: {dur: [.1, .18, .3], overshoot: .22, enter: 'expo', pulse: 1.25},
+  };
+  const feels = {};
+  function feel() {
+    const name = state.motion || null;
+    if (name && !Object.hasOwn(PERSONALITIES, name)) throw new Error('Unknown motion personality: ' + name + ' (use ' + Object.keys(PERSONALITIES).join(', ') + ')');
+    if (feels[name]) return feels[name];
+    if (!name) return feels[name] = {name, quick: .2, standard: .36, slow: .6, overshoot: .09, enter: smooth, exit: smooth, move: smooth, pop: null, pulse: 1};
+    const p = PERSONALITIES[name], pop = p.overshoot > 0 ? backFor(p.overshoot) : k => .94 + .06 * outCubic(k);
+    return feels[name] = {name, quick: p.dur[0], standard: p.dur[1], slow: p.dur[2], overshoot: p.overshoot,
+      enter: p.enter === 'back' ? pop : p.enter === 'expo' ? outExpo : outCubic, exit: inCubic, move: inOutCubic, pop, pulse: p.pulse};
+  }
+  // Pick the page's personality once: m.use('premium'). m.use(null) goes back to the original curves.
+  function use(name) { state.motion = name || undefined; feel(); return personality(); }
+  function personality() { const f = feel(); return {name: f.name, quick: f.quick, standard: f.standard, slow: f.slow, overshoot: f.overshoot}; }
+  // House-style progress 0..1 for anything else on the overlay: kind enter | exit | move | pop; duration in seconds or quick | standard | slow.
+  function ease(kind, t, start = 0, duration = 'standard') {
+    const f = feel(), d = typeof duration === 'string' ? f[duration] : duration;
+    if (!['enter', 'exit', 'move', 'pop'].includes(kind) || !Number.isFinite(d)) throw new Error('Use ease(enter|exit|move|pop, t, start, seconds or quick|standard|slow)');
+    const p = progress(t, start, d);
+    if (state.calm) return smooth(p);
+    return (kind === 'pop' ? f.pop || f.enter : f[kind])(p);
+  }
   const curves = {
     rise: k => [0, 42 * (1 - k), .96 + .04 * k, 0],
     pop: k => [0, 0, 1 + 2.6 * (k - 1) ** 3 + 1.6 * (k - 1) ** 2, 0],
@@ -3024,14 +3111,20 @@ function createVibeMotion(camera, state) {
     stamp: k => [0, 0, 1 + .46 * (1 - k) ** 3, 9 * (1 - k)],
     fade: () => [0, 0, 1, 0],
   };
-  function pose(name, t, start = 0, duration = .36) {
+  function pose(name, t, start = 0, duration) {
     if (!Object.hasOwn(curves, name)) throw new Error('Unknown motion preset: ' + name);
-    const k = smooth(progress(t, start, duration));
-    const [x, y, scale, rotation] = curves[state.calm ? 'fade' : name](k);
-    return {x, y, scale, rotation, opacity: name === 'fade' || state.calm ? k : clamp(k * 3)};
+    const f = feel(), p = progress(t, start, duration ?? f.standard);
+    if (!f.name || state.calm) {
+      const k = smooth(p);
+      const [x, y, scale, rotation] = curves[state.calm ? 'fade' : name](k);
+      return {x, y, scale, rotation, opacity: name === 'fade' || state.calm ? k : clamp(k * 3)};
+    }
+    const k = name === 'fade' ? outCubic(p) : f.enter(p);
+    const [x, y, scale, rotation] = name === 'pop' ? [0, 0, f.pop(p), 0] : curves[name](k);
+    return {x, y, scale, rotation, opacity: name === 'fade' ? k : clamp(p * 3)};
   }
   function move(t, {start = 0, duration, from, to = from, target, endTarget = target, orbit = 0, roll = 0}) {
-    const k = state.calm ? 0 : smooth(progress(t, start, duration));
+    const k = state.calm ? 0 : feel().move(progress(t, start, duration));
     const look = lerp3(target, endTarget, k);
     const [x, y, z] = lerp3(from, to, k);
     const a = orbit * k, s = Math.sin(a), c = Math.cos(a);
@@ -3070,11 +3163,11 @@ function createVibeMotion(camera, state) {
     words.forEach((w, i) => {
       const span = element.children[i], on = t >= w.start && t < w.end;
       const weight = emphasis.includes(w.text.trim()) ? 1 : .52;
-      const pulse = on && !state.calm ? weight * clamp(strength) *
-        Math.sin(Math.PI * clamp((t - w.start) / Math.min(.28, w.end - w.start))) : 0;
+      const f = feel(), pulse = on && !state.calm ? weight * clamp(strength) * f.pulse *
+        Math.sin(Math.PI * clamp((t - w.start) / Math.min(f.name ? f.standard * .8 : .28, w.end - w.start))) : 0;
       span.style.color = on ? color : '';
       span.style.transform = pulse ? 'translateY(' + (-.105 * pulse) + 'em) scale(' + (1 + .13 * pulse) + ')' : '';
     });
   }
-  return {pose, move, project, match, caption};
+  return {pose, move, project, match, caption, use, ease, personality, PERSONALITIES: Object.keys(PERSONALITIES)};
 }

@@ -1,7 +1,7 @@
 """Render a built vibe-video page to an MP4. The picture always comes from Remotion (assets/remotion-addon) on the GPU.
 
 Usage:
-  python3 render.py page.html out.mp4 [--fps 30|60] [--aspect 9:16|4:5|1:1|16:9] [--ss 2] [--draft]
+  python3 render.py page.html out.mp4 [--fps 30|60] [--aspect 9:16|4:5|1:1|16:9] [--ss 2] [--mb 1] [--draft]
                     [--params "style=soft&rig=paper"] [--from 0] [--to <duration>]
                     [--audio voices.mp3] [--sfx] [--music track.mp3 --music-credit "…"]
 
@@ -17,6 +17,8 @@ Usage:
        -1 dBTP, two-pass ffmpeg loudnorm). Applied to every soundtrack render.py makes (--sfx, with or without --audio);
        the audio skill applies it itself. --no-loudness keeps the mix as it is (also skipped with --target master).
 --ss   supersampling for smooth styles (2 = default, clean edges; 1 = faster). --draft: --ss 1, CRF 23, veryfast, JPEG q90 frames.
+--mb   motion blur: N sub-frames per frame over a 180° shutter (1 = off, the default; 4–8 for a final; N× the render time).
+       Each sub-frame also gets a sub-pixel offset, so edges improve too. Pixel styles (lowRes) are never blurred. --draft turns it off.
 --concurrency N|auto  browser tabs rendering frames side by side (auto = half the CPU threads, 2 to 4; if a tab loses its
        WebGL context the render is retried once with 2). --browser <chrome>  use this Chrome / Chromium for both the sound pass
        and Remotion (also env VIBE_BROWSER) instead of downloading one. --gl angle|angle-egl|vulkan|swangle|swiftshader.
@@ -30,6 +32,7 @@ Basic Render Driver): that alone makes a render 10-100x slower (SKILL.md "Final 
 """
 import argparse, asyncio, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 from runtime import LOCAL, ensure_three
+from verify_mp4 import verify
 ASPECTS = ['9:16', '4:5', '1:1', '16:9']
 HERE = pathlib.Path(__file__).resolve().parent
 ADDON = HERE.parent / 'assets' / 'remotion-addon'
@@ -182,7 +185,7 @@ def remotion(a, track, dur):
     if not (ADDON / 'node_modules' / '@remotion' / 'cli').exists():
         print('installing the Remotion add-on (once)…', flush=True)
         subprocess.run([shutil.which('npm'), 'install', '--no-audit', '--no-fund'], cwd=ADDON, check=True)
-    prep = [sys.executable, str(ADDON / 'prepare.py'), str(pathlib.Path(a.page).resolve()), '--fps', str(a.fps), '--aspect', a.aspect, '--ss', str(1 if a.draft else a.ss)]
+    prep = [sys.executable, str(ADDON / 'prepare.py'), str(pathlib.Path(a.page).resolve()), '--fps', str(a.fps), '--aspect', a.aspect, '--ss', str(1 if a.draft else a.ss), '--mb', str(1 if a.draft else a.mb)]
     if track: prep += ['--audio', str(pathlib.Path(track).resolve())]
     if a.params: prep += ['--query', a.params]
     f0 = round(a.t_from * a.fps); f1 = round((a.t_to if a.t_to is not None else dur) * a.fps) - 1
@@ -203,6 +206,8 @@ def remotion(a, track, dur):
 
 def main(a):
     os.environ['PYTHONUTF8'] = '1'  # children, including the standalone audio tools
+    if pathlib.Path(a.out).exists() and not a.overwrite:   # a revision gets a new name, so the last good render is never lost
+        sys.exit(f'{a.out} already exists: choose a new name (v2, v3 …) or pass --overwrite')
     pathlib.Path(a.out).resolve().parent.mkdir(parents=True, exist_ok=True)
     base = str(pathlib.Path(a.out).with_suffix('')); track, dur = a.audio, None
     if a.sfx:
@@ -213,12 +218,16 @@ def main(a):
         m = re.search(r'\bconst\s+DUR\s*=\s*([0-9.]+)', html) or re.search(r'\.run\(\s*\{\s*duration\s*:\s*([0-9.]+)', html) or re.search(r'duration:\s*([0-9.]+)', html)
         dur = float(m.group(1)) if m else sys.exit('could not find the clip duration (const DUR = …) in the page')
     remotion(a, track, dur)
-    print('wrote', a.out, 'with audio' if track else '')
+    f0 = round(a.t_from * a.fps); f1 = round((a.t_to if a.t_to is not None else dur) * a.fps) - 1
+    problems, summary = verify(a.out, a.fps, a.aspect, frames=f1 - f0 + 1, audio=bool(track))
+    print('wrote', a.out, '·', summary or 'checked')
+    if problems: sys.exit('MP4 check failed:\n  - ' + '\n  - '.join(problems))
 
 ap = argparse.ArgumentParser()
 ap.add_argument('page'); ap.add_argument('out')
 ap.add_argument('--fps', type=int, default=30); ap.add_argument('--aspect', choices=ASPECTS, default='9:16', help='9:16 Shorts/Reels (1080x1920) · 4:5 / 1:1 feed · 16:9 YouTube (1920x1080)')
 ap.add_argument('--ss', type=int, choices=[1, 2, 3], default=2, help='supersampling for smooth styles')
+ap.add_argument('--mb', type=int, choices=range(1, 33), default=1, metavar='1-32', help='motion-blur sub-frames per frame (1 = off)')
 ap.add_argument('--draft', action='store_true', help='fast full-size check: ss 1, CRF 23, JPEG frames')
 ap.add_argument('--params', default=''); ap.add_argument('--from', dest='t_from', type=float, default=0); ap.add_argument('--to', dest='t_to', type=float)
 ap.add_argument('--audio-skill', help='path to the audio skill: it builds, mixes and checks the soundtrack instead of soundtrack.py')
@@ -230,5 +239,6 @@ ap.add_argument('--sfx-lib', default=os.environ.get('VIBE_SFX_LIB') or None, hel
 ap.add_argument('--concurrency', default='auto', help='browser tabs rendering at once: a number, or auto (half the CPU threads, 2 to 4)')
 ap.add_argument('--browser', default=os.environ.get('VIBE_BROWSER') or None, help='Chrome / Chromium to use instead of downloading one (sound pass and Remotion)')
 ap.add_argument('--gl', choices=['angle', 'angle-egl', 'vulkan', 'swangle', 'swiftshader', 'egl'], help='WebGL backend for Remotion (default: angle, from remotion.config.ts)')
+ap.add_argument('--overwrite', action='store_true', help='replace an existing output file (default: refuse)')
 ap.add_argument('--verbose', action='store_true', help='print the whole Remotion log (browser logs, ffmpeg)')
 main(ap.parse_args())

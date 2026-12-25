@@ -91,6 +91,10 @@ uses its own music settings.
 Provide your own licensed tracks. Include the filename and credit on one line in
 each folder's LICENCES.md for the .music-files.json report. No media library is bundled.
 
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](skills/cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.
+
 ## After installing
 
 If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.

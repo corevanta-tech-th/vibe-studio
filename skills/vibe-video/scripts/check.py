@@ -2,16 +2,27 @@
 
 Usage:
   python3 check.py page.html out_dir [--views "t=2|t=5.5&style=toon"] [--clicks "#b-style,#b-cam"] [--aspect 9:16|4:5|1:1|16:9] [--size 360x640]
+                   [--passes wire,normals] [--repeat]
 
 - --views: query strings, one screenshot each (pages read ?t= to freeze time, ?style=, ?scene=, ...).
 - --clicks: CSS selectors clicked one after another on the first view, one screenshot after each.
 - The Remotion add-on provides the local Three.js copy. Missing packages install on first run.
+- --passes: also draw every view as bare structure (wire = wireframe, normals = smooth normals as colour) to judge shape apart from surface.
+- --repeat: capture the first frozen view (it needs t=) a second time and fail if the two PNGs differ: a frame must be a pure function of time.
+- Writes out_dir/measurements.json: per picture its SHA-256, size, luma mean / spread, % near-black and near-white, and the WebGL renderer, so a review cites
+  numbers and two runs can be compared. The numbers do not judge exposure or composition: look at the frame.
 - Exits nonzero on page errors, context loss or blank images. Inspect out_dir/sheet.png.
 """
-import argparse, asyncio, pathlib, re, sys, time
+import argparse, asyncio, hashlib, json, pathlib, re, sys, time
 from PIL import Image, ImageStat
 from runtime import LOCAL, ensure_three
 from playwright.async_api import async_playwright
+
+def stats(im):
+    # Same crop as blank(): subtitles and player controls are ignored. Dark / white = all of the picture's luma at most 8 or at least 247.
+    w, h = im.size; luma = im.crop((0, h // 10, w, h * 3 // 5)).convert('L'); hist = luma.histogram(); n = sum(hist) or 1; st = ImageStat.Stat(luma)
+    return {'meanLuma': round(st.mean[0], 2), 'lumaDeviation': round(st.stddev[0], 2),
+            'darkPct': round(100 * sum(hist[:9]) / n, 2), 'whitePct': round(100 * sum(hist[247:]) / n, 2)}
 
 def blank(im):
     # Ignore subtitles and the player controls when checking the picture.
@@ -29,7 +40,7 @@ async def main(a):
     # kit.js includes a commented usage example even on standalone canvas pages.
     player = re.search(r'(?m)^[ \t]*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:await\s+)?kit\.run\s*\(',
                        source.read_text(encoding='utf-8'))
-    warnings, seen, plan = [], {}, []
+    warnings, seen, plan, records = [], {}, [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         async def open_page(q):
@@ -60,6 +71,8 @@ async def main(a):
             took = time.monotonic() - t0
             if took > 10: slow.append(f'[{q}] screenshot took {took:.0f} s (software rendering?)')
             shots.append(path)
+            renderer = await pg.evaluate("""() => { const gl = document.querySelector('canvas')?.getContext('webgl2'), x = gl && gl.getExtension('WEBGL_debug_renderer_info');
+                return gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : 'none'; }""")
             lost, notes = await pg.evaluate("""() => [
                 !!(window.__lost || window.vibe?.contextLost ||
                    document.querySelector('canvas')?.getContext('webgl2')?.isContextLost()),
@@ -67,6 +80,7 @@ async def main(a):
             if lost:
                 errs.append(f'[{q}] WebGL context lost')
             with Image.open(path) as im:
+                records.append({'view': q, 'file': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'size': list(im.size), 'renderer': renderer, **stats(im)})
                 if blank(im) and not a.allow_blank:
                     errs.append(f'[{q}] blank picture (use --allow-blank for deliberate fades)')
                 key = im.crop((0, h // 10, w, h * 3 // 5)).resize((64, 64)).tobytes()
@@ -84,13 +98,22 @@ async def main(a):
                 pg = await open_page(q)
             await capture(pg, q, out / f'v{i}.png')
             if i == 0: plan = await pg.evaluate('window.vibe?.impactPlan?.() || []')
+            if i == 0 and a.repeat:
+                if 't=' not in q: warnings.append('--repeat needs a frozen view such as t=2: skipped')
+                else:
+                    first = records[-1]['sha256']; again = await open_page(q); await again.screenshot(path=str(out / 'repeat.png')); await again.close()
+                    if hashlib.sha256((out / 'repeat.png').read_bytes()).hexdigest() != first: errs.append(f'[{q}] not deterministic: the same time gave two different pictures')
             if i == 0:
                 for j, sel in enumerate([c for c in a.clicks.split(',') if c]):
                     await pg.click(sel)
                     await pg.wait_for_timeout(300)
                     await capture(pg, q + ' ' + sel, out / f'c{j}.png')
             await pg.close()
+            for view in [v for v in a.passes.split(',') if v]:
+                pass_q = (q + '&' if q else '') + 'view=' + view; pg = await open_page(pass_q); await capture(pg, pass_q, out / f'v{i}-{view}.png'); await pg.close()
+        version = b.version
         await b.close()
+    (out / 'measurements.json').write_text(json.dumps({'page': source.name, 'browser': version, 'pictures': records}, indent=1, ensure_ascii=False), encoding='utf-8')
     cols = min(4, len(shots))
     sheet = Image.new('RGB', (cols * w, ((len(shots) + cols - 1) // cols) * h))
     for i, shot in enumerate(shots):
@@ -111,5 +134,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('page'); ap.add_argument('out_dir')
 ap.add_argument('--views', default=''); ap.add_argument('--clicks', default=''); ap.add_argument('--size'); ap.add_argument('--aspect', choices=['9:16', '4:5', '1:1', '16:9'], default='9:16')
 ap.add_argument('--allow-blank', action='store_true')
+ap.add_argument('--passes', default='', help='extra structure passes per view: wire, normals')
+ap.add_argument('--repeat', action='store_true', help='draw the first frozen view twice and require identical pixels')
 ap.add_argument('--strict', action='store_true', help='also fail on lint, frozen frames and layout warnings')
 sys.exit(asyncio.run(main(ap.parse_args())))
