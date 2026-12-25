@@ -23,7 +23,7 @@ Write shots as `shot: {...}` instead of `cam`/`look` numbers. The kit frames the
 | `height` | world y | fixes the camera height |
 | `avoid` | `true` (default) | swings 25–80° around the subject if a tree, wall or the other character hides anyone (toward the side the shot already chose first, so it keeps the 180° line), and moves in front of the blocker only as a last resort |
 
-Shot-level keys still work: `scene: true` (a new scene: the 180° lint starts over), `whip`, `shake`, `fadeIn`/`fadeOut`, `dof`/`focus`/`rack` (the focus defaults to the `on` rig), plus `lens`, `fov` and `roll` on plain `cam`/`look` shots.
+Shot-level keys still work: `scene: true` (a new scene: the 180° lint starts over), `whip`, `shake`, `fadeIn`/`fadeOut`, `black: true` (no picture, the sound and captions go on; a `fadeOut` takes the sound with it), `dof`/`focus`/`rack` (the focus defaults to the `on` rig), plus `lens`, `fov` and `roll` on plain `cam`/`look` shots.
 
 Check composition with `?guides=1`. It draws the rule-of-thirds grid, red bands where the platform puts its UI for the current aspect (9:16 Shorts/Reels/TikTok: 108 px top, 320 px bottom, 120 px right, 60 px left of 1080×1920 · 1:1 and 4:5 feed: 5% margin + bottom 12% · 16:9: 5% title-safe margin + bottom 15% for player controls) and, with `protect`, the protected strip in yellow. Example: `assets/example-shots.src.html` is a reel of every shot type.
 

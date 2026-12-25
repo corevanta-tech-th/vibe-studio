@@ -52,6 +52,10 @@ Fill every field. Delete nothing; write `n/a — <reason>` if a field genuinely 
 - Headroom / edge policy: <where the subject sits in frame and why>
 - Never: <focal lengths and framings that are out of bounds for this project>
 
+## Energy
+- Peak: <the one scene, its timecode, and why it is that one> · Epic: <scenes> · Quiet: <the rest>
+- Lead of the peak: <weight | light | camera | sound | none> · Impact frame: <yes, on which contact | no, and why>
+
 ## Camera grammar and allowed move set
 - Allowed moves: <explicit list of named moves — everything else is forbidden>
 - Move budget: <n of N shots may move; max one move per shot>

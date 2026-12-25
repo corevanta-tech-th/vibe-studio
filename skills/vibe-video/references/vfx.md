@@ -11,7 +11,9 @@ Screen treatment (hit-stop, flash, impact frame, punch, shake, colour split) is 
 Pieces on their own: `kit.light({t, dur, at, color, intensity, flicker, follow})`, `kit.burst({t, at, size, color})`, `kit.shockwave({t, at, size, power})`, `kit.chunks({t, at, power, amount, color})`, `kit.scar({t, at, size, glow, life})`. `fire` lights its surroundings and throws embers; `explosion` adds a light + shockwave.
 Other options: `fx: false` (only register the hit, no particles), `cue: false` (no sound), `flash: false`, `flashColor`, `flashWide` (whole-frame flash instead of one centred on the hit), `frameStyle: 'ink' | 'invert' | 'tint'`, `sparkColor`, `dustColor`, `ringColor`, `debrisColor`.
 
-### Impact director — the kit picks the impact frames
+### Impact director
+**Whether a hit gets an impact frame is a directing choice**, made in the plan (director's `references/cause-and-effect.md` "The energy of each scene"): write `frame: true` on that hit and `frame: false` on every other. `'auto'`, described below, is only for a page that has no plan.
+
 Every hit (`kit.impact`, the hit of `kit.spell`, each lightning strike, `kit.impactOn` landings) registers with the director. Before the first frame it plans all of them together, so the clip has rhythm instead of every hit shouting:
 - **Score** = `power × beat` (minor .5, hit 1, climax 2.5). Budget: **1 impact frame per ~8 s** of clip (at least 1), the top scores win, never two within 2 s. Those hits get the **frame** tier: converging lines into the hit point and a rising swell sound .4 s before, a longer hit-stop, then 2 frames of anime impact frame (radial rays from the hit point, then the negative), a heavier boom. The ink follows the form like a hand-inked key: outline, inner lines at folds and colour borders, the side turned away from the key solid black, hatching that wraps the half-tone, the light side left clean; floor seen at a grazing angle stays clean so the figure reads. If a figure goes all black in the frame, its body faces away from the key (upper left of screen): turn it a little toward camera, or give it `frameStyle: 'tint'`.
 - Other hits with `power ≥ 1` or a climax beat are **heavy** (short hit-stop, flash, colour split); the rest are **light** (tiny stop, small shake, no flash).
@@ -59,7 +61,7 @@ Big outlined Kanit word that pops, wobbles and drifts up (Thai works).
 `flash` (white or `color`) · `punch` (quick zoom-in) · `chroma` (colour split) · `speed` (manga speed lines) · `shake`.
 
 ## Recipes
-- Impact: `kit.impact({ t, at, power: 1, beat: 'climax' })` for the story's big hit, plain `kit.impact({ t, at, power })` for the rest; let the director choose the impact frame. Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
+- Impact: `kit.impact({ t, at, power: 1, beat: 'climax' })` for the story's big hit, plain `kit.impact({ t, at, power })` for the rest; `frame: true` only where the plan asks for an impact frame, `frame: false` elsewhere. Anticipation sells it: a beat of stillness or a wind-up pose 0.2–0.4 s before `t`, lingering smoke after.
 - Shock reaction: `mark('!')` + `screen('chroma', {dur: .4})`, then `mark('sweat')` a second later
 - Rage: `face('angry')` + `pose('angry')` + `vfx('steam', {follow})` + `mark('anger')`
 - Win: `vfx('confetti')` + `vfx('sparkle')` + `pose('cheer')`

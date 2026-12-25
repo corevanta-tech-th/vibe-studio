@@ -37,6 +37,8 @@
 | 1 | 0-89 | wide | | slow push-in | f60 | f42: landing thump |
 | 2 | | | | | | |
 
+**Energy:** <each shot quiet, epic or peak; one peak in a short piece>. **What follows from each hit:** <what gives, what gets loose, what stands near, what stays>. How: the `director` skill's `references/cause-and-effect.md`.
+
 ## Principles to show
 
 <the three or four principles that carry this piece, for example: anticipation before the jump, squash on landing, follow-through on the scarf, slow in and out on the camera>

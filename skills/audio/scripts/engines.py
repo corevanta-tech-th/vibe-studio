@@ -36,6 +36,15 @@ def _noise_env(rng, d, lo, hi, att=.02, rel=.3, crackle=0):
     if crackle: env *= (rng.random(n) < crackle * 40 / SR) * 6 + .35
     return x * np.clip(env, 0, 1)
 
+def _rattle(rng, d=.7):
+    """Small hard things (cups, tools, tiles) chattering after a jolt: dense, loud knocks first, then sparser and softer."""
+    out = np.zeros(int(d * SR) + SR // 4); voices = rng.uniform(1400, 4200, 4); at = 0.0; m = int(.12 * SR); t = np.arange(m) / SR
+    while at < d:
+        f = voices[rng.integers(4)] * rng.uniform(.97, 1.03); i = int(at * SR)
+        out[i:i + m] += ((np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 2.71 * t)) * np.exp(-t * 55) + rng.standard_normal(m) * np.exp(-t * 400) * .4) * (1 - at / d) ** 1.6 * rng.uniform(.5, 1)
+        at += rng.uniform(.012, .035) + .07 * at / d
+    return out
+
 def _whoosh(rng, d=.38):
     L = int(d * SR); tt = np.arange(L) / SR
     return np.concatenate([A.bp(rng.standard_normal(L), 300 + 2500 * k / 8, 900 + 4000 * k / 8)[k * L // 8:(k + 1) * L // 8] for k in range(8)]) * np.sin(np.pi * tt / tt[-1]) ** 1.5
@@ -49,6 +58,7 @@ BUILTIN = {   # kind -> f(rng, spec) -> mono array (peak normalised later)
     'impact':  lambda r, s: _note(48, .7, 6, (1, .5, .2)) * 1.5 + A.bp(r.standard_normal(int(.7 * SR)), 80, 900) * np.exp(-np.arange(int(.7 * SR)) / SR * 8) * .6,
     'sting':   lambda r, s: _note(hz(72), .9, 3, (1, .3)) + np.pad(_note(hz(79), .7, 3, (1, .3)), (int(.12 * SR), int(.9 * SR)))[:int(.9 * SR)],
     'sparks':  lambda r, s: _noise_env(r, .6, 2500, 9000, .005, .4, crackle=1),
+    'rattle':  lambda r, s: _rattle(r, s.get('duration', .7)),
     'fire':    lambda r, s: _noise_env(r, s.get('duration', 2), 200, 3000, .3, .5, crackle=.6),
     'smoke':   lambda r, s: _noise_env(r, s.get('duration', 2), 900, 5000, .2, .6) * .5,
     'spray':   lambda r, s: _noise_env(r, s.get('duration', 1), 600, 4000, .03, .3),

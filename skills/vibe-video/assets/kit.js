@@ -1953,7 +1953,8 @@ function createKit(THREE, renderer) {
     dofShot(S, k, T);
     if (S.shake) { camera.position.y += Math.sin(T * 50) * S.shake; camera.position.x += Math.sin(T * 37) * S.shake; }
     const fin = S.fadeIn ? 1 - Math.min(1, (T - S.t[0]) / S.fadeIn) : 0, fout = S.fadeOut ? 1 - Math.min(1, (S.t[1] - T) / S.fadeOut) : 0;
-    post.material.uniforms.uFade.value = Math.max(0, fin, fout); post.material.uniforms.uFadeColor.value.set(S.fadeColor || '#000000');
+    post.material.uniforms.uFade.value = S.black ? 1 : Math.max(0, fin, fout);   // black: true = no picture, the sound goes on (a fadeOut takes the sound with it)
+    post.material.uniforms.uFadeColor.value.set(S.fadeColor || '#000000');
     const caps = S.caps || [], n = caps.length, u = (T - S.t[0]) / (S.t[1] - S.t[0]) * n, ci = Math.min(n - 1, Math.floor(u));
     const c = caps[ci], text = c == null ? '' : typeof c === 'string' ? c : c.text, who = c && typeof c === 'object' ? c.who : null;
     const talking = !!who && (u - ci) < .85;                       // short pause before the next caption
@@ -2718,6 +2719,12 @@ function createKit(THREE, renderer) {
   }
   function screen(type, o = {}) { screenFx.push({ type, t: o.t || 0, dur: o.dur || (type === 'speed' ? 1 : .35), amount: o.amount ?? 1, color: o.color || '#ffffff' });
     vfxCues.push({ t: o.t || 0, type: 'vfx', name: type, dur: o.dur || .35 }); }
+  // sounds a picture can't make by itself, for render.py --sfx: kit.sound('thud' | 'rattle' | 'hush', { t, dur, power })
+  //   thud: a low, dull landing · rattle: small hard things chattering for `dur` · hush: music and ambience drop out for `dur`, effects and voices stay
+  const SOUNDS = { thud: .6, rattle: .7, hush: .4 };
+  function sound(name, o = {}) {
+    if (!(name in SOUNDS)) throw new Error('unknown sound ' + name + ' — use ' + Object.keys(SOUNDS).join(', '));
+    vfxCues.push({ t: o.t || 0, type: 'vfx', name, dur: o.dur || SOUNDS[name], power: o.power ?? 1 }); }
   const _hp = new THREE.Vector3();
   function headTop(r, out) { r.headPivot.getWorldPosition(out); out.y += (r.opts.height || 2.5) * r.opts.scale * .2; return out; }
   const lights = [], shocks = [], debris = [], bolts = [];
@@ -2913,7 +2920,7 @@ function createKit(THREE, renderer) {
     // cues for scripts/soundtrack.py: shot cuts, whips, caption changes (with speaker), fades, scene
     const cues = [];
     (o.shots || []).forEach((S, i) => {
-      cues.push({ t: S.t[0], type: i ? 'cut' : 'start', mood: S.mood, whip: !!S.whip, shake: !!S.shake });
+      cues.push({ t: S.t[0], type: i ? 'cut' : 'start', mood: S.mood, whip: !!S.whip, shake: !!S.shake, black: !!S.black });
       if (S.fadeIn) cues.push({ t: S.t[0], type: 'fadein', dur: S.fadeIn }); if (S.fadeOut) cues.push({ t: S.t[1] - S.fadeOut, type: 'fadeout', dur: S.fadeOut });
       if (!o.captionElement || !captions.length) (S.caps || []).forEach((c, j, arr) => { const t = S.t[0] + (S.t[1] - S.t[0]) * j / arr.length;
         cues.push({ t, type: 'caption', who: c && typeof c === 'object' ? c.who || null : null, len: (S.t[1] - S.t[0]) / arr.length }); });
@@ -3621,7 +3628,7 @@ function createKit(THREE, renderer) {
   // ================= building parts (kit.parts) and the demo street: assets/sets/*.js, pasted here by scripts/build.py (runtime.kit_source) =================
   /*@SETS*/
   const kitApi = { motion, captionTrack, paintCaption, detail, dof, THREE, scene, camera, noCast, lightCam, world, cast, STYLES, SCENES: Object.keys(SCENES), RIGS, POSES, REACTIONS: Object.keys(reactions), FACES, MOUTHS, state, rigs, U, TX,
-    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, clearWater, gi, petals, petalGeo, blossoms, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, shade, fractalTree, subsurf, softBox, undergrowth, parts, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
+    mat, tex, part, joint, box, cyl, plane, rnd, buildScene, makeCharacter, props, runShots, applyStyle, resize, render, clearCast, sstep, run, voice, post, vfx, mark, textPop, screen, sound, clearVfx, impact, spell, orb, vfxStats, ambience, frameShot, lintShots, keys, walkable, groundAt, lamp, clearLamps, wet, lamps, updateLamps: syncLamps, EASE: Object.keys(EASE), MASS, ratio, mmToFov, environment, surface, pbr, model, actor, get assetsPending() { return assetsPending; }, SIZES: Object.keys(SIZES), ANGLES: Object.keys(ANGLES), light, shockwave, chunks, burst, scar, dress, clearWater, gi, petals, petalGeo, blossoms, impactPlan, impactOn, rock, pbrProc, foliage, waterfall, pool, air, grade, shade, fractalTree, subsurf, softBox, undergrowth, parts, VFX: Object.keys(VFX), MARKS: [...Object.keys(MARKS), 'dizzy'] };
   return kitApi;
 }
 

@@ -207,6 +207,7 @@ cues = C.get('cues', []); events = C.get('events', [])
 caps = [c for c in cues if c['type'] == 'caption']
 for c in cues:
     if c['type'] == 'cut' and c.get('whip'): place_peak(fx, sfx('whoosh'), c['t'], .45)
+    elif c['type'] == 'cut' and c.get('black'): pass                      # the picture goes out in silence
     elif c['type'] == 'cut': place_peak(fx, sfx('swish'), c['t'], .3)   # light swish on every plain cut, peak on the cut
     if c['type'] in ('cut', 'start') and c.get('shake'): place_peak(fx, sfx('hit'), c['t'] + .02, .5)
     if c['type'] == 'caption' and not c.get('who'): place(fx, sfx('pop'), c['t'], .12)
@@ -237,6 +238,7 @@ for c in cues:
     tg = {'frame': 1.0, 'heavy': .85, 'light': .6}.get(tier, .85) * (.75 + .25 * min(pw, 1.6))
     def boom(dur, f, decay, g): place(fx, lp(rng.standard_normal(int(dur * SR)), f) * np.exp(-np.arange(int(dur * SR)) / SR * decay) * 2.5, c['t'], g)
     hard = strength(pw, tier)
+    if n == 'hush': continue                                                  # a hole in the music and ambience, cut at the master
     if n == 'explosion': place_peak(fx, sfx('impact', ('heavy',)), c['t'] + .03, .8 * tg); boom(2, 140, 2.2, .6 * tg)
     elif n == 'impact':
         place_peak(fx, sfx('impact', (hard,)), c['t'] + .02, .7 * tg); place_peak(fx, sfx('hit', (hard,)), c['t'] + .02, .5 * tg)
@@ -249,6 +251,9 @@ for c in cues:
     elif n == 'fire': place(fx, noise_env(d, 200, 3000, .3, .5, crackle=.6), c['t'], .22)
     elif n in ('smoke', 'steam'): place(fx, noise_env(d, 900, 5000, .2, .6), c['t'], .1 if n == 'smoke' else .14)
     elif n == 'spray': place(fx, noise_env(d, 600, 4000, .03, .3), c['t'], .25)
+    elif n == 'thud':                                                         # low and dull, no ring: something heavy comes to rest
+        place_peak(fx, sfx('impact', ('heavy',)), c['t'] + .01, .55 * tg); boom(.7, 110, 7, .6 * tg)
+    elif n == 'rattle': place(fx, foley.rattle(d, int(rng.integers(1 << 30)), SR), c['t'], .3 * tg)
     elif n == 'dust': place_peak(fx, sfx('hit'), c['t'] + .02, .35); place(fx, noise_env(.8, 150, 1500, .01, .6), c['t'], .2)
     elif n == 'rain': place(fx, noise_env(d, 1200, 8000, .5, .5), c['t'], .12)
     elif n == 'confetti': place(fx, sfx('pop'), c['t'], .25); place(fx, sfx('sting'), c['t'] + .05, .2)
@@ -269,7 +274,11 @@ for e in events:
     if e['type'] == 'impact': place(fx, sfx('impact', ('body', 'heavy')), e['t'], .6)   # a character falling
 
 # ---------------- master ----------------
-mix = music + amb * 1.0 + fx
+bed = np.ones(N)                                                            # kit.sound('hush'): out in 40 ms, back in .3 s; past 1 s a floor stays, true silence would read as a fault
+for c in cues:
+    if c['type'] == 'vfx' and c['name'] == 'hush':
+        d = float(c.get('dur') or .4); bed = np.minimum(bed, np.interp(t, [c['t'] - .04, c['t'], c['t'] + d, c['t'] + d + .3], [1, .0 if d <= 1 else .15, .0 if d <= 1 else .15, 1]))
+mix = (music + amb) * bed + fx
 gain = np.ones(N)
 for c in C.get('cues', []):
     i = int(c['t'] * SR)

@@ -65,6 +65,11 @@ def mix(T, autolevel=True, duck=True, target=None):
             depth = d.get('amount_db', base) if c == 'music' else base * (d.get('amount_db', -10) / -10)
             if depth: buses[c] *= A.undb(depth * amt)[:, None]
         report['ducking'] = {'music_db': d.get('amount_db', -10), 'speaking_pct': round(float(np.mean(amt > .5)) * 100, 1)}
+    for f in T.get('fades', []):                             # 'hush': music and ambience drop out, effects and voices stay
+        if f['type'] == 'hush':
+            lo = 0 if f['dur'] <= 1 else .15                 # past 1 s a floor stays: true silence would read as a fault
+            h = np.interp(np.arange(N) / SR, [f['start'] - .04, f['start'], f['start'] + f['dur'], f['start'] + f['dur'] + .3], [1, lo, lo, 1])[:, None]
+            buses['music'] *= h; buses['ambience'] *= h
     out = sum(buses.values())
     g = np.ones(N)                                           # timeline fades (fade from / to silence)
     for f in T.get('fades', []):
