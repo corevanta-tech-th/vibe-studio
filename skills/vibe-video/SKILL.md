@@ -22,6 +22,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `assets/example-weight.src.html` | 10 s weight & keyframes demo: heavy crate vs light ball dropped together, walk-stop lean, crouch-hop-land, keyed camera with impact shake and a smooth crane. **Template for anything that moves with weight.** |
 | `assets/example-rain.src.html` | 11 s rainy night in the soi: lamps (one casting shadows), wet street with puddle reflections and rain ripples, puddle-level camera, side-lit close shot, crane. **Template for night and rain.** |
 | `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
+| `assets/example-waterfall.src.html` | 23.6 s moonlit waterfall hut built up in 10 labelled steps: noise rocks, instanced plants, procedural PBR, water, light shafts, bloom. **Template for dense natural maps** (`?stage=4` holds one step). |
 | `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
 | `assets/example-hdri.src.html` | 8 s real-light demo: a Poly Haven HDRI as sun + sky light + backdrop (`kit.environment`), scanned asphalt (`kit.surface`) and a CC0 model (`kit.model`); `?env=0` compares with the kit's own light. **Template for photoreal skies and CC0 assets.** |
 | `assets/example-textures.src.html` + `texture-library.json` | 14 s walk past one panel per texture category (wood, brick, stone, metal, fabric, ground, wall, roof, floor, road) and brick next to its hand-painted `~paint` version. **Template for dressing a set with library textures.** |
@@ -86,6 +87,8 @@ Also: `assets/fonts/` (Kanit 800 Thai+Latin, OFL) and `assets/remotion-addon/` (
    - Lip-sync is checked on recorded Thai narration (mouth wide on the loudest frame, closed in pauses), English TTS and the Thai draft TTS.
 
 ## Rules that bite
+
+- New maps are dense: fill empty ground with `kit.undergrowth` / `kit.foliage` / `kit.rock` (references/api.md "Dense nature"); existing built-in sets stay as they are.
 
 - Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch. Real-world assets too: `kit.environment` / `kit.surface` / `kit.pbr` / `kit.model` feed the same shader (references/api.md "Real-world CC0 assets"); never add GLTFLoader, RGBELoader or PMREM.
 - Need a material (wood, brick, rusty metal, cloth, roof tiles…)? Take it from the library first: `python3 scripts/cc0.py library` → `"wall": "tex:lib:brick/red"` in `/*@ASSETS*/` → `kit.pbr(ASSETS.wall, { fallback: '#9c4a36' })` or `kit.surface('wood', …)`. For toon, paper or painted styles (Arcane-like) add `~paint` so a photo texture doesn't fight the drawn look.

@@ -81,6 +81,20 @@ kit.surface('grass', ASSETS.yard, { scale: 2 });                                
 
 Licence: Poly Haven and ambientCG assets are CC0 (free for any use, no attribution required). Poly Haven's API asks for a unique User-Agent (`VIBE_ASSET_UA`, default `vibe-studio-assets/1.0`) and a "Powered by Poly Haven" credit, which build.py writes to `<out>.credits.txt`.
 
+## Dense nature (opt-in)
+
+Reusable in any set, built in or custom; nothing changes unless called. Template: `assets/example-waterfall.src.html`.
+
+| call | does |
+|---|---|
+| `undergrowth({ area: [x0, z0, x1, z1], y, density, avoid, seed })` | dense ground cover (grass, ferns, bushes, stones); start here for a full-looking map |
+| `foliage({ kind, count, at: (i, rnd) => [x, y, z] \| null, scale, seed })` | instanced `tree` `pine` `bush` `fern` `grass`, swaying with the wind |
+| `rock({ size, mat, seed, detail, rough, round, strata })` | a block pushed out of shape by noise: boulder, cliff, masonry stone |
+| `pbrProc('rock' \| 'wood' \| 'slate' \| 'moss')` | colour + normal + roughness maps made in code (no download) |
+| `mat(color, map, { triplanar, moss })` | project maps in world space (no UVs needed) · moss on upward faces |
+| `waterfall({ top, width, height, out })` · `pool({ size, at, splash })` | falling water · mirror pool at street level |
+| `shafts({ from, to, count, spread, strength })` · `mist({ at, radius, count, glow })` | light beams · looping spray, smoke or (`glow`) fireflies |
+
 ## Characters — `makeCharacter(opts)` → rig
 
 | option | values (default) |
