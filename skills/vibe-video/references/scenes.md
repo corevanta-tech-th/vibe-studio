@@ -1,41 +1,69 @@
-# Scene kits
+# Places
 
-Built-in: `kit.buildScene('canyon'|'city'|'office'|'forest'|'site', 'day'|'night'|'snow')`. Recipes below describe what each contains and how to add new ones (`SCENES.name` in kit.js). Every set = subdivided ground + 2–4 large set pieces + repeated props in a loop + fog, ~200 long on z.
+The kit ships no ready-made locations. Every clip builds its own place from its story, so two clips never share a street. What they share is the standard: [realism-checklist.md](realism-checklist.md). (`kit.buildScene('soi')` still exists as the stage for the technique demos and the tests. Don't start a clip from it, and don't copy a place out of an `example-*` page.)
 
-## soi — Thai shophouse street
-Road x −3.6..3.6 (green lanes at ±4.25, kerb ±4.9..6.4), shophouse fronts at x = ±6.4, units 4 m wide along z from −70 to 70, 3–5 floors.
-Ground floor = open shop (shelves, goods, rolled shutter), Thai sign at y 3.2–4.1 (12 shop names cycle), balconies + railings + AC units above, poles and wires on the left, parked cars and motorbikes.
-Shop at z≈0 on the right sells ข้าวมันไก่. Characters ~1.7 m (`height: 1.7`) read best against 3.1 m floors. Best look: `soft` + `golden` + `paper`.
+## Place card
 
-## Texture recipes (`tex(w, h, draw, repeat)`; built ones are in `kit.TX`)
+Write this before any code, next to the clip as `<clip>.place.md`. Fifteen lines are enough. Every answer comes from the story: who lives or works here, what just happened, what the light has to say.
 
-| surface | size | recipe |
-|---|---|---|
-| sand / dirt | 64² | base colour + 160 random 1–3 px dots from a 6-colour palette |
-| rock strata | 32×64 | 4 px horizontal bands cycling 8 oranges/reds + dark streaks |
-| asphalt | 64² | `#3a3a3e` + grey speckles; road lines as separate thin boxes |
-| brick | 32² | 8×4 px bricks offset every other row, 1 px mortar |
-| grass | 64² | greens + darker 1×2 blades |
-| wood floor | 32×64 | vertical planks 8 px, 1 px seams, grain streaks |
-| tiles | 32² | 16 px squares, 1 px grout |
-| snow | 64² | `#e8eef5` + pale blue dots |
-| vest / shirt | 16² | flat colour + 2 px stripes |
+```
+# Place card: <name>
+- Where: <the exact spot, not the category: "the loading dock behind a closed ice factory in Mahachai", not "a factory">
+- Era, wealth: <when it was built, who pays for repairs>
+- Time, weather: <clock time, sun direction, air>
+- Palette: <4-5 hex colours with a name each; one is the accent>
+- Materials: <what the big surfaces are made of, and their condition>
+- Three landmark things: <things only this place has; at least one is in every wide shot>
+- Near / middle / far: <what stands at each depth>
+- Worn: <where paint, metal and floor are worn, and by what>
+- Moves: <what the wind, water or machines move>
+- Techniques to show: <checklist number → shot>
+- Checked: <after the contact sheet: seen / not here / missing, with times>
+```
 
-Scale UVs on big geometry (`uv.setXY(i, u*10, v*65)`) instead of using big textures.
+**Not the same as last time.** Read the earlier cards in the working folder first. The new place differs from each of the last five in at least three of: kind of place, time or weather, palette, layout (what the camera looks along), landmark things. A second market is fine when it is a floating one at dawn; a second market with the same row of stalls and new signs is not.
 
-## Kits
+## Writing the place
 
-**Desert canyon** (template): sand ground 40×260; two rock-strata walls 6×22×260 at x ±13 tilted ±0.06; pipeline cylinder (8 sides) on box supports every 6; orange joint rings; power poles every 14; box cacti. Variant: snow = swap sand→snow texture + fog `#cfd8e3`, same geometry.
+A place is a function in the page. `assets/clip-page.html` is an empty page to write it in.
 
-**City street**: asphalt road 12 wide + sidewalks (boxes 0.15 high); buildings = boxes 6–14 wide, heights 8–30, window texture (grid of lit/unlit 2 px squares); street lamps (thin cylinder + box head); cars = 3 boxes (body, cabin, wheels as 8-sided cylinders). Night: fog `#1b2440`, windows emissive.
+```js
+const PLACE = (variant, k) => {                      // k is the kit; variant 'day' | 'golden' | 'night' | 'rain' | 'snow'
+  const P = k.parts, { R, C, L, B, M } = P, b = P.builder();
+  // …ground, structure, things, plants, air (the order below)…
+  b.flush({ name: 'place' });                         // draws everything that was put into b
+  return { real: true, fog: '#d3dce4', outdoor: true, light: { sun: [-.3, .8, .5], sunColor: '#fff0d8', sky: '#c3d6f2', ground: '#8f8578' },
+           lamps: [{ pos: [x, y, z], dir: [0, -1, 0], cone: 70, intensity: 6, range: 7, color: '#ffc98a', bulb: false }], shadowLamp: 0, spots: { bench: [5.6, -1] } };
+};
+PLACE.setName = 'forest';                             // nearest kind, for wind, birds, footsteps and ambience sound: city | office | forest | canyon | site
+kit.buildScene(PLACE, 'golden'); kit.applyStyle('real');
+```
 
-**Interior / office**: room = 5 inward-facing planes (floor tiles/wood, walls flat colour + baseboard box); desks = box top + 4 legs; chairs = seat + back + 5-star base; monitors = thin box with emissive screen texture; ceiling light panels emissive. Keep the camera inside (near 0.05). Fog off or very far.
+`real: true` is what makes it look real: graded sky with a sun and layered cloud, real falling rain and snow, light balance and colour grade for each variant, street lamps with a soft halo. Leave it out only for a place drawn in an old look. `kit.grade({...})` in the page overrides the automatic grade.
 
-**Forest**: grass ground; trees = 6-sided trunk cylinder + 2–3 stacked cones (6 sides) in 2–3 greens, random scale 0.7–1.4; rocks = icosahedron detail 0 scaled; path = dirt strip plane slightly above ground. Fog green-grey near 8.
+**Order of work.** Finish each layer before the next one, and look at a still after 2, 4 and 6.
 
-**Construction site / factory**: dirt ground, steel beams (thin boxes), cranes (box lattice), barrels (8-sided cylinders), hazard stripes texture (yellow/black 4 px diagonals), fences (thin boxes).
+1. **Ground.** `kit.plane(w, d, M('soil' | 'turf' | 'asphalt' | 'paver' …), x, y, z, [1, 1], [segX, segZ])`, then move its vertices: camber, ruts, a dip towards the ditch. The edge of a path or a field is never a ruler line. Big rock: `kit.rock({ size, strata: true })`.
+2. **Structure** at true size (door 2.1 m, storey 3 m, step 17 cm, seat 45 cm), put together the way it is built: boards nailed one by one, sheets of iron overlapping on rafters, posts on footings. Cut the openings out; don't paint windows on a wall.
+3. **Trim and joints**: frames, sills, skirting, brackets, bolts, pipes, cables. This is where a rounded edge catches light.
+4. **The three landmark things**, modelled with the most care. They carry the close shots.
+5. **Things people use and leave behind**, in depth: near the lens, around the action, along the back. Repeat small things with a loop and vary turn, size and tint.
+6. **Wear**: `peel`, `weather`, `moss` on the materials; `P.grime` under and around everything that stands on the floor.
+7. **Plants**: `kit.foliage` with several seeds, `kit.undergrowth` for cover; keep walk lines in `avoid`.
+8. **Light and air**: lamps as visible objects, `kit.air.beams` through the gap that is there, `kit.gi` around the place where the action is (call it in the page after `applyStyle`).
 
-**Story props**: `kit.props.sign('RECORD SPEED')`, `kit.props.thermometer()`, `kit.props.pipe()` — animate their values from time so frames stay code-driven.
+**Things that go wrong**
+
+- Painted wood: use `M('plaster', colour, { peel, peelColor: <wood colour> })`. `M('wood', …)` brings its own brown, so a cream or green on it turns nearly black; keep it for bare wood and give it a light colour (`#d8c8ae`). It is drawn as planks about 29 cm wide with dark gaps: raise `uvScale` on narrow staves, or draw them with `P.art`.
+- `M('rust', …)` is strongly red on small round things. Use `P.dark()` for bolts and brackets.
+- Put a bracket or a leg 1-2 cm into what it is fixed to, or it floats.
+- A close shot needs something behind it 3-8 m away, or depth of field has nothing to soften.
+- `golden`, `night` and `rain` set their own sun; the `sun` and `sunColor` a place returns count for `day`. Change it afterwards with `kit.U.uLight` and `kit.U.uSunColor`.
+- Anything that moves in the clip goes into its own group, `b.flush({ parent: group })`, with `stick: 1` on its materials.
+- Look along the place, not at it: a line that runs away from the camera (rail, eave, canal, shelf) gives depth in 9:16.
+- Up to about 1.5 million triangles and 900 draws stay workable without a graphics card (3-5 s a frame at 540×960).
+
+The parts, materials and their options are listed in [api.md](api.md) "Building parts".
 
 ## Camera shots
 
@@ -65,32 +93,16 @@ Depth of field follows each shot's `look` target automatically. Per shot: `focus
 
 
 ## Environment life (automatic)
-Every set comes alive without code: wind sways trees, bushes, cacti and overhead wires in gusts; clouds drift across the sky and their shadows slide over the ground; dust and pollen float in the light; birds glide and flap overhead; leaves fall in the forest, fireflies come out at night, dust or snow blows along the ground in the canyon and on the site; the `snow` variant snows. Everything is a function of time, so renders are repeatable.
-Tune it with `kit.ambience({ wind: 1.5, clouds: .5, birds: 8, motes: 1, leaves: 1, fireflies: 1, wisps: 1, snow: 1, rain: 1 })` (0 = off). It can be called after `buildScene` (it replaces the current ambience) or before it (it applies to the next set). `kit.ambience(false)` before `buildScene` turns the whole system off. Materials take `mat(color, map, { sway: 0..1 })` to bend in the wind.
 
-## Dress pass (automatic) — ground breakup and edge dressing
-A set built from big flat planes reads as a placeholder however good its buildings are. Every built-in set now gets a seeded **dress pass** on top: worn patches, stains, cracks and litter on the ground (decals), pebbles, grass tufts along every edge, and mid-size anchors (forest: ferns, shrubs, logs, stumps, flowers, path stones and leaf litter · canyon: talus, rock clusters, dry shrubs, cracks · city / soi: manholes, grates, road patches, gutter litter, kerb bins, hydrants, benches, planters, cones · site: rubble, pallets, rebar, tyre tracks · office: keyboards, papers, mugs, books, bins, posters, whiteboard, rug). It is merged into a few draw calls and kept off the paths where characters walk.
-- Level: `kit.buildScene(name, variant, { detail: 0 | 1 | 2 })` (default 1; 2 ≈ double density). Open the page with `?detail=0` to compare before / after. What it added: `kit.sceneInfo().dress`.
-- Custom sets get the same layer with `kit.dress({ ground: '#hex', area: [x0, z0, x1, z1], avoid: [[x, z, r], …], kinds: ['stains', 'cracks', 'litter', 'pebbles', 'tufts'], detail })` at the end of the set function. Put every walk line and standing mark in `avoid`.
-- Where a hit lands, give the ground something to break: `kit.impact` leaves a scar (cracks + scorch) and kicks debris, which only read on a ground that already has some texture.
+The wind sways plants, cloth and cables in gusts; clouds drift and their shadows cross the ground; dust floats in the light; birds pass; the `snow` and `rain` variants snow and rain. `setName` picks the mix: `forest` adds falling leaves and, at night, fireflies; `canyon` and `site` add blowing dust; `office` is still air. Everything is a function of time, so renders are repeatable.
 
-Rubric for any set (the clip-reviewer checks it): **ground breakup** (no flat colour wider than ~3 m in shot) · **edge dressing** (tufts / litter / kerb wear where ground meets walls, paths and kerbs) · **mid-size anchors** every few metres (things knee-to-waist high that give scale) · **depth layers** (something near the camera, the action, and a busy background) · **story props** where the characters stand · paths and marks kept clear.
+Tune it with `kit.ambience({ wind: 1.5, clouds: .5, birds: 8, motes: 1, leaves: 1, fireflies: 1, wisps: 1, snow: 1, rain: 1 })` (0 = off). It can be called after `buildScene` (it replaces the current ambience) or before it (it applies to the next place). `kit.ambience(false)` before `buildScene` turns the whole system off. Materials take `mat(color, map, { sway: 0..1 })` to bend in the wind.
 
-## Custom sets
+Where a hit lands, give the ground something to break: `kit.impact` leaves a scar (cracks + scorch) and kicks debris, which only read on a ground that already has some texture.
 
-`kit.buildScene` also takes a function, so a new location can live in the page without touching `kit.js`:
+## Old looks (only when asked for by name)
 
-```js
-const CAFE = (variant, k) => {                 // k is the kit (box, cyl, plane, part, mat, tex, TX, world, walkable, props, rnd, detail…)
-  k.plane(30, 30, k.mat('#6b5a4a', k.TX.tiles), 0, 0, 0, [8, 8]);
-  k.box(12, 4, .3, k.mat('#d8cfc0'), 0, 2, 6);
-  return { fog: '#b9b0a4', outdoor: false, lamps: [{ pos: [-1, 3.2, 1.5], dir: [0, -1, 0], cone: 50, intensity: 14, range: 9 }], shadowLamp: 0,
-           spots: { table: [-1.2, 2] } };
-};
-kit.buildScene(CAFE, 'night');
-```
-
-Everything a built-in set gets works the same: variants (`day` `golden` `night` `rain` `snow`), returned `light`, `lamps` (lit at night and in rain, `shadowLamp` casts shadows), wet ground in rain, ambience. In the vibe-studio plugin the `set-builder` agent builds and tests these for you.
+For a clip in `ps1`, `n64`, `toon` and the like, the older helpers still work: `kit.box`, `kit.cyl`, `kit.TX` pixel textures, `kit.dress({ ground, area, avoid, kinds: ['stains', 'cracks', 'litter', 'pebbles', 'tufts'] })` and `kit.detail`. Don't use them in a realistic place.
 
 ### Detail pass (`kit.detail`)
 
@@ -122,5 +134,3 @@ D.scatter({ area: [-3, 2, 3, 4], n: 6, gap: 1.2, make: () => D.prop('boxes', { n
 D.wire([-2, 3.2, -3.4], [-2, 2.25, -3.4], { sag: 0 });
 D.merge(deco);
 ```
-
-Density check before you test: skirting and cornice · framed windows and doors · chamfered furniture built from parts · something on every visible surface · props in the corners · worn walls · a floor texture at real scale (planks 15–20 cm) with a rug or mat · visible light fixtures · a Thai sign or menu · cables where a real place has them.

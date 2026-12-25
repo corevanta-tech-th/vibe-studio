@@ -41,8 +41,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(ren
 const kit = createKit(THREE, renderer);
 const Q = new URLSearchParams(location.search);
 const VARIANTS = ['day', 'golden', 'night', 'snow'];
-const S = { scene: Q.get('scene') || 'canyon', variant: Q.get('variant') || 'day', rig: Q.get('rig') || 'human', pose: Q.get('pose') || 'walk',
-  face: Q.get('face') || 'idle', style: Q.get('style') || 'ps1', lineup: Q.get('lineup') === '1', talk: Q.get('talk') === '1', fx: Q.get('vfx') || 'none' };
+// a plain photo studio to look at rigs, poses and effects in; 'soi' is the demo street
+const STUDIO = (v, k) => {
+  const P = k.parts, b = P.builder(), sweep = new THREE.PlaneGeometry(26, 26, 1, 60), A = sweep.attributes.position;
+  for (let i = 0; i < A.count; i++) { const t = A.getY(i) + 13, r = 4, flat = 15, a = Math.min(Math.PI / 2, Math.max(0, (t - flat) / r)); A.setXYZ(i, A.getX(i), r * (1 - Math.cos(a)) + Math.max(0, t - flat - r * 1.5708), 8 - Math.min(t, flat) - r * Math.sin(a)); }
+  sweep.computeVertexNormals(); b.put(sweep, P.M('plaster', '#cfd2d6', { uvScale: .25, vary: .15 }), 0, 0, 0);
+  [-1, 1].forEach(s => b.in(s * 5.2, 0, -2.5, s * -.7, () => { b.put(P.B([[0, 0, 0], [0, 2.7, 0]], .025, 1, 10), P.dark(), 0, 0, 0); for (let i = 0; i < 3; i++) b.put(P.B([[0, .5, 0], [Math.sin(i * 2.1) * .5, .02, Math.cos(i * 2.1) * .5]], .016, 1, 8), P.dark(), 0, 0, 0);
+    b.put(P.blob(1.1, 1.1, .4, .8), P.M('cloth', '#26282c'), 0, 2.8, 0); b.put(P.R(1, 1, .03, .012), P.M('plain', '#fff6e8', { emit: .9 }), 0, 2.8, .2); }));
+  b.flush({ name: 'studio' }); return { real: true, fog: '#cfd6de', fogScale: 3, outdoor: false, light: { sun: [.45, .8, .5], sunColor: '#fff4e2', sky: '#dfe6f0', ground: '#a9a49c' } };
+};
+const SETS = { studio: STUDIO, soi: 'soi' };
+const S = { scene: SETS[Q.get('scene')] ? Q.get('scene') : 'studio', variant: Q.get('variant') || 'day', rig: Q.get('rig') || 'human', pose: Q.get('pose') || 'walk',
+  face: Q.get('face') || 'idle', style: Q.get('style') || 'real', lineup: Q.get('lineup') === '1', talk: Q.get('talk') === '1', fx: Q.get('vfx') || 'none' };
 const LOOKS = [
   { top: 'vest', topColor: '#1fa89a', hat: 'hard' },
   { top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e' },
@@ -66,8 +76,8 @@ function refresh() {
   $('tag').textContent = `${kit.STYLES[S.style].label} · ${S.scene} ${S.variant} · ${S.lineup ? 'all rigs' : S.rig} · ${S.pose}`;
 }
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
-$('b-scene').onclick = () => { S.scene = next(kit.SCENES, S.scene); kit.buildScene(S.scene, S.variant); refresh(); };
-$('b-variant').onclick = () => { S.variant = next(VARIANTS, S.variant); kit.buildScene(S.scene, S.variant); refresh(); };
+$('b-scene').onclick = () => { S.scene = next(Object.keys(SETS), S.scene); kit.buildScene(SETS[S.scene], S.variant); refresh(); };
+$('b-variant').onclick = () => { S.variant = next(VARIANTS, S.variant); kit.buildScene(SETS[S.scene], S.variant); refresh(); };
 $('b-rig').onclick = () => { S.rig = next(kit.RIGS, S.rig); cast(); refresh(); };
 $('b-pose').onclick = () => { S.pose = next(kit.POSES, S.pose); t0 = performance.now(); refresh(); };
 $('b-face').onclick = () => { S.face = next(kit.FACES, S.face); refresh(); };
@@ -90,7 +100,7 @@ function spawnFx(t) {
 }
 $('b-fx').onclick = () => { S.fx = FX[(FX.indexOf(S.fx) + 1) % FX.length]; refresh(); spawnFx(curT); };
 addEventListener('resize', () => kit.resize());
-kit.buildScene(S.scene, S.variant); kit.applyStyle(S.style); cast(); refresh();
+kit.buildScene(SETS[S.scene], S.variant); kit.applyStyle(S.style); cast(); refresh();
 if (Q.get('dof') != null) kit.dof({ amount: +Q.get('dof') });   // ?dof=0 sharp, ?dof=1 strong (default: the style's own)
 const frozen = Q.get('t'); let curT = 0;
 renderer.setAnimationLoop(now => {

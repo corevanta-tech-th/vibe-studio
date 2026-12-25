@@ -18,6 +18,7 @@ ASSETS = ROOT / 'assets'
 THREE = ASSETS / 'remotion-addon/node_modules/three/build/three.module.js'
 sys.path.insert(0, str(SCRIPTS))
 import cc0  # noqa: E402
+from runtime import kit_source  # noqa: E402
 
 
 def f32(*v):
@@ -161,7 +162,8 @@ class Characters(unittest.TestCase):
         moves = cc0.resolve('char:' + str(self.write('moves.glb', gltf_char('mixamorig:', skin=False, clips=('talk',)))))
         (self.tmp / 'assets.json').write_text(json.dumps({'hero': hero, 'moves': moves}))
         harness = self.tmp / 'run.mjs'
-        harness.write_text(NODE_HARNESS.replace('@THREE@', THREE.as_uri()).replace('@KIT@', str(ASSETS / 'kit.js'))
+        (self.tmp / 'kit.js').write_text(kit_source(), encoding='utf-8')
+        harness.write_text(NODE_HARNESS.replace('@THREE@', THREE.as_uri()).replace('@KIT@', (self.tmp / 'kit.js').as_posix())
                            .replace('@ASSETS@', str(self.tmp / 'assets.json')))
         out = subprocess.run(['node', str(harness)], capture_output=True, text=True, timeout=120)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)

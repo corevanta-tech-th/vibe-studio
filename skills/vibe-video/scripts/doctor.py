@@ -44,6 +44,7 @@ def main():
         check(item, (ROOT / 'assets' / item).is_file(), 'restore asset')
     kit = digest(ROOT / 'assets/kit.js')
     print('kit', kit)
+    check('Building parts', (ROOT / 'assets/sets/00-parts.js').is_file(), 'restore assets/sets')
     if args.compare_kit:
         check('matching kit', args.compare_kit.is_file() and kit == digest(args.compare_kit),
               'build with the original kit or review differences before updating')

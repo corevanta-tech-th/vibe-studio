@@ -51,12 +51,29 @@ const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
 const kit = createKit(THREE, renderer);
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-let style = Q.get('style') || 'soft', rig = Q.get('rig') || 'chibi';
+let style = Q.get('style') || 'real', rig = Q.get('rig') || 'chibi';
 let hero, rival, cast;
 // ---- timings come back from the VFX calls, so poses line up with the hits ----
 const SPELL_T = 2.7, BOLT_T = 7.3;
+// ---- where it stands: a clearing in the woods, written for this page with the realism tools ----
+const GLADE = (v, k) => {
+  const P = k.parts, b = P.builder(), clear = [[0, -3, 1.1], [0, 3, 1.1], [1.4, 3, 1.1], [0, 0, 1.2], [-.3, 7.5, 1.3]];
+  k.plane(90, 110, P.M('turf', '#a3a86c', { vary: .8, uvScale: .35 }), 0, 0, 0, [1, 1], [12, 14]);
+  const trail = k.plane(3.4, 110, P.M('soil', '#b59a78', { vary: .8, uvScale: .5 }), 0, .012, 0, [1, 1], [4, 60]), A = trail.geometry.attributes.position;
+  for (let i = 0; i < A.count; i++) { const y = A.getY(i), s = Math.sign(A.getX(i)); A.setX(i, A.getX(i) + Math.sin(y * .7) * .35 + s * Math.sin(y * 2.3 + s) * .22); }      // the edge of a path is never a ruler line
+  k.undergrowth({ area: [-9, -16, -1.5, 18], density: 1.1, avoid: clear, seed: 4 }); k.undergrowth({ area: [1.5, -16, 9, 18], density: 1.1, avoid: clear, seed: 5 });
+  const ring = (n, r0, r1, seed) => (i, R) => { const a = i / n * 6.283 + R() * .3, r = r0 + R() * (r1 - r0), x = Math.cos(a) * r, z = Math.sin(a) * r * 1.35; return Math.abs(x) < 3.4 ? null : [x, 0, z]; };
+  for (let s = 0; s < 3; s++) k.foliage({ kind: 'tree', count: 9, at: ring(9, 7, 15, s), scale: [1, 1.7], seed: 3 + s * 8 });
+  k.foliage({ kind: 'pine', count: 44, at: ring(44, 15, 30), scale: [1.6, 3], seed: 6 });
+  const stone = P.M('rock', '#c9c4b6', { moss: .45, triplanar: true, uvScale: .6 });
+  [[-2.4, -1.6, .8], [2.7, -4.6, 1.1], [-2.9, 5.2, 1.3], [3.1, 6.4, .7], [-3.6, -6, 1.5], [2.3, 1.2, .5], [-1.9, 9.2, .6]].forEach(([x, z, s], i) => { const m = k.rock({ size: [s, s * .62, s * .8], seed: 30 + i, detail: 10, mat: stone }); m.position.set(x, s * .16, z); m.rotation.y = i * 1.7; k.world.add(m); });
+  const bark = P.M('bark', '#b59c86', { moss: .5 }); [[-3.4, .24, 2, 2.6, .5], [4, .3, 9, 3.4, -.7]].forEach(([x, y, z, len, yaw]) => b.put(P.B([[-len / 2, 0, 0], [-len / 6, .05, .06], [len / 5, .02, -.05], [len / 2, .06, 0]], y, 26, 14), bark, x, y * .85, z, yaw));
+  b.flush({ name: 'logs' });
+  return { real: true, fog: '#b9c9ac', outdoor: true, light: { sunColor: '#fff0c8', sky: '#cfe0d6', ground: '#6b7d48' } };
+};
+GLADE.setName = 'forest';   // picks the wind, birds and forest sound
 function build() {
-  kit.buildScene('forest', 'golden'); kit.clearCast();
+  kit.buildScene(GLADE, 'golden'); kit.clearCast();
   hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#6b4bd6', sleeve: '#6b4bd6', pants: '#2e2a44', hat: 'none', hair: '#1c1c1c', skin: '#f0c8a0' }).at(0, -3, 0);
   rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#e85d3a', sleeve: '#e85d3a', pants: '#3a3226', hat: 'cap', hatColor: '#222', skin: '#c68863' }).at(0, 3, Math.PI);
   // VFX: one spell lifecycle (aimed where the rival WAS), then lightning on the caster

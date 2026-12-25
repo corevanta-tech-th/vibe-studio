@@ -38,7 +38,7 @@ npm ci --prefix skills/vibe-video/assets/remotion-addon
 
 `doctor.py` prints the plugin folder it checks, then OK or FAIL for every part with the command that fixes each FAIL. A plugin update installs into a new version folder, so run this step again after each update (`doctor.py` shows FAIL until you do). If you work from a clone of this repository instead, run it in the clone.
 
-**4. Make your first clip.** In Claude Code type `/clip a 15 second rainy night in a Thai soi, two friends share one umbrella`. Or render the built-in example yourself:
+**4. Make your first clip.** In Claude Code type `/clip a 15 second rainy night in a Thai soi, two friends share one umbrella`. Claude writes a new place for every clip, from its story. To test the installation, render one of the demo pages:
 
 ```
 .venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-rain.src.html outputs/rain/rain.html
@@ -54,7 +54,7 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
 | `director` | Subtext, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles with starting numbers, scores the finished piece on a 10-point delivery check; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
-| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, sets (Thai soi, city, office, forest, canyon, site), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, VFX, Thai captions and voices |
+| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, VFX, Thai captions and voices |
 | `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), a full Instagram caption check that understands Thai hashtags and closing questions, the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
@@ -62,8 +62,8 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 
 | Agent | What it does |
 |---|---|
-| `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, lint, the MP4) and reports problems with timestamps and fixes; never edits |
-| `set-builder` | Builds a missing location or prop in code (custom scene function), lights it for night and rain, tests it from several angles |
+| `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, the realism checklist, lint, the MP4) and reports problems with timestamps and fixes; never edits |
+| `set-builder` | Builds the clip's place or a hero prop in code from its place card: smooth shapes, PBR materials with wear, dense dressing, lamps; tests it from every camera and marks it against the realism checklist |
 
 ## Realism examples
 

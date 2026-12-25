@@ -61,11 +61,48 @@ let style = Q.get('style') || 'toon', rig = Q.get('rig') || 'chibi';
 // ---- set: office at night (power is animated by hand below) ----
 let hero, mate, screens = [], panels = [], windows = [], sign;
 const ROOM = new THREE.Color('#2a2a35'), DARK = new THREE.Color('#141a2e'), MOON = new THREE.Color('#6f80b8');
+// ---- where it stands: an open-plan office at night, written for this page with the realism tools ----
+// screens, panels and windows are unlit materials whose colour frameAt drives when the power goes
+const OFFICE = (v, k) => {
+  const P = k.parts, { R, C, L, B, M } = P, b = P.builder(), IN = { amb: .75 }, W = 11, D = 17; let n = 9; const Q = () => (n = (n * 16807) % 2147483647) / 2147483647, q = (a, z) => a + (z - a) * Q();
+  const wallM = M('plaster', '#e8e2d6', { ...IN, weather: .25, peel: .08 }), trim = M('wood', '#6d533c', IN), steel = M('metal', '#5b6066', { gloss: .3 }), topM = M('wood', '#d9b98c', { ...IN, uvScale: .9 }), dark = M('plastic', '#24272c', { gloss: .3 });
+  k.plane(W * 2, D * 2, M('cloth', '#7f8894', { ...IN, vary: .5, uvScale: .8 }), 0, 0, 0, [1, 1], [8, 12]);
+  b.put(R(W * 2, 4, .2, .03), wallM, 0, 2, -D); b.put(R(W * 2, 4, .2, .03), wallM, 0, 2, D); b.put(R(.2, 4, D * 2, .03), wallM, -W, 2, 0);
+  [[W * 2, .04, 0, -D + .12], [W * 2, .04, 0, D - .12]].forEach(([w, d, x, z]) => b.put(R(w, .14, d, .012), trim, x, .07, z)); b.put(R(.04, .14, D * 2, .012), trim, -W + .12, .07, 0);
+  // the window wall: night city behind mullions
+  const city = P.art(1024, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1128'); gr.addColorStop(1, '#2a3558'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) { const x = Q() * w, bw = q(18, 54), bh = q(40, 170); g.fillStyle = ['#111a33', '#18223f', '#0d152b'][i % 3]; g.fillRect(x, h - bh, bw, bh); for (let y = h - bh + 6; y < h - 4; y += 8) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if (Q() < .3) { g.fillStyle = Q() < .7 ? '#ffd58a' : '#cfe4ff'; g.fillRect(xx, y, 3, 4); } } });
+  const cityM = k.mat('#ffffff', city, { unlit: true }), view = new THREE.Mesh(new THREE.PlaneGeometry(D * 2, 3.2), cityM); view.rotation.y = -Math.PI / 2; view.position.set(W, 2.2, 0); k.world.add(k.noCast(view)); windows.push(cityM.uniforms);
+  b.put(R(.16, .62, D * 2, .03), wallM, W, .31, 0); b.put(R(.3, .05, D * 2, .02), topM, W - .1, .64, 0); for (let z = -D; z <= D; z += 2.4) b.put(R(.09, 3.3, .09, .02), steel, W - .05, 2.3, z); b.put(R(.09, .08, D * 2, .02), steel, W - .05, 2.6, 0);
+  // ceiling grid and light panels
+  const ceil = new THREE.Mesh(R(W * 2, .1, D * 2, .02), M('plaster', '#efece4', { amb: .6 })); ceil.position.y = 4.05; k.world.add(k.noCast(ceil));
+  const panelM = k.mat('#ffffff', null, { unlit: true }); panels.push(panelM.uniforms);
+  for (let z = -14; z <= 14; z += 7) [-5, 5].forEach(x => { const o = new THREE.Mesh(R(2.4, .03, 1.2, .012), panelM); o.position.set(x, 3.99, z); k.world.add(k.noCast(o)); b.put(R(2.5, .05, 1.3, .02), steel, x, 4.0, z); });
+  // one workplace, used ten times: desk, screen, keyboard, mug, papers, chair
+  const scrM = k.mat('#ffffff', P.art(256, 150, (g, w, h) => { g.fillStyle = '#eef3fa'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f5fb3'; g.fillRect(0, 0, w, 16); for (let i = 0; i < 11; i++) { g.fillStyle = i % 4 ? '#6b7a90' : '#33415a'; g.fillRect(16, 28 + i * 10, 60 + ((i * 53) % 130), 4); } g.fillStyle = '#e8a13a'; g.fillRect(200, 96, 40, 40); }), { unlit: true }); screens.push(scrM.uniforms);
+  const seatM = M('cloth', '#3b4a6b', { ...IN, vary: .3 }), paper = M('plain', '#f3f0e8', IN);
+  const desk = P.proto('desk', c => { c.put(R(2.2, .045, 1, .016), topM, 0, .76, 0); [[-1, -.42], [1, -.42], [-1, .42], [1, .42]].forEach(([x, z]) => c.put(C(.024, .024, .74, 12), steel, x, .37, z)); [-1, 1].forEach(s => c.put(C(.014, .014, .84, 10), steel, s, .1, 0, 0, 1, Math.PI / 2));
+    c.put(R(.42, .5, .5, .02), M('metal', '#c9cdd0', { gloss: .1 }), .78, .28, 0); [.16, .32, .47].forEach(y => c.put(R(.16, .014, .02, .005), dark, .78, y, .255));
+    c.put(R(.82, .5, .035, .014), dark, 0, 1.1, -.25); c.put(new THREE.PlaneGeometry(.77, .45), scrM, 0, 1.105, -.231); c.put(C(.022, .03, .14, 12), dark, 0, .84, -.27); c.put(C(.13, .14, .016, 20), dark, 0, .79, -.27);
+    c.put(R(.44, .018, .14, .006), dark, 0, .79, .08); for (let r = 0; r < 4; r++) c.put(R(.4, .008, .024, .003), M('plastic', '#565b63'), 0, .802, .035 + r * .031); c.put(P.blob(.06, .03, .1), dark, .34, .797, .08);
+    c.put(L('mug', [[0, 0], [.036, 0], [.04, .01], [.04, .09], [.036, .09], [.034, .014], [0, .012]], 18), M('plastic', '#c7553f', { gloss: .4 }), -.62, .784, .1); c.put(P.T(.024, .006, 6, 14), M('plastic', '#c7553f', { gloss: .4 }), -.665, .83, .1); });
+  const chair = P.proto('chair', c => { c.put(P.blob(.54, .11, .52, .5), seatM, 0, .48, 0); c.put(P.blob(.5, .6, .1, .5), seatM, 0, .88, .27, 0, 1, .1); c.put(B([[0, .46, .1], [0, .5, .3], [0, .74, .33]], .02, 12, 8), steel, 0, 0, 0); c.put(C(.028, .028, .36, 12), steel, 0, .26, 0);
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566; c.put(B([[0, .11, 0], [Math.cos(a) * .28, .07, Math.sin(a) * .28]], .018, 4, 8), dark, 0, 0, 0); c.put(P.S(.032, 10, 8), dark, Math.cos(a) * .28, .034, Math.sin(a) * .28); } });
+  for (let z = -12; z <= 12; z += 6) [-1, 1].forEach(s => { b.use(desk, s * 5, 0, z); b.use(chair, s * 5, 0, z + .75); for (let i = 0; i < 4; i++) b.put(R(.21, .004, .297, .001), paper, s * 5 - .3 + q(-.1, .1), .785 + i * .005, z + .28 + q(-.04, .04), q(-.4, .4));
+    if (Q() < .8) b.put(L('basket', [[0, 0], [.13, 0], [.16, .3], [.15, .3], [.12, .012], [0, .012]], 20), dark, s * 6.35, 0, z + .3); });
+  // walls and corners: shelves of files, notice board, printer, plants, cable runs
+  const file = ['#b5493c', '#3d6a9e', '#4f8a5b', '#d2a23c', '#6b5a8c'].map(c => M('plastic', c, IN)); [-7.5, -4.6, 8.4].forEach(x => { [0, .55, 1.1, 1.65, 2.2].forEach(y => b.put(R(2.2, .035, .36, .012), topM, x, .1 + y, -D + .32)); [-1.1, 1.1].forEach(e => b.put(R(.04, 2.3, .36, .012), topM, x + e, 1.2, -D + .32));
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 17; i++) if (Q() < .82) b.put(R(q(.05, .09), q(.3, .42), .27, .008), file[Math.floor(Q() * 5)], x - .98 + i * .12, .31 + r * .55, -D + .32, 0, 1, 0, q(-.03, .03)); });
+  b.put(R(2.6, 1.3, .04, .015), M('plain', '#f7f8f8', { gloss: .3 }), -W + .13, 1.8, -4, Math.PI / 2); b.put(R(2.7, 1.4, .03, .015), steel, -W + .115, 1.8, -4, Math.PI / 2);
+  b.put(R(.7, .9, .6, .04), M('plastic', '#d9dcdc', IN), -9.9, .45, 6); b.put(R(.74, .2, .64, .04), dark, -9.9, 1.0, 6);
+  [[-9.7, -15], [9.6, 14.6], [-9.7, 14.6], [9.6, -9], [1.2, -16]].forEach(([x, z], i) => { b.use(P.pot(), x, 0, z, 0, 2.2, ['#b5613a', '#c9c2b4', '#4b5f6b'][i % 3]); for (let j = 0; j < 3; j++) b.use(P.plant('bush'), x + (j - 1) * .12, .6 + j * .3, z, j * 2, .8, P.green('bush', i + j)); });
+  b.flush({ name: 'office' });
+  return { real: true, fog: '#d8d4cc', fogScale: 3, outdoor: false, light: { sun: [.3, 1, .35], sunColor: '#fff8ea', sky: '#ffffff', ground: '#ece2d4' } };
+};
+OFFICE.setName = 'office';   // picks the air-con hum and still air
 function build() {
-  kit.buildScene('office', 'night'); kit.clearCast();
   screens = []; panels = []; windows = [];
-  kit.world.traverse(o => { const u = o.material && o.material.uniforms; if (!u || !u.unlit || !u.unlit.value) return;
-    (u.map.value === kit.TX.screen ? screens : u.map.value ? windows : panels).push(u); });
+  kit.buildScene(OFFICE, 'night'); kit.clearCast();
   sign = kit.props.sign('23:58', { w: 1.8, h: .7, bg: '#1b1b1b', fg: '#ff5a4a', post: null, y: 2.9 }); sign.position.set(5, 0, -16.85);
   const H = 1.75;
   hero = kit.makeCharacter({ rig, name: 'hero', height: H, top: 'hoodie', topColor: '#e85d75', sleeve: '#e85d75', pants: '#3a5a8a', hat: 'none', hair: '#2a1a10', skin: '#f0c8a0' }).at(5, .75, Math.PI);

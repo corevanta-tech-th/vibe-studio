@@ -1,12 +1,15 @@
-"""inspectFrame's foreground-prop check under node (no browser): an umbrella canopy over the lens is reported, plain sets are not."""
+"""inspectFrame's foreground-prop check under node (no browser): an umbrella canopy over the lens is reported, a plain street is not."""
 import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ASSETS = Path(__file__).resolve().parents[1] / 'skills/vibe-video/assets'
+sys.path.insert(0, str(ASSETS.parent / 'scripts'))
+from runtime import kit_source
 THREE = ASSETS / 'remotion-addon/node_modules/three/build/three.module.js'
 
 HARNESS = r'''
@@ -29,7 +32,7 @@ const notes = (set, umbrella, size, side) => {
   return window.vibe.inspectFrame().filter(s => s.startsWith('foreground'));
 };
 const clean = [];
-for (const set of ['soi', 'city', 'office', 'forest']) for (const size of ['fs', 'ms', 'mcu', 'cu']) for (const side of [0, 150]) clean.push(...notes(set, false, size, side));
+for (const set of ['soi']) for (const size of ['fs', 'ms', 'mcu', 'cu']) for (const side of [0, 150]) clean.push(...notes(set, false, size, side));
 console.log(JSON.stringify({ umbrella: notes('soi', true, 'mcu', 0), clean }));
 '''
 
@@ -40,7 +43,8 @@ class FrameChecks(unittest.TestCase):
             self.skipTest('node or three (npm ci in remotion-addon) missing')
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / 'run.mjs'
-            f.write_text(HARNESS.replace('@THREE@', THREE.as_uri()).replace('@KIT@', str(ASSETS / 'kit.js')))
+            (Path(d) / 'kit.js').write_text(kit_source(), encoding='utf-8')
+            f.write_text(HARNESS.replace('@THREE@', THREE.as_uri()).replace('@KIT@', (Path(d) / 'kit.js').as_posix()))
             out = subprocess.run(['node', str(f)], capture_output=True, text=True, timeout=300)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         r = json.loads(out.stdout.strip().splitlines()[-1])
