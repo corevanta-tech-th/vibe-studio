@@ -2141,7 +2141,9 @@ function createKit(THREE, renderer) {
     reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask;
     U.uReflMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
     const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
+    const inPond = mirrorHide.length > 0; if (inPond) U.tRefl.value = null;   // a pool is in the scene: never sample the mirror while drawing it (WebGL drops the draw)
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam);
+    if (inPond) U.tRefl.value = reflRT.texture;
     U.uReflPass.value = 0; U.uReflOn.value = keep; mirrorHide.forEach((o, i) => o.visible = shown[i]);
   }
 
