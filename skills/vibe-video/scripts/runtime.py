@@ -15,11 +15,14 @@ LOCAL = ADDON / 'node_modules/three/build'
 
 
 def kit_source():
-    """assets/kit.js with the building parts and the demo street (assets/sets/*.js, in name order) pasted at its /*@SETS*/ marker."""
+    """assets/kit.js with the living effects (assets/fx.js) at /*@FX*/ and the building parts and demo street (assets/sets/*.js, in name order) at /*@SETS*/."""
     kit = (ROOT / 'assets/kit.js').read_text(encoding='utf-8')
-    if kit.count('/*@SETS*/') != 1:
-        raise SystemExit('assets/kit.js needs exactly one /*@SETS*/ marker')
-    return kit.replace('/*@SETS*/', '\n'.join(f.read_text(encoding='utf-8') for f in sorted((ROOT / 'assets/sets').glob('*.js'))))
+    parts = {'/*@FX*/': [ROOT / 'assets/fx.js'], '/*@SETS*/': sorted((ROOT / 'assets/sets').glob('*.js'))}
+    for marker, files in parts.items():
+        if kit.count(marker) != 1:
+            raise SystemExit(f'assets/kit.js needs exactly one {marker} marker')
+        kit = kit.replace(marker, '\n'.join(f.read_text(encoding='utf-8') for f in files))
+    return kit
 
 
 def ensure_three():

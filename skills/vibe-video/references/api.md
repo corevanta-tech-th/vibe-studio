@@ -158,7 +158,7 @@ Clear water, bounce light, light through petals, and petals on the wind. Nothing
 | `mat(color, map, { thin: 0..1, thinColor, side: THREE.DoubleSide })` | thin leaf, petal, paper or cloth: sun and lamps behind it glow through. For skin and wax keep `wrap` + `sss` |
 | `mat(…, { flutter })` | each leaf trembles in the wind, on top of `sway` |
 | `blossoms({ at: [[x, y, z, nx, ny, nz], …], color, size, thin, parent })` · `petalGeo({ size, cup })` | one sakura flower instanced over every spot · a single petal |
-| `petals({ from: spots, count, wind: [x, z], floor, size, fall, life, kind: 'petal' \| 'leaf' })` or `area` + `height` | petals let go, tumble and side-slip, drift further in gusts, land and rest |
+| `petals({ from: spots, count, wind: [x, z], floor, size, fall, life, kind: 'petal' \| 'leaf', geo, wrap })` or `area` + `height` | petals let go, tumble and side-slip, drift further in gusts, land and rest; `wrap: metres` keeps them falling around the camera, `geo` = a shape of your own |
 | `pbrProc('sand' \| 'bark')` | silt, plaster or dry earth with no cracks · cherry bark |
 
 What they are, and are not:
