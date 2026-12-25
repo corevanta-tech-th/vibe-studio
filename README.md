@@ -65,6 +65,24 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `clip-reviewer` | Reviews a finished clip with fresh eyes (every shot's frame, lint, the MP4) and reports problems with timestamps and fixes; never edits |
 | `set-builder` | Builds a missing location or prop in code (custom scene function), lights it for night and rain, tests it from several angles |
 
+## Realism examples
+
+Same set, same camera, with each technique off and on. All five are in [`example-realism.src.html`](skills/vibe-video/assets/example-realism.src.html); how to call them is in the [API notes](skills/vibe-video/references/api.md) under "Realism kit". The other example pages are listed in [vibe-video](skills/vibe-video/SKILL.md).
+
+| Technique | Before | After |
+|---|---|---|
+| **Water refraction**<br>`kit.clearWater` | <img src="docs/examples/realism-refraction-before.jpg" width="200" alt="Water refraction, before: the old mirror pool"> | <img src="docs/examples/realism-refraction-after.jpg" width="200" alt="Water refraction, after: see the bed, stones and fish through the ripples"><br>see the bed, stones and fish through the ripples |
+| **Caustics**<br>`kit.clearWater({ caustics })` | <img src="docs/examples/realism-caustics-before.jpg" width="200" alt="Caustics, before: clear water, flat light"> | <img src="docs/examples/realism-caustics-after.jpg" width="200" alt="Caustics, after: sunlight focused by the waves dances on the bottom"><br>sunlight focused by the waves dances on the bottom |
+| **Global illumination**<br>`kit.gi` | <img src="docs/examples/realism-gi-before.jpg" width="200" alt="Global illumination, before: flat sky light"> | <img src="docs/examples/realism-gi-after.jpg" width="200" alt="Global illumination, after: colour from the red wall reaches the plaster, ceiling and ball"><br>colour from the red wall reaches the plaster, ceiling and ball |
+| **Subsurface scattering**<br>`mat({ thin })`, `kit.blossoms` | <img src="docs/examples/realism-sss-before.jpg" width="200" alt="Subsurface scattering, before: petals block the light"> | <img src="docs/examples/realism-sss-after.jpg" width="200" alt="Subsurface scattering, after: the sun behind the petals glows through them"><br>the sun behind the petals glows through them |
+| **Wind**<br>`kit.petals`, `mat({ flutter })` | <img src="docs/examples/realism-wind-before.jpg" width="200" alt="Wind, before: nothing falls"> | <img src="docs/examples/realism-wind-after.jpg" width="200" alt="Wind, after: petals let go, tumble, drift and land"><br>petals let go, tumble, drift and land |
+
+Open one yourself: build the page, then add `?tech=caustics` (`refraction`, `caustics`, `gi`, `sss`, `wind`) and `&off=1` for the "before".
+
+```
+.venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-realism.src.html outputs/realism/realism.html
+```
+
 ## Motion graphics
 
 See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the plugin folder.
