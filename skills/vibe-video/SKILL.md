@@ -23,6 +23,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `assets/example-rain.src.html` | 11 s rainy night in the soi: lamps (one casting shadows), wet street with puddle reflections and rain ripples, puddle-level camera, side-lit close shot, crane. **Template for night and rain.** |
 | `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
 | `assets/example-waterfall.src.html` | 23.6 s moonlit waterfall hut built up in 10 labelled steps: noise rocks, instanced plants, procedural PBR, water, light shafts, bloom. **Template for dense natural maps** (`?stage=4` holds one step). |
+| `assets/example-realism.src.html` | 17.5 s, five techniques before and after: water refraction, caustics, global illumination, light through petals, petals on the wind. **Template for ponds, blossom trees and bounce light** (`?tech=gi&off=1`). |
 | `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
 | `assets/example-hdri.src.html` | 8 s real-light demo: a Poly Haven HDRI as sun + sky light + backdrop (`kit.environment`), scanned asphalt (`kit.surface`) and a CC0 model (`kit.model`); `?env=0` compares with the kit's own light. **Template for photoreal skies and CC0 assets.** |
 | `assets/example-textures.src.html` + `texture-library.json` | 14 s walk past one panel per texture category (wood, brick, stone, metal, fabric, ground, wall, roof, floor, road) and brick next to its hand-painted `~paint` version. **Template for dressing a set with library textures.** |
@@ -63,6 +64,7 @@ Unless the person names another look, every **new** clip and set is realistic. T
 - Style `real`; realism wins over stylised choices (true scale, material variation and wear, contact shadows, restrained bloom and grade). If it costs render time, take it and say how long it took.
 - **No boxy, hard-edged shapes.** Model from a simple cage with `kit.subsurf` / `kit.softBox` / `kit.rock` (subdivision surface, smooth shading, creases where wood, stone or frames must stay readable).
 - New materials: `kit.pbrProc` or CC0 PBR from the library; effects from `kit.air` + `kit.grade` (not the older beam, particle and bloom effects).
+- Light and water that behave: `kit.gi` for porches, rooms and anything beside a strong colour, `kit.clearWater` for ponds and streams seen from above (`kit.pool` for a far or night mirror), `thin` on leaves, petals and paper with the sun behind them, `kit.petals` when there is wind (references/api.md "Realism kit").
 - Dense maps: `kit.undergrowth` / `kit.foliage` (references/api.md "Dense nature").
 - Old looks (`ps1`, `n64`, `soft`, `toon` …) stay available when asked for by name. Existing clips and examples are not restyled.
 

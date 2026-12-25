@@ -100,6 +100,31 @@ Reusable in any set, built in or custom; nothing changes unless called. Template
 | `air.puffs({ at, radius, count, rise, size, alpha })` · `air.fireflies({ at, radius, count })` · `air.halo({ at, radius, color })` | mist, spray and smoke lit by sun, sky and lamps · fireflies · glow around a lamp |
 | `grade({ bloom, threshold, exposure, contrast, sat, vignette, shadows, highlights })` · `grade(null)` | wide bloom, filmic curve and split tone over the finished frame |
 
+## Realism kit (opt-in)
+
+Clear water, bounce light, light through petals, and petals on the wind. Nothing changes unless called. Template: `assets/example-realism.src.html` (`?tech=refraction|caustics|gi|sss|wind`, `&off=1` for the "before").
+
+| call | does |
+|---|---|
+| `clearWater({ size: [w, d], at: [x, z], depth, color, clarity, waves, caustics, focus, bed, bank, seed })` | pond you can see into: bed, stones and fish bend with the ripples (refraction), sky and shore mirror at a low angle, sunlight nets dance on whatever is under water (caustics). Surface at y = 0; leave the set's ground open there. `bed: false` to model your own bottom, `bank` = metres of shore built around it |
+| `clearWater(…).userData.heightAt(x, z)` · `.isWater(x, z)` | height of bed and bank, to stand stones and plants on · true over water |
+| `G = gi({ min, max, step, rays, bounces, strength, saturation })` · `gi(false)` | bounce light inside a box: colour from sunlit things tints what is near, covered places go dark. Call after the set, style and lamps are ready |
+| `G.bake('night')` · `G.rebake()` | light changed: bake once per name and switch back for free · set changed: bake again |
+| `mat(color, map, { thin: 0..1, thinColor, side: THREE.DoubleSide })` | thin leaf, petal, paper or cloth: sun and lamps behind it glow through. For skin and wax keep `wrap` + `sss` |
+| `mat(…, { flutter })` | each leaf trembles in the wind, on top of `sway` |
+| `blossoms({ at: [[x, y, z, nx, ny, nz], …], color, size, thin, parent })` · `petalGeo({ size, cup })` | one sakura flower instanced over every spot · a single petal |
+| `petals({ from: spots, count, wind: [x, z], floor, size, fall, life, kind: 'petal' \| 'leaf' })` or `area` + `height` | petals let go, tumble and side-slip, drift further in gusts, land and rest |
+| `pbrProc('sand' \| 'bark')` | silt, plaster or dry earth with no cracks · cherry bark |
+
+What they are, and are not:
+
+- **Refraction** is screen-space: the scene is drawn once more without the water and looked up along the bent ray. Something outside the frame or hidden behind a stone can't show through the water.
+- **Caustics** come from the same waves as the surface (a sheet of 68,000 bent rays), sharpest at one depth set by `focus`, not at every depth. They follow the sun or moon, not lamps. One pond box per scene gets them.
+- **Global illumination** is a grid of light probes path-traced on the CPU once, then read by every kit material. It is not real-time: the set is frozen into it, characters and swaying plants receive the light but don't throw any, detail smaller than `step` is lost and light can leak through walls thinner than `step`. No mirror-like bounces.
+- **Petals** cast no shadow, and gusts do not follow `ambience({ wind })`; set `wind` to match.
+
+Cost without a graphics card (4 cores, 540×960, `ss` 1, the example's sets): clear water about +1.8 s a frame over `pool`, caustics about +1.5 s (fixed, does not grow with frame size), `gi` about 1 s once per page load and nothing measurable per frame, `thin` about +2 s with 5,000 flowers in view, 2,200 petals about +1 s.
+
 ## Characters — `makeCharacter(opts)` → rig
 
 | option | values (default) |
