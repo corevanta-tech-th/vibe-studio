@@ -21,7 +21,8 @@ take no width, so a Thai title is measured in on-screen cells, not len()):
   promise     every number in the title or cover appears in the clip, and the title shares words
               with what the clip says in its first 3 s (confirm the click; never promise what is not there)
   caption     the first line works on its own (TikTok and Reels cut the rest), 3-5 hashtags;
-              YouTube ignores every hashtag on a video that has more than 60
+              YouTube ignores every hashtag on a video that has more than 60, Instagram allows 5
+              (the full Instagram caption, with the part shown before "more", is caption.py's job)
   queries     each search query you want the clip found by has its words in the title or first line
 
 Adapted from title.py in youtube-agent-skill by Jake Schincariol (MIT, ../LICENSE-youtube-agent-skill),
@@ -41,7 +42,6 @@ VAGUE_EN = {'amazing', 'incredible', 'insane', 'crazy', 'huge', 'massive', 'ulti
             'revolutionary', 'mindblowing', 'epic', 'perfect', 'complete', 'everything'}
 FILLER_FRONT = re.compile(r'^\s*(คลิปนี้|วันนี้|สวัสดี|ep\.?\s?\d+|ตอนที่\s?\d+|\[[^\]]*\]|【[^】]*】)', re.I)
 CONCRETE = ['บาท', '฿', 'วินาที', 'นาที', 'ชั่วโมง', 'วัน', 'เดือน', 'ปี', 'โมง', 'ทุ่ม', 'กรุงเทพ', 'BTS', 'MRT', 'LINE']
-HASHTAG = re.compile(r'#[\w\u0E00-\u0E7F]+')
 
 
 def check(title, cover=None, overlay=None, caption=None, tags=None, clip_said='', hook_said='', queries=()):
@@ -105,13 +105,13 @@ def check(title, cover=None, overlay=None, caption=None, tags=None, clip_said=''
             issues.append(('caption', f'the first caption line is {cr.cells(first)} cells; feeds cut it short, so lead with the point'))
         elif cr.repeats(t, first, min_run=8) and cr.compact(first) == cr.compact(t):
             issues.append(('caption', 'the caption first line is the title again; add what the clip gives them'))
-    tag_list = HASHTAG.findall(tags or '') + HASHTAG.findall(caption or '')
+    tag_list = cr.HASHTAG.findall(tags or '') + cr.HASHTAG.findall(caption or '')
     if tags is not None or tag_list:
         k = len(set(tag_list))
         if k > 60:
             issues.append(('hashtags', f'{k} hashtags: YouTube ignores all hashtags on a video with more than 60'))
         elif k > 5:
-            issues.append(('hashtags', f'{k} hashtags; 3-5 that name the topic and the viewer do the work, the rest is noise'))
+            issues.append(('hashtags', f'{k} hashtags; Instagram allows 5 per post, and 3-5 that name the topic and the viewer do the work anywhere'))
         elif k == 0:
             issues.append(('hashtags', 'no hashtags; add 3-5 for the topic and the viewer'))
         else:

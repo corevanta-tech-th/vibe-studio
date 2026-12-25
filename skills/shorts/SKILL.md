@@ -1,6 +1,6 @@
 ---
 name: shorts
-description: Gets a finished vibe-video clip ready for YouTube Shorts, TikTok and Reels and learns from how it did — checks the hook and pacing from the page before the slow final render, writes and lints the title, cover text, post caption and hashtags as one package, reads the retention curve after upload and names the shot people left at, finds what is working in a niche ranked by each channel's own median, and audits a run of clips down to one fix. Thai-aware throughout. Use for "ตั้งชื่อคลิป", "ชื่อคลิปอะไรดี", "ปกคลิป", "แคปชัน", "แฮชแท็ก", "คนดูหลุดตรงไหน", "retention", "คลิปไหนปังในสายนี้", "ทำไมยอดวิวไม่ขึ้น", "check the pacing before I render", "title and cover", "audit my shorts". It writes; it never uploads or posts.
+description: Gets a finished vibe-video clip ready for YouTube Shorts, TikTok and Reels and learns from how it did — checks the hook and pacing from the page before the slow final render, writes and lints the title, cover text, post caption and hashtags as one package, lints a full Instagram caption (Reel, single picture or carousel) with the part the feed shows before "more", reads the retention curve after upload and names the shot people left at, finds what is working in a niche ranked by each channel's own median, and audits a run of clips down to one fix. Thai-aware throughout. Use for "ตั้งชื่อคลิป", "ชื่อคลิปอะไรดี", "ปกคลิป", "แคปชัน", "ตรวจแคปชัน", "แฮชแท็ก", "คนดูหลุดตรงไหน", "retention", "คลิปไหนปังในสายนี้", "ทำไมยอดวิวไม่ขึ้น", "check the pacing before I render", "title and cover", "audit my shorts". It writes; it never uploads or posts.
 ---
 
 # shorts (vibe-studio)
@@ -11,7 +11,9 @@ the package the feed shows before anyone presses play, and what the numbers say 
 Adapted from **youtube-agent-skill** by Jake Schincariol (MIT, see `LICENSE-youtube-agent-skill`):
 the hook scorer and formula bank (now in `director`), the title linter, the retention reader, the
 outlier ranking and the voice profile are his ideas, rebuilt for code-made 3D vertical clips and Thai.
-What changed and why is in [the adaptation notes](references/adaptation.md).
+What changed and why is in [the adaptation notes](references/adaptation.md). The Instagram caption linter
+is adapted from his **instagram-agent-skill** (MIT, see `LICENSE-instagram-agent-skill`), with
+[its own notes](../carousel/references/adaptation.md).
 
 All tools are standard-library Python and read the vibe-video page directly; none of them renders,
 signs in or posts. Run them from this skill's folder or give full paths.
@@ -33,6 +35,8 @@ signs in or posts. Run them from this skill's folder or give full paths.
 | "is this ready to render?", before every final render | Pace check | `scripts/pace.py` |
 | A hook line, "the first 3 seconds" | → `director` hook step | `../director/scripts/hookscore.py` |
 | Title, cover text, caption, hashtags, "what do I call it" | Package | `scripts/package.py` |
+| "ตรวจแคปชัน", "write the caption", any full Instagram caption | Caption | `scripts/caption.py` |
+| "โพสต์หลายภาพ", "carousel", "turn this clip into slides" | → `carousel` skill | `../carousel/scripts/carousel.py` |
 | "why do people stop watching", a retention CSV or screenshot | Retention | `scripts/retention.py` |
 | "what's working in my niche", "find clips that blew up" | Research | `scripts/outliers.py` |
 | "audit my clips", "why isn't the channel growing" | Audit | all of the above, ending in ONE fix |
@@ -73,6 +77,28 @@ read together in about a second. They are one unit; write them together.
    topic and the viewer. Check the queries it should be found by:
    `package.py --title "…" --caption "…" --tags "#…" --queries "เงินเดือนหมดเร็ว|เก็บเงินไม่อยู่"`.
 6. Credits from the render's `.credits.txt` (music, PSX rigs) go at the end of the caption.
+
+## Caption (any Instagram post)
+
+`package.py` checks the first caption line together with the title and cover. For the whole caption of a
+Reel, a single picture or a carousel, decide its job, write it, then lint it:
+
+- **Job A, the video carries the hook** (a Reel): line one is the ask or the context, not a second hook.
+- **Job B, the caption carries the hook** (a picture or a carousel): line one is the hook. This is the default.
+
+```bash
+python scripts/caption.py caption.txt --job A --keywords "ข่าว AI|งานแต่งงาน"
+```
+
+The shape: line one, a few short paragraphs with the words people search for, one ask, then the hashtags
+on the last line. The report shows the text before "more", cut at a complete phrase so Thai is not split
+inside a word. It counts Thai hashtags, reads a closing question as the ask, and flags a second ask, a
+greeting, a dead link, a tag that stops at a hyphen, and a search phrase that is only in a hashtag. Fix
+every FAIL; decide on each WARN and say why. A NOTE is something the script cannot judge, such as a Thai name.
+
+The 5-hashtag limit and the 2,200 characters are Instagram's own. The 125 characters before "more" are an
+estimate. Sources: [what is confirmed](../carousel/references/instagram.md). On a clip-made post, the
+credits from `.credits.txt` still go in the caption.
 
 ## Retention (after upload)
 

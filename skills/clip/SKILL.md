@@ -19,7 +19,7 @@ Run the vibe-studio pipeline in order. Keep the person informed with a task list
 7. **Pace check** before the final render: `python ../shorts/scripts/pace.py out/clip.src.html --timeline out/voices/timeline.json` (shorts skill). Fix every FAIL (a fade-in at 0, a line that starts too late) and read every WARN; a minute here saves a wasted render.
 8. **Render** the final MP4 with `render.py … --sfx` (it always renders through Remotion on the GPU, `--ss 2`; see vibe-video "Final master"). Look at one full-size still first. Confirm the log says the WebGL renderer is the GPU, not SwiftShader.
 9. **Review**: have the `clip-reviewer` agent review the page and the MP4 (give it the paths, the shot list and the aspect). Fix every critical and major finding, re-render, and re-review once. Then deliver the MP4 with the file tool, plus the credits file when it lists third-party music. Offer the playable page as an artifact if the user wants to tweak it.
-10. **Package** with the `shorts` skill: the top three titles linted against the clip (`package.py --clip`), the cover frame's time and its at-most-three words, the post caption and 3–5 hashtags, in one block the user can copy. Nothing is uploaded or posted; end with "ปล่อยเลย หรือแก้ก่อน?".
+10. **Package** with the `shorts` skill: the top three titles linted against the clip (`package.py --clip`), the cover frame's time and its at-most-three words, the post caption and 3–5 hashtags (for Instagram, lint the full caption with `caption.py --job A`), in one block the user can copy. Nothing is uploaded or posted; end with "ปล่อยเลย หรือแก้ก่อน?".
 
 Finish with the clip, one line on what it shows, and one concrete next step (for example another aspect ratio, a different style, or a voice-over).
 

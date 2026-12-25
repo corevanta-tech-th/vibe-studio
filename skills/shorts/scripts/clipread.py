@@ -11,7 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'director', 'scripts'))
-from thaitext import THAI, cells, compact, numbers, repeats, spoken_seconds  # noqa: E402,F401
+from thaitext import HASHTAG, THAI, cells, compact, numbers, repeats, spoken_seconds, word_estimate  # noqa: E402,F401
 
 NUM = r'-?\d+(?:\.\d+)?|-?\.\d+'
 STR = r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"|`((?:[^`\\]|\\.)*)`"
