@@ -30,7 +30,8 @@ const $ = id => document.getElementById(id), Q = new URLSearchParams(location.se
 const STEPS = ['บล็อกธรรมดา', 'Noise Displacement', 'Procedural Modeling', 'Instanced Foliage', 'PBR Materials', 'Shadow Mapping',
   'Water Shader', 'Volumetric Light', 'Emissive Lighting', 'Particle Systems', 'Bloom + Color Grading'];
 // step n starts at AT[n]; 0 = the blockout before the first upgrade
-const AT = [0, 1.6, 3.6, 5.6, 7.6, 9.6, 11.6, 13.6, 15.6, 17.6, 19.6], DUR = 23.6;
+const DUR = 23.6;
+const AT = [0, 1.6, 3.6, 5.6, 7.6, 9.6, 11.6, 13.6, 15.6, 17.6, 19.6];
 const G = {}, swaps = [], night = [];
 let stage = -1, post, actor = null;
 
