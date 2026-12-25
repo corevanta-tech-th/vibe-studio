@@ -1,5 +1,6 @@
 """Static checks on the skill documents. Run from the repository root with python -m unittest discover -s tests."""
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -71,6 +72,25 @@ class AnimationDirectorSkill(unittest.TestCase):
             for target in set(local_targets(text)):
                 with self.subTest(doc=doc.name, target=target):
                     self.assertTrue(any((b / target).exists() for b in (doc.parent, ANIMATION, SKILLS / 'vibe-video')), f'{doc.name}: {target}')  # it also names vibe-video's references
+
+
+class UploadLimits(unittest.TestCase):
+    """Claude's "Upload a plugin" page refuses longer texts, and `claude plugin validate` does not warn about it."""
+    def test_plugin_descriptions(self):
+        root = SKILLS.parent
+        texts = {f: json.loads((root / f).read_text(encoding='utf-8'))['description'] for f in ('.claude-plugin/plugin.json', '.codex-plugin/plugin.json')}
+        for plugin in json.loads((root / '.claude-plugin/marketplace.json').read_text(encoding='utf-8'))['plugins']:
+            texts['.claude-plugin/marketplace.json'] = plugin['description']
+        for name, text in texts.items():
+            with self.subTest(file=name):
+                self.assertLessEqual(len(text), 500)
+        self.assertEqual(len(set(texts.values())), 1, 'the manifests describe the plugin differently')
+
+    def test_skill_descriptions(self):
+        for doc in sorted(SKILLS.glob('*/SKILL.md')):
+            with self.subTest(skill=doc.parent.name):
+                self.assertLessEqual(len(re.search(r'^description: (.*)$', doc.read_text(encoding='utf-8'), re.M).group(1)), 1024)
+
 
 if __name__ == '__main__':
     unittest.main()
