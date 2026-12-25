@@ -32,7 +32,7 @@ const STEPS = ['บล็อกธรรมดา', 'Noise Displacement', 'Proce
 // step n starts at AT[n]; 0 = the blockout before the first upgrade
 const AT = [0, 1.6, 3.6, 5.6, 7.6, 9.6, 11.6, 13.6, 15.6, 17.6, 19.6], DUR = 23.6;
 const G = {}, swaps = [], night = [];
-let stage = -1, post;
+let stage = -1, post, actor = null;
 
 const group = name => { const g = new THREE.Group(); g.name = name; kit.world.add(g); return (G[name] = g); };
 const put = (g, mesh, x, y, z, ry = 0) => { mesh.position.set(x, y, z); mesh.rotation.y = ry; g.add(mesh); return mesh; };
@@ -166,6 +166,7 @@ function setStage(s) {
 function frameAt(T) {
   kit.runShots(SHOTS, T);
   setStage(AT.filter(a => a <= T).length - 1);
+  if (actor) actor(T, stage);
 }
 // one camera for the whole clip with a very slow push in, so every step is compared like for like
 const SHOTS = [{ t: [0, DUR], keys: kit.keys({ 0: { pos: [.3, 6.6, 19.5], look: [.1, 3.9, -4], lens: 32, ease: 'linear' }, [DUR]: { pos: [.3, 6.2, 18.2], look: [.1, 3.8, -4], ease: 'linear' } }, { smooth: true }) }];
@@ -174,6 +175,7 @@ addEventListener('resize', () => kit.resize());
 await document.fonts.load('800 20px Kanit').catch(() => {});
 kit.buildScene(scene, 'day'); kit.applyStyle('real'); post = kit.post;
 if (Q.has('stage')) { const s = +Q.get('stage'); AT.fill(1e9); for (let i = 0; i <= s; i++) AT[i] = 0; }   // ?stage=4 holds one step
+/*@CAST*/   // a page that adds a character sets actor = (T, stage) => { … } here
 kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'calm' });
 }
 </script>
