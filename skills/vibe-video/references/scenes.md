@@ -98,7 +98,7 @@ The wind sways plants, cloth and cables in gusts; clouds drift and their shadows
 
 Tune it with `kit.ambience({ wind: 1.5, clouds: .5, birds: 8, motes: 1, leaves: 1, fireflies: 1, wisps: 1, snow: 1, rain: 1 })` (0 = off). It can be called after `buildScene` (it replaces the current ambience) or before it (it applies to the next place). `kit.ambience(false)` before `buildScene` turns the whole system off. Materials take `mat(color, map, { sway: 0..1 })` to bend in the wind.
 
-Where a hit lands, give the ground something to break: `kit.impact` leaves a scar (cracks + scorch) and kicks debris, which only read on a ground that already has some texture.
+Where a hit lands, give the ground something to break: `kit.impact` leaves a scar (soot + cracks), runs dust along the ground and kicks up broken stone, which only read on a ground that already has some texture.
 
 ## Old looks (only when asked for by name)
 

@@ -63,7 +63,7 @@ function createKit(THREE, renderer) {
   attribute vec3 aTint;
   #endif
   #ifdef USE_FLY
-  attribute vec4 aFly, aFly2; uniform vec3 uFlyWind;   // kit.petals: start xyz + seed · life, fall speed, size, seed 2 · wind x, floor y, wind z
+  attribute vec4 aFly, aFly2; uniform vec3 uFlyWind, uFlyWrap, uFlyCam;   // kit.petals: start xyz + seed · life, fall speed, size, seed 2 · wind x, floor y, wind z
   float blown(float t){ return t - .62*cos(t*.8)/.8 - .38*cos(t*1.9 + 1.)/1.9; }   // distance carried by a gusty wind: the integral of 1 + .62 sin + .38 sin
   mat3 turn(vec3 a, float r){ float c = cos(r), s = sin(r), k = 1. - c; return mat3(a.x*a.x*k + c, a.x*a.y*k + a.z*s, a.x*a.z*k - a.y*s, a.x*a.y*k - a.z*s, a.y*a.y*k + c, a.y*a.z*k + a.x*s, a.x*a.z*k + a.y*s, a.y*a.z*k - a.x*s, a.z*a.z*k + c); }
   #endif
@@ -89,6 +89,7 @@ function createKit(THREE, renderer) {
     vec2 fSlip = vec2(cos(fP*3.), sin(fP*3.));                                     // side-slip direction: a falling petal rocks and slides, it doesn't drop straight
     vec3 fPos = aFly.xyz + vec3(uFlyWind.x, 0., uFlyWind.z)*(blown(fT0 + fA) - blown(fT0))*(.6 + aFly2.w*.8); fPos.y -= aFly2.y*fA + fAir*.045*sin(fQ*2.);
     fPos.xz += fSlip*(.16*sin(fQ)*smoothstep(0., .8, fA)*mix(.4, 1., fAir) + .1*fA*(aFly2.w - .5)); fPos.y = max(fPos.y, uFlyWind.y);
+    if(uFlyWrap.y > 0.) fPos.xz = uFlyCam.xz + mod(fPos.xz - uFlyCam.xz + uFlyWrap.y*.5, uFlyWrap.y) - uFlyWrap.y*.5;   // wrap: they keep falling around the camera wherever it goes
     mat3 fM = turn(vec3(0., 1., 0.), fP + fA*(aFly2.w - .5)*3.)*turn(normalize(vec3(fSlip.y, 0., -fSlip.x)), fAir*(sin(fQ + 1.)*1.15 + fA*(aFly.w - .3)*4.))*turn(vec3(1., 0., 0.), -1.5708 + .16*(1. - fAir)*sin(fP*5.));
     float fS = aFly2.z*smoothstep(0., .35, fAge)*(1. - smoothstep(aFly2.x - .8, aFly2.x, fAge)); transformed = fPos + fM*transformed*fS; objectNormal = fM*objectNormal;
     #endif
@@ -733,10 +734,7 @@ function createKit(THREE, renderer) {
     const o = { ...base, ...Object.fromEntries(Object.entries(ambOpt).filter(([k]) => k !== 'auto')) };
     env.wind = o.wind ?? 0; U.uCloud.value = STYLES[state.style] && STYLES[state.style].lowRes ? (o.clouds || 0) * .6 : (o.clouds || 0);
     env.objs.forEach(x => x.removeFromParent()); env.objs = [];                      // re-applying replaces the previous ambience
-    const add = (n, k, extra = {}) => { if (k > 0) env.objs.push(VFX[n]({ t: 0, dur: 1, s: 1, k, at: [0, 0, 0], ...extra }).obj); };
-    if (sceneInfo && sceneInfo.real) realAir(o, golden, night); else {
-    add('motes', o.motes, golden ? { color: '#ffe0a8' } : {}); add('leaves', o.leaves); add('fireflies', o.fireflies); add('wisps', o.wisps, o.wispColor ? { color: o.wispColor } : {});
-    if (o.snow) add('snowfall', o.snow); if (o.rain) add('rain', o.rain); }
+    realAir(o, golden);
     if (env.birds) env.birds.removeFromParent(); env.birds = o.birds ? makeBirds(o.birds) : null;
   }
   // a small flock gliding and flapping in wide circles high around the camera (stateless: angle = f(time))
@@ -2013,11 +2011,11 @@ function createKit(THREE, renderer) {
     _rt.set(0, 0, -1).applyMatrix4(_rm).add(camera.position); _rt.y = -_rt.y;
     _ru.set(0, 1, 0).applyMatrix4(_rm); _ru.y = -_ru.y;
     reflCam.position.copy(_rv); reflCam.up.copy(_ru); reflCam.lookAt(_rt); reflCam.near = camera.near; reflCam.far = camera.far;
-    reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask;
+    reflCam.updateMatrixWorld(); reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.layers.mask = camera.layers.mask; const liveOn = LIVE.mesh && LIVE.mesh.visible; if (liveOn) { reflCam.layers.enable(MIRROR_LAYER); LIVE.mat.depthTest = true; LIVE.mirror.value = 1; }
     U.uReflMat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
     const shown = mirrorHide.map(o => o.visible); mirrorHide.forEach(o => o.visible = false); U.uReflPass.value = 1; const keep = U.uReflOn.value; U.uReflOn.value = 0;         // no reflections inside the reflection
     U.tRefl.value = null;                                    // never sample the mirror while drawing it: WebGL drops the draw and wet streets lose their reflections
-    renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam);
+    renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam); if (liveOn) { LIVE.mat.depthTest = false; LIVE.mirror.value = 0; }
     U.tRefl.value = reflRT.texture;
     U.uReflPass.value = 0; U.uReflOn.value = keep; mirrorHide.forEach((o, i) => o.visible = shown[i]);
   }
@@ -2031,9 +2029,9 @@ function createKit(THREE, renderer) {
       uFilmic: { value: 0 }, uSat: { value: 1 }, uContrast: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uBW: { value: 0 },
       uShTint: { value: new THREE.Vector3(1, 1, 1) }, uHiTint: { value: new THREE.Vector3(1, 1, 1) }, uFade: { value: 0 }, uFadeColor: { value: new THREE.Color('#000') },
       uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color('#fff') }, uChroma: { value: 0 }, uSpeed: { value: 0 },
-      uShock: { value: new THREE.Vector4(0, 0, 0, 0) }, uImpact: { value: 0 }, uImpactPos: { value: new THREE.Vector3(.5, .5, 8) }, uImpactTint: { value: new THREE.Color('#fff') }, uFlashPos: { value: new THREE.Vector3(.5, .5, 0) }, uDof: { value: 0 }, uFocus: { value: 6 }, tGlow: { value: glowRT.texture }, uGlow: { value: 1 } },
+      uShock: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeat: { value: new THREE.Vector4() }, uHeatK: { value: new THREE.Vector3() }, uImpact: { value: 0 }, uImpactPos: { value: new THREE.Vector3(.5, .5, 8) }, uImpactTint: { value: new THREE.Color('#fff') }, uImpactK: { value: 0 }, uLens: { value: 0 }, uFlashPos: { value: new THREE.Vector3(.5, .5, 0) }, uDof: { value: 0 }, uFocus: { value: 6 }, tGlow: { value: glowRT.texture }, uGlow: { value: 1 } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse, tDepth, tGlow, tAir; uniform float uAir; uniform float uGlow; uniform vec3 uImpactPos, uImpactTint, uFlashPos; uniform vec2 uLow; uniform float uOn, uSmooth, uMode, uTime, uNear, uFar, uAo, uBloom, uFilmic, uSat, uContrast, uVig, uGrain, uBW; uniform vec3 uShTint, uHiTint, uFadeColor, uFlashColor; uniform float uFade, uFlash, uChroma, uSpeed, uImpact, uDof, uFocus; uniform vec4 uShock; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tDepth, tGlow, tAir; uniform float uAir; uniform float uGlow; uniform vec3 uImpactPos, uImpactTint, uFlashPos; uniform vec2 uLow; uniform float uOn, uSmooth, uMode, uTime, uNear, uFar, uAo, uBloom, uFilmic, uSat, uContrast, uVig, uGrain, uBW; uniform vec3 uShTint, uHiTint, uFadeColor, uFlashColor; uniform float uImpactK, uLens, uFade, uFlash, uChroma, uSpeed, uImpact, uDof, uFocus; uniform vec4 uShock, uHeat; uniform vec3 uHeatK; varying vec2 vUv;
     float lin(vec2 uv){ float d = texture2D(tDepth, uv).r*2.-1.; return 2.*uNear*uFar/(uFar+uNear-d*(uFar-uNear)); }
     float coc(float z){ return uDof * clamp(abs(z - uFocus)/max(z, .01) * 1.6, 0., 1.) * uLow.y * .011; }   // blur radius in px: 0 at the focus distance
     vec3 dof(vec2 uv, vec3 c0){                // depth of field: golden-angle gather; samples only count where they are blurred too → sharp subject edges, no halo
@@ -2053,19 +2051,33 @@ function createKit(THREE, renderer) {
         float range = 1. - smoothstep(.1, .35, max(abs(d1), abs(d2)));   // ignore depth jumps → no dark halo around limbs or boxes in front of a wall
         occ += smoothstep(.02, .25, crease) * range; }
       return 1. - uAo*min(1., occ/6.); }
+    vec3 seen(vec2 uv){ vec3 a = texture2D(tDiffuse, uv).rgb; if(uAir > .5){ vec4 v = texture2D(tAir, uv); a = a*(1. - v.a) + v.rgb; } return a; }        // the picture with its smoke and fire, before grading (linear)
+    vec3 at3(vec2 uv, float z){ return vec3((uv - .5)*vec2(uLow.x/uLow.y, 1.)*z*uLens*2., -z); }
+    // impact frame, realistic look. First frame: for an instant the contact is the only light there is; it rakes over everything that faces it, the rest drops to black.
+    // Then: the eye is still blinded; the picture is thrown outwards from the contact, bleached and hard, and settles back
+    vec3 struck(float phase){ vec2 asp = vec2(uLow.x/uLow.y, 1.), v = (uImpactPos.xy - vUv)*asp; float r = length(v), H = uImpactPos.z - 6., j = fract(52.98*fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))); vec3 col;
+      if(phase < .5){ float z = min(lin(vUv), 60.); vec2 e = 1.5/uLow; vec3 p = at3(vUv, z), h = at3(uImpactPos.xy, H), px = at3(vUv + vec2(e.x, 0.), min(lin(vUv + vec2(e.x, 0.)), 60.)) - p, qx = p - at3(vUv - vec2(e.x, 0.), min(lin(vUv - vec2(e.x, 0.)), 60.)), py = at3(vUv + vec2(0., e.y), min(lin(vUv + vec2(0., e.y)), 60.)) - p, qy = p - at3(vUv - vec2(0., e.y), min(lin(vUv - vec2(0., e.y)), 60.));
+        vec3 N = normalize(cross(abs(px.z) < abs(qx.z) ? px : qx, abs(py.z) < abs(qy.z) ? py : qy)), L = h + vec3(0., .25, .15) - p; float d2 = dot(L, L), nl = max(dot(N, L)*inversesqrt(d2), 0.);
+        float open = 0.; for(int i = 0; i < 16; i++){ vec2 q = mix(vUv, uImpactPos.xy, (float(i) + j)/16.); open += step(H - .35, lin(q) + 50.*smoothstep(0., .1, uImpactPos.y - q.y)); }                  // shafts of light, cut by whatever stands in front
+        vec3 s = seen(vUv); float l = dot(s, vec3(.3, .59, .11)); col = mix(vec3(l), s, .55)*(.035 + uImpactTint*nl*5.5/(1.6 + d2*.6)) + uImpactTint*(.045*open/16.*exp(-r*2.2) + .5*exp(-r*r*160.)); }
+      else { vec3 acc = vec3(0.); float w = 0.; for(int i = 0; i < 14; i++){ float k = (float(i) + j)/14., g = 1. - k*.7; acc += seen(vUv + v/asp*k*.2*(1. - uImpactK))*g; w += g; } col = acc/w; float l = dot(col, vec3(.3, .59, .11));
+        col = mix(vec3(l), col, .42); col = pow(max(col, 0.), vec3(1.45))*2.3*mix(vec3(.1), .4 + uImpactTint*1.5, exp(-r*r*3.2)); }
+      return mix(col*12.92, 1.055*pow(max(col, vec3(0.)), vec3(1./2.4)) - .055, step(.0031308, col)); }
     float m2(float a,float b){return mod(2.*a+3.*b,4.);}
     void main(){ vec2 px=floor(vUv*uLow); vec2 uv = uSmooth>.5 ? vUv : (px+.5)/uLow;
       if(uShock.w > 0.){ vec2 asp = vec2(uLow.x/uLow.y, 1.), d = (uv - uShock.xy)*asp; float r = length(d);         // shockwave: air ripple ring
-        uv -= d/asp/max(r, 1e-4) * smoothstep(.06, 0., abs(r - uShock.z)) * uShock.w * .03; }
+        uv -= d/asp/max(r, 1e-4) * smoothstep(.035, 0., abs(r - uShock.z)) * uShock.w * .011; }
+      if(uHeatK.x > 0.){ vec2 d = (uv - uHeat.xy)*vec2(uLow.x/uLow.y, 1.); float h = d.y/uHeat.w, m = smoothstep(1., .15, abs(d.x)/(uHeat.z*(1. + max(h, 0.)*.7)))*smoothstep(-.05, .2, h)*smoothstep(1., .35, h);   // hot air over a fire: what stands behind it wavers
+        if(m > 0. && lin(uv) > uHeatK.z){ vec2 q = d/uHeat.z; float s = uHeatK.y*7.; uv += m*uHeatK.x*uHeat.z*vec2(sin(q.y*6. - s) + .6*sin(q.y*13. - s*1.7 + q.x*5.), .5*sin(q.x*9. + q.y*7. - s*1.3))/vec2(uLow.x/uLow.y, 1.); } }
       vec3 c = texture2D(tDiffuse,uv).rgb;
       if(uDof>0.){ c = dof(uv, c); }
       if(uChroma>0.){ vec2 o = (vUv-.5)*uChroma/uLow*2.; c.r = texture2D(tDiffuse, uv+o).r; c.b = texture2D(tDiffuse, uv-o).b; }   // impact colour split
-      if(uAir>.5){ vec4 air = texture2D(tAir, vUv); c = c*(1.-air.a) + air.rgb; }   // atmosphere (kit.air)
+      float veil = 0.; if(uAir>.5){ vec4 air = texture2D(tAir, uv); c = c*(1.-air.a) + air.rgb; veil = min(1., air.a); }   // atmosphere (kit.air)
       c = mix(c*12.92, 1.055*pow(max(c,vec3(0.)), vec3(1./2.4)) - .055, step(.0031308, c));   // linear → sRGB: colours now match their hex values
       if(uMode>1.5 && uMode<2.5){ c.r = texture2D(tDiffuse, uv+vec2(.003,0.)).r; c.b = texture2D(tDiffuse, uv-vec2(.003,0.)).b;   // VHS
         c *= .9+.1*mod(floor(vUv.y*uLow.y),2.); c = mix(vec3(dot(c,vec3(.3,.59,.11))), c, .8);
         c += (fract(sin(dot(vUv*uTime,vec2(12.9898,78.233)))*43758.5453)-.5)*.06; }
-      if(uAo>0.){ c *= ssao(uv); }
+      if(uAo>0. && veil<.98){ c *= mix(ssao(uv), 1., veil); }   // smoke covers the dark of a corner too
       if(uBloom>0.){ vec3 b = vec3(0.);                // soft glow from bright areas (sun-lit walls, sky, lamps)
         for(int i=0;i<12;i++){ float a = float(i)*.5236; for(int j=1;j<=2;j++){ vec2 o = vec2(cos(a),sin(a))*float(j)*7./uLow;
           b += max(pow(texture2D(tDiffuse, uv+o).rgb, vec3(1./2.2)) - .8, 0.); } }
@@ -2087,7 +2099,8 @@ function createKit(THREE, renderer) {
       else if(uOn>.5) c=floor(c*31.+d+.5)/31.;
       if(uSpeed>0.){ vec2 v = vUv-.5; float a = atan(v.y, v.x), n = fract(sin(floor(a*38.)*91.7)*43758.5);   // manga speed lines
         float line = step(.55, n)*smoothstep(.22, .5, length(v*vec2(uLow.x/uLow.y, 1.))); c = mix(c, vec3(1.), line*uSpeed*.75); }
-      if(uImpact > 0.){                         // anime impact frame: 1 = white shapes on black, 2 = negative, 3 = shapes in the hit colour; rays burst from the hit
+      if(uImpact > 3.5){ vec3 k = struck(uImpact < 4.5 ? 0. : 1.); if(uBW > 0.) k = vec3(dot(k, vec3(.3,.59,.11))); c = uImpact < 4.5 ? k : mix(k, c, smoothstep(.35, 1., uImpactK)); }   // realistic impact frame
+      else if(uImpact > 0.){                    // drawn (anime) impact frame: 1 = white shapes on black, 2 = negative, 3 = shapes in the hit colour; rays burst from the hit
         vec2 v = (vUv - uImpactPos.xy)*vec2(uLow.x/uLow.y, 1.); float r = length(v), a = atan(v.y, v.x);
         float n = fract(sin(floor(a*44.)*91.7)*43758.5), rays = step(.58, n)*smoothstep(.06, .3, r)*smoothstep(1.4, .5, r);
         float l = dot(c, vec3(.3,.59,.11)), z0 = lin(vUv), near = step(z0, uImpactPos.z);   // everything up to just behind the hit becomes the shape
@@ -2111,7 +2124,8 @@ function createKit(THREE, renderer) {
         vec3 fg = uImpact > 2.5 ? uImpactTint : vec3(1.), bg = uImpact > 2.5 ? uImpactTint*.06 : vec3(0.);
         c = uImpact > 1.5 && uImpact < 2.5 ? mix(fg, bg, s) : mix(bg, fg, s); }
       float fk = uFlashPos.z > 0. ? .3 + .7*exp(-pow(length((vUv - uFlashPos.xy)*vec2(uLow.x/uLow.y, 1.))/uFlashPos.z, 2.)) : 1.;   // flash centred on the hit: faces stay readable
-      c = mix(c, uFlashColor, uFlash*fk*step(uImpact, 0.));
+      if(uLens > 0.){ float f = uFlash*fk*step(uImpact, 0.); c = c*(1. + .6*f) + uFlashColor*f*f*.3; }          // realistic looks: a flash is light on the scene, not white paint over it
+      else c = mix(c, uFlashColor, uFlash*fk*step(uImpact, 0.));
       c = mix(c, uFadeColor, uFade);
       gl_FragColor=vec4(c,1.); }`
   }));
@@ -2343,7 +2357,7 @@ function createKit(THREE, renderer) {
     gl_PointSize = max(1., aSize*max(.05, 1. + uGrow*vAge) * projectionMatrix[1][1]*uRes.y*.5 / -mv.z);
     if(uWrap.x > 0.) gl_PointSize = min(gl_PointSize, uRes.y*.025);         // ambient bits never balloon in front of the lens
     vFog = smoothstep(uFogNear, uFogFar, -mv.z); }`;
-  const PFS = `uniform sampler2D uTex; uniform vec3 uC0, uC1, uC2, uFogColor, uSunColor, uSky; uniform float uAlpha, uSoft, uAdd, uFlicker, uSquare, uLine, uUseAttr, uTexOn, uSpin, uLit, uDiff, uAmb, uFadeIn;
+  const PFS = `uniform sampler2D uTex; uniform vec3 uC0, uC1, uC2, uFogColor, uSunColor, uSky; uniform float uAlpha, uSoft, uAdd, uFlicker,  uLine, uUseAttr, uTexOn, uSpin, uLit, uDiff, uAmb, uFadeIn;
   uniform sampler2D tSceneDepth; uniform float uGlowPass; uniform vec2 uRes;
   varying float vAge, vSeed, vFog; varying vec3 vColor;
   void main(){
@@ -2352,9 +2366,8 @@ function createKit(THREE, renderer) {
     if(uLine < .5){
       vec2 q = gl_PointCoord - .5; float r = vSeed*6.283 + vAge*uSpin, cs = cos(r), sn = sin(r);
       q = mat2(cs, -sn, sn, cs)*q;
-      if(uTexOn > .5) m = texture2D(uTex, q + .5).a*step(abs(q.x), .5)*step(abs(q.y), .5);      // noisy puff / flame / glow sprite
-      else { float d = dot(q, q)*4.; m = uSquare > .5 ? (uSpin > 0. ? step(abs(q.x), .45)*step(abs(q.y), .5*(.25 + .75*abs(sin(vAge*uSpin*2.5 + vSeed*9.)))) : 1.) :   // spinning squares tumble (leaves)
-           uSoft > .5 ? 1. - smoothstep(.2, 1., d) : step(d, 1.); } }
+      if(uTexOn > .5) m = texture2D(uTex, q + .5).a*step(abs(q.x), .5)*step(abs(q.y), .5);      // soft glow
+      else { float d = dot(q, q)*4.; m = uSoft > .5 ? 1. - smoothstep(.2, 1., d) : smoothstep(1., .8, d); } }
     if(m < .01) discard;
     vec3 c = uUseAttr > .5 ? vColor : vAge < .5 ? mix(uC0, uC1, vAge*2.) : mix(uC1, uC2, vAge*2. - 1.);
     if(uLit > .5) c *= uSky*uAmb*1.3 + uSunColor*uDiff*.75*(.6 + .4*(1. - gl_PointCoord.y));   // smoke picks up the scene light, brighter on top
@@ -2362,22 +2375,11 @@ function createKit(THREE, renderer) {
     if(uFlicker > 0.) a *= .65 + .35*sin(vSeed*91. + vAge*47.);
     c = mix(c, uFogColor, vFog*.85);
     gl_FragColor = uAdd > .5 ? vec4(c*a, 1.) : vec4(c, a); }`;
-  function noiseTex(kind) {
-    const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
-    const h = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + kind.length * 17) * 43758.5453; return s - Math.floor(s); };
-    const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-      return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
-    const fbm = (x, y) => vn(x, y) * .5 + vn(x * 2.1, y * 2.1) * .25 + vn(x * 4.3, y * 4.3) * .15 + vn(x * 8.7, y * 8.7) * .1;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const dx = (x + .5) / N * 2 - 1, dy = (y + .5) / N * 2 - 1, r = Math.hypot(dx, dy * (kind === 'flame' ? .7 : 1)); let a;
-      if (kind === 'glow') a = Math.max(0, 1 - r) ** 2.2;
-      else { const n = fbm(x / 9, y / 9); a = Math.max(0, Math.min(1, (1 - r * 1.15) * 1.6 + (n - .5) * 1.4)) * (kind === 'flame' ? Math.max(0, 1 - (dy + 1) * .35) + .3 : 1); }
-      const i = (y * N + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(Math.max(0, Math.min(1, a)) * 255); }
-    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
-  }
-  const PTEX = { puff: noiseTex('puff'), flame: noiseTex('flame'), glow: noiseTex('glow') };
-  // low-level emitter: o = { count, t, dur, burst, life:[a,b], pos()->[x,y,z], vel()->[x,y,z], size:[a,b], grav, drag, grow, c0, c1,
-  //                          colors:[...], alpha, soft, add, flicker, square, line, streak, loop, at:[x,y,z], follow: rig|Object3D, lift }
+  const glowDot = (() => { const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; img.data.fill(255, i, i + 3); img.data[i + 3] = Math.round(Math.max(0, 1 - Math.hypot((x + .5) / N * 2 - 1, (y + .5) / N * 2 - 1)) ** 2.2 * 255); }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.LinearFilter; return t; })();
+  // low-level emitter for points and lines of light (smoke, dust, fire and the like: assets/fx.js): o = { count, t, dur, burst, life:[a,b], pos()->[x,y,z], vel()->[x,y,z], size:[a,b], grav, drag, grow, c0, c1,
+  //                          colors:[...], alpha, soft, add, flicker, line, streak, loop, at:[x,y,z], follow: rig|Object3D, lift }
   function emit(o) {
     const sd = seed; seed = 1000 + vfxItems.length * 97 + (o.seed || 0);
     const n = Math.max(1, Math.round(o.count)), per = o.line ? 2 : 1, R = (a, b) => a + (b - a) * rnd();
@@ -2398,9 +2400,9 @@ function createKit(THREE, renderer) {
         uT0: { value: o.t || 0 }, uGrav: { value: o.grav || 0 }, uDrag: { value: o.drag || 0 }, uGrow: { value: o.grow || 0 }, uStreak: { value: o.streak || 0 }, uStreakV: { value: o.streakV ? 1 : 0 },
         uLoop: { value: o.loop ? 1 : 0 }, uOrigin: { value: new THREE.Vector3(...(o.at || [0, 0, 0])) },
         uC0: { value: new THREE.Color(o.c0 || '#ffffff') }, uC1: { value: new THREE.Color(o.c1 || o.c0 || '#ffffff') }, uAlpha: { value: o.alpha ?? 1 },
-        uSoft: { value: o.soft ? 1 : 0 }, uAdd: { value: o.add ? 1 : 0 }, uFlicker: { value: o.flicker ? 1 : 0 }, uSquare: { value: o.square ? 1 : 0 },
+        uSoft: { value: o.soft ? 1 : 0 }, uAdd: { value: o.add ? 1 : 0 }, uFlicker: { value: o.flicker ? 1 : 0 },
         uLine: { value: o.line ? 1 : 0 }, uUseAttr: { value: cols.length ? 1 : 0 },
-        uC2: { value: new THREE.Color(o.c2 || o.c1 || o.c0 || '#ffffff') }, uTex: { value: PTEX[o.tex] || PTEX.glow }, uTexOn: { value: o.tex ? 1 : 0 },
+        uC2: { value: new THREE.Color(o.c2 || o.c1 || o.c0 || '#ffffff') }, uTex: { value: glowDot }, uTexOn: { value: o.tex ? 1 : 0 },
         uSpin: { value: o.spin || 0 }, uLit: { value: o.lit ? 1 : 0 }, uFadeIn: { value: o.fadeIn || .06 },
         uSunColor: U.uSunColor, uSky: U.uSky, uDiff: U.uDiff, uAmb: U.uAmb, tSceneDepth: GLOW.depth, uGlowPass: GLOW.pass,
         uWobble: { value: o.wobble || 0 }, uWrap: { value: new THREE.Vector3(...(o.wrap ? [o.wrap, 0, o.wrap] : [0, 0, 0])) }, uCam: CAMU } });
@@ -2411,61 +2413,17 @@ function createKit(THREE, renderer) {
   const rr = (a, b) => a + (b - a) * rnd();
   const dirSphere = (up = 0) => { const z = rr(up, 1), a = rr(0, 6.283), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
   const S3 = (v, s) => v.map(x => x * s);
-  // presets: kit.vfx(name, { t, at:[x,y,z] | follow: rig, dur, scale, color, dir:[x,y,z] })
+  // presets: kit.vfx(name, { t, at:[x,y,z] | follow: rig, dur, scale, amount, color, dir:[x,y,z] })
+  // smoke, dust, steam, fire, sparks, explosion, spray, leaves, confetti, wisps and the weather are in assets/fx.js; the two light effects below are drawn with emit()
   const VFX = {
-    sparks: o => { const sp = { ...o, burst: 1, life: [.35, 1], vel: () => S3(dirSphere(.1), rr(3, 13) * o.s), grav: -9.8, drag: 1.1, c0: '#ffffff', c1: o.color || '#ffc25a', c2: '#ff5a10', add: 1, flicker: 1 };
-      emit({ ...sp, count: 60 * o.k, line: 1, streak: .45 * o.s, streakV: 1, seed: 1 });     // streak trails, long while fast, short as they slow
-      return emit({ ...sp, count: 60 * o.k, size: [.06 * o.s, .16 * o.s], grow: -.7, seed: 1, tex: 'glow' }); },   // glowing heads (same seed → same paths)
-    smoke: o => emit({ ...o, count: 28 * o.dur * o.k, life: [1.6, 2.6], pos: () => [rr(-.2, .2) * o.s, 0, rr(-.2, .2) * o.s], vel: () => [rr(-.25, .25), rr(.5, 1.1) * o.s, rr(-.25, .25)],
-      drag: .35, size: [.45 * o.s, .7 * o.s], grow: 2.6, c0: o.color || '#6d6a66', c1: o.color || '#9a9792', c2: '#c9c6c0', alpha: .42, tex: 'puff', spin: 1.2, lit: 1, fadeIn: .15 }),
-    dust: o => emit({ ...o, burst: 1, count: 36 * o.k, life: [.6, 1.1], pos: () => { const a = rr(0, 6.283); return [Math.cos(a) * .2 * o.s, .05, Math.sin(a) * .2 * o.s]; },
-      vel: () => { const a = rr(0, 6.283), v = rr(1, 2.4) * o.s; return [Math.cos(a) * v, rr(.1, .6), Math.sin(a) * v]; }, drag: 2.2, size: [.4 * o.s, .6 * o.s], grow: 2.4,
-      c0: o.color || '#b9a27c', c1: '#cdb994', c2: '#e2d6bf', alpha: .5, tex: 'puff', spin: .8, lit: 1, fadeIn: .1 }),
-    spray: o => { const d = new THREE.Vector3(...(o.dir || [0, 1, 0])).normalize();
-      return emit({ ...o, count: 150 * o.dur * o.k, life: [.6, 1.1], vel: () => { const v = d.clone().add(new THREE.Vector3(rr(-.15, .15), rr(-.15, .15), rr(-.15, .15))).normalize().multiplyScalar(rr(6, 9) * o.s); return [v.x, v.y, v.z]; },
-        grav: -9.8, size: [.09 * o.s, .14 * o.s], c0: o.color || '#16120e', c1: o.color || '#2a221a', alpha: .95, tex: 'glow' }); },
-    fire: o => { light({ t: o.t, dur: o.dur + .4, at: [(o.at || [0, 0, 0])[0], (o.at || [0, 0, 0])[1] + .6, (o.at || [0, 0, 0])[2]], color: '#ff8a2a', intensity: 3 * o.s, flicker: 1 });
-      emit({ ...o, count: 25 * o.dur * o.k, life: [.8, 1.6], pos: () => [rr(-.2, .2) * o.s, rr(.2, .6), rr(-.2, .2) * o.s], vel: () => [rr(-.4, .4), rr(1.5, 3) * o.s, rr(-.4, .4)], drag: .4,
-        size: [.04, .07], c0: '#fff1b0', c1: '#ff8a2a', c2: '#ff3d00', add: 1, flicker: 1, tex: 'glow', seed: 3 });     // rising embers
-      return emit({ ...o, count: 90 * o.dur * o.k, life: [.4, .85], pos: () => [rr(-.25, .25) * o.s, rr(0, .1), rr(-.25, .25) * o.s], vel: () => [rr(-.2, .2), rr(1.2, 2.4) * o.s, rr(-.2, .2)],
-      drag: .8, size: [.5 * o.s, .75 * o.s], grow: -.55, c0: '#ffe9a8', c1: '#ff9a1f', c2: '#b8220a', alpha: .7, add: 1, flicker: 1, tex: 'flame', spin: .6 }); },
-    explosion: o => { light({ t: o.t, dur: .9, at: o.at || [0, 1, 0], color: '#ffa040', intensity: 10 * o.s }); shockwave({ t: o.t, at: [(o.at || [0, 0, 0])[0], 0, (o.at || [0, 0, 0])[2]], size: 1.4 * o.s, power: 1.5 });
-      emit({ ...o, burst: 1, count: 70 * o.k, life: [.25, .6], vel: () => S3(dirSphere(-.2), rr(2, 5) * o.s), drag: 3, size: [.9 * o.s, 1.4 * o.s], grow: .6,
-        c0: '#fff2c0', c1: '#ffa531', c2: '#a8300c', alpha: .75, add: 1, flicker: 1, tex: 'flame', spin: 2 });                                   // fireball
-      emit({ ...o, burst: 1, count: 1, life: [.18, .18], size: [5 * o.s, 5 * o.s], grow: .5, c0: '#fff3c4', alpha: .55, add: 1, tex: 'glow' });       // flash glow
-      VFX.sparks({ ...o, k: o.k * 1.4 }); VFX.dust({ ...o, at: [(o.at || [0, 0, 0])[0], 0, (o.at || [0, 0, 0])[2]], s: o.s * 1.5 });
-      return VFX.smoke({ ...o, t: o.t + .12, dur: .9, s: o.s * 1.6, color: '#3e3a36' }); },
-    rain: o => emit({ ...o, loop: 1, wrap: 30, count: 1100 * o.k, life: [.9, .9], pos: () => [rr(-15, 15), rr(0, 20), rr(-15, 15)], vel: () => [-1.5, -22, 0],
-      line: 1, streak: .45, c0: o.color || '#a9c6e6', alpha: .45 }),
-    snowfall: o => emit({ ...o, loop: 1, wrap: 30, wobble: .25, count: 700 * o.k, life: [14, 14], pos: () => [rr(-15, 15), rr(4, 18), rr(-15, 15)], vel: () => [rr(-.3, .3), -1.1, rr(-.3, .3)],
-      size: [.07, .11], c0: '#ffffff', alpha: .9, soft: 1 }),
-    confetti: o => emit({ ...o, burst: 1, count: 130 * o.k, life: [2.4, 3.4], vel: () => { const d = dirSphere(.55); return S3(d, rr(4, 7.5) * o.s); }, grav: -4, drag: 1.4,
-      size: [.06 * o.s, .09 * o.s], colors: ['#ff4d6d', '#ffd23f', '#3ec1d3', '#7bd389', '#9d6bff', '#ffffff'], square: 1 }),
-    steam: o => { [-1, 1].forEach(sd => emit({ ...o, side: sd, count: 26 * o.dur * o.k, life: [.5, .8], vel: () => [sd * rr(.3, .6), rr(.7, 1.2), 0], drag: .6,
-      size: [.1, .14], grow: 2.4, c0: '#ffffff', c1: '#f4f4f4', c2: '#e8e8e8', alpha: .75, tex: 'puff', spin: 1.5, fadeIn: .1 })); return true; },
-    // ---- environment life (loop forever, wrap around the camera; kit.ambience() adds the right ones per set) ----
-    motes: o => emit({ ...o, loop: 1, wrap: 16, count: 160 * o.k, life: [6, 9], pos: () => [rr(-8, 8), rr(.3, 4.5), rr(-8, 8)], vel: () => [rr(.05, .2), rr(-.03, .06), rr(-.05, .05)],
-      wobble: .35, size: [.025, .045], c0: o.color || '#fff6dc', alpha: .55, add: 1, flicker: 1, tex: 'glow', fadeIn: .3 }),            // dust / pollen in the light
-    leaves: o => emit({ ...o, loop: 1, wrap: 24, count: 70 * o.k, life: [5, 7], pos: () => [rr(-12, 12), rr(4, 8), rr(-12, 12)], vel: () => [rr(.4, 1), -1.1, rr(-.2, .2)],
-      wobble: .7, size: [.09, .13], colors: o.colors || ['#5f8f3a', '#9bb04a', '#d1a23a', '#c4652d'], square: 1, spin: 4, fadeIn: .1 }),
-    fireflies: o => emit({ ...o, loop: 1, wrap: 20, count: 70 * o.k, life: [3, 5], pos: () => [rr(-10, 10), rr(.3, 2.6), rr(-10, 10)], vel: () => [rr(-.1, .1), rr(-.05, .1), rr(-.1, .1)],
-      wobble: .6, size: [.06, .1], c0: '#f6ff9a', c1: '#b8ff5a', add: 1, flicker: 1, tex: 'glow', glow: 1, fadeIn: .4 }),
-    wisps: o => emit({ ...o, loop: 1, wrap: 30, count: 26 * o.k, life: [4, 6], pos: () => [rr(-15, 15), rr(.05, .4), rr(-15, 15)], vel: () => [rr(1.2, 2.4), rr(0, .1), rr(-.3, .3)],
-      wobble: .2, size: [1.2, 2], grow: 1.2, c0: o.color || '#d9b88f', c1: o.color || '#e6cfae', alpha: .13, tex: 'puff', spin: .3, lit: 1, fadeIn: .3 }),   // ground dust / blowing snow
-    // lightning: deterministic midpoint-displacement bolt, bright core + wide glow drawn separately, 3 re-strikes; from → to (default: sky above `at` → `at`)
+    // lightning: one jagged channel, 3 strokes down the same path, forks on the first; from → to (default: sky above `at` → `at`)
     lightning: o => { const to = new THREE.Vector3(...(o.to || o.at || [0, 0, 0])), from = new THREE.Vector3(...(o.from || [to.x + rr(-2, 2), to.y + 14, to.z + rr(-2, 2)]));
       const strikes = o.strikes ?? 3, gap = o.gap ?? .11, col = o.color || '#cfe4ff';
       light({ t: o.t, dur: strikes * gap + .25, at: [to.x, to.y + 1.5, to.z], color: col, intensity: 12 * o.s, flicker: 1 });
-      for (let k = 0; k < strikes; k++) { const t = o.t + k * gap, pts = bolt(from, to, 6, (o.jag ?? 1) * from.distanceTo(to) / 14, o.branches ?? 2);
-        const list = []; pts.forEach(([a, b]) => { const m = Math.max(2, Math.ceil(a.distanceTo(b) / .03)); for (let j = 0; j < m; j++) list.push(a.clone().lerp(b, j / m).sub(from)); });
-        let i = 0, n = list.length; const at = from.toArray(), life = [gap * .8, gap * .8];
-        emit({ ...o, t, at, burst: 1, count: n, life, pos: () => list[i++ % n].toArray(), size: [.13 * o.s, .17 * o.s], c0: '#ffffff', c1: col, alpha: .9, add: 1, tex: 'glow', glow: 1, fadeIn: .01 });   // core
-        i = 0; emit({ ...o, t, at, burst: 1, count: n, life, pos: () => list[i++ % n].toArray(), size: [.6 * o.s, .8 * o.s], c0: col, alpha: .04, add: 1, tex: 'glow', fadeIn: .01 });   // glow
-        const g = new THREE.BufferGeometry().setFromPoints(pts.flat()), ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-        ln.visible = false; ln.frustumCulled = false; ln.renderOrder = 3; world.add(noCast(ln)); ln.layers.enable(GLOW_LAYER); bolts.push({ obj: ln, t, dur: gap * .75 }); }   // crisp 1-px core: the bolt reads as a line, not a smear
+      strike(o, from, to, { strikes, gap, color: col, jag: o.jag ?? 1, branches: o.branches ?? 5 });
       if (o.ground !== false) { VFX.sparks({ ...o, t: o.t, at: to.toArray(), s: o.s * .7, k: o.k * .6 }); VFX.smoke({ ...o, t: o.t + .1, at: to.toArray(), dur: .6, s: o.s * .8 });
         if (to.y < 2.2) scar({ t: o.t, at: [to.x, 0, to.z], size: .7 * o.s, glow: col }); }
-      impact({ t: o.t, at: to.toArray(), power: 1.1 * o.s, fx: false, cue: false, flashWide: true, flashColor: col, color: col, beat: o.beat, frame: o.frame ?? 'auto' });   // the director decides its flash / stop
+      impact({ t: o.t, at: to.toArray(), power: 1.1 * o.s, fx: false, cue: false, flashWide: true, flashColor: col, color: col, beat: o.beat, frame: o.frame ?? false });   // the director decides its flash / stop
       return true; },
     sparkle: o => emit({ ...o, count: 40 * o.dur * o.k, life: [.35, .6], pos: () => S3(dirSphere(-1), rr(.2, .7) * o.s), vel: () => [0, .3, 0],
       size: [.12, .2], grow: -.8, c0: '#ffffff', c1: '#ffe27a', add: 1, flicker: 1, tex: 'glow' })
@@ -2506,21 +2464,23 @@ function createKit(THREE, renderer) {
     vfxCues.push({ t: o.t || 0, type: 'vfx', name: 'textpop', dur: o.dur || 1.2 });
     return addSprite(tex, { size: 1.4, ...o }, 'text');
   }
+  // shockwave: a ripple in the air and a low sheet of dust pushed out along the ground; with a colour (magic, energy) it is a ring of light instead
   function shockwave(o = {}) {
-    const ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: ringTex(), color: o.color || '#fff4d6', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(o.at[0], .06, o.at[2]); ring.visible = false; ring.renderOrder = 2; world.add(noCast(ring));
-    shocks.push({ t: o.t || 0, dur: o.dur || .55, at: new THREE.Vector3(...o.at), size: o.size || 1, power: o.power ?? 1, ring });
+    const S = { t: o.t || 0, dur: o.dur || .55, at: new THREE.Vector3(...o.at), size: o.size || 1, power: o.power ?? 1, ring: null }; shocks.push(S);
+    if (!o.color) { const s = S.size, r = Math.sqrt(s); if (S.power > .4) cloud({ t: S.t, at: o.at, floor: o.at[1], s, k: 1, seed: 17 }, { n: 34, life: [.55, 1.1], p: (i, q) => ringAt(q, .3 * s), v: (i, q, p) => { const l = Math.hypot(p[0], p[2]) || 1, v = q(6, 9) * r; return [p[0] / l * v, q(0, .5), p[2] / l * v]; }, drag: 4, wind: .5, size: [.25, .8], alpha: .085, color: o.dust || '#b5a78f', fadeIn: .08, hold: .1 }); return; }
+    const ring = S.ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: ringTex(), color: o.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(o.at[0], (o.at[1] || 0) + .06, o.at[2]); ring.visible = false; ring.renderOrder = 2; world.add(noCast(ring));
   }
   function chunks(o = {}) {
     const sd = seed; seed = 7000 + debris.length; const base = new THREE.Color(o.color || '#6b5e52'), n = Math.round(22 * (o.amount || 1));
-    const ms = [mat(base), mat(base.clone().multiplyScalar(.62)), mat(base.clone().lerp(new THREE.Color('#d8cbb8'), .35))];
-    for (let i = 0; i < n; i++) { const small = i % 3 === 2, r = (small ? rr(.025, .05) : rr(.05, .14)) * (o.size || 1);
-      const b = new THREE.Mesh(i % 2 ? new THREE.BoxGeometry(r * 2, r * 1.4, r * 1.8) : new THREE.TetrahedronGeometry(r * 1.3), ms[i % 3]); b.visible = false; world.add(b);
+    const ms = [1, .7, 1.25].map((v, i) => mat(base.clone().multiplyScalar(v * 1.9), pbrProc('rock'), { triplanar: true, stick: 1, uvScale: 2.2 + i, normalScale: 1.2 }));
+    for (let i = 0; i < n; i++) { const small = i % 3 === 2, r = (small ? rr(.012, .03) : rr(.03, .085) * (rnd() < .5 ? .7 : 1)) * (o.size || 1);
+      const b = new THREE.Mesh(shard(i), ms[i % 3]); b.scale.setScalar(r * 1.15); b.visible = false; world.add(b);
       const d = dirSphere(.25), sp = rr(3, 8) * (o.power || 1);
-      debris.push({ m: b, t: o.t || 0, life: o.life || 4, r: r * .7, p: [o.at[0], Math.max(o.at[1], r), o.at[2]], v: [d[0] * sp, d[1] * sp * 1.1, d[2] * sp], spin: rr(6, 16) }); }
+      debris.push({ m: b, t: o.t || 0, life: o.life || 4, r: r * .7, p: [o.at[0] + d[0] * .16 * (o.power || 1), Math.max(o.at[1], r) + d[1] * .1, o.at[2] + d[2] * .16 * (o.power || 1)], v: [d[0] * sp, d[1] * sp * 1.1, d[2] * sp], spin: rr(6, 16) }); }
     seed = sd;
   }
-  // canvas sprites for hits: a spiky anime hit-spark, a soft shock ring, a crack + scorch scar (seeded, made once)
+  // canvas sprites for hits: a soft ring of energy, a crack + scorch scar (seeded, made once)
   const fxTex = {};
   function canvasTex(key, n, draw, o = {}) {
     if (fxTex[key]) return fxTex[key];
@@ -2529,51 +2489,45 @@ function createKit(THREE, renderer) {
     if (o.crisp) { t.userData.crisp = true; }
     return (fxTex[key] = t);
   }
-  const burstTex = () => canvasTex('burst', 256, (g, n) => { const C = n / 2;   // 12–16 sharp spikes of mixed length around a hot core
-    const k = 14, pts = []; for (let i = 0; i < k * 2; i++) { const a = i / (k * 2) * Math.PI * 2 + rr(-.08, .08), r = i % 2 ? rr(.12, .2) : (i % 4 ? rr(.55, .8) : rr(.85, 1)); pts.push([C + Math.cos(a) * r * C, C + Math.sin(a) * r * C]); }
-    const gr = g.createRadialGradient(C, C, 0, C, C, C); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,.25)');
-    g.fillStyle = gr; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
-    const core = g.createRadialGradient(C, C, 0, C, C, C * .3); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = core; g.fillRect(0, 0, n, n); }, { srgb: true });
   const ringTex = () => canvasTex('ring', 128, (g, n) => { const C = n / 2, img = g.createImageData(n, n);   // hot thin outer edge, soft trailing inside
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x + .5 - C, y + .5 - C) / C;
       const a = r > 1 ? 0 : r > .92 ? (1 - r) / .08 : Math.max(0, (r - .45) / .47) ** 2.2 * .85 + (r > .86 ? (r - .86) / .06 * .15 : 0);
       const i = (y * n + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(Math.min(1, a) * 255); }
     g.putImageData(img, 0, 0); });
-  const scarTex = () => canvasTex('scar', 256, (g, n) => { const C = n / 2;   // scorched blotch + cracks running out of it (alpha < .5 = ground shows through)
-    for (let i = 0; i < 40; i++) { const a = rr(0, 6.283), r = rr(0, .3) * C, s = rr(.08, .2) * C; g.fillStyle = `rgba(0,0,0,${rr(.55, .9).toFixed(2)})`;
-      g.beginPath(); g.arc(C + Math.cos(a) * r, C + Math.sin(a) * r, s, 0, 6.283); g.fill(); }
-    g.strokeStyle = '#000'; g.lineCap = 'round';
-    const crack = (x, y, a, len, w, depth) => { let px = x, py = y; g.lineWidth = w; g.beginPath(); g.moveTo(px, py);
-      for (let s = 0; s < 6; s++) { a += rr(-.45, .45); px += Math.cos(a) * len / 6; py += Math.sin(a) * len / 6; g.lineTo(px, py);
-        if (depth && rnd() < .3) { g.stroke(); crack(px, py, a + rr(-1, 1), len * .45, w * .6, depth - 1); g.lineWidth = w; g.beginPath(); g.moveTo(px, py); } w *= .86; g.lineWidth = w; }
-      g.stroke(); };
-    for (let i = 0; i < 9; i++) crack(C, C, i / 9 * 6.283 + rr(-.2, .2), rr(.45, .9) * C, rr(3, 6), 2); }, { crisp: true });
-  // hit spark: a spiky star that pops on the contact frame and is gone in ~5 frames; the one shape the eye locks on to
-  function burst(o = {}) {
-    [[o.color || '#ffe7b0', 1], ['#ffffff', .55]].forEach(([col, k], j) => {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: burstTex(), color: new THREE.Color(col), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
-      sp.renderOrder = 4; sp.visible = false; sp.layers.enable(GLOW_LAYER); world.add(noCast(sp)); sp.layers.enable(GLOW_LAYER);
-      vfxItems.push({ sprite: sp, t: o.t || 0, dur: o.dur || .17, at: o.at, size: (o.size || 1) * k, kind: 'burst', aspect: 1, spin: rr(0, 6.283) + j * .4 }); });
-  }
+  const scarTex = () => canvasTex('scar', 512, (g, n) => { const C = n / 2, img = g.createImageData(n, n), N = (x, y) => noise3(x, y, 3.7);   // alpha: soot, thick in the middle and thrown out in uneven rays · red: the cracks that glow while they are hot
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (x + .5 - C) / C, dy = (y + .5 - C) / C, r = Math.hypot(dx, dy) + 1e-4, u = dx / r, v = dy / r;
+      const ray = N(u * 5 + 9, v * 5 + 9) * .6 + N(u * 13 + 3, v * 13 + 7) * .4, blot = N(dx * 4 + 5, dy * 4 + 5) * .6 + N(dx * 11 + 5, dy * 11 + 2) * .4, reach = .4 + ray * .75;
+      const a = Math.max(0, 1 - r / reach) ** 1.15 * (.55 + blot * .75) * (1 - smooth01((r - .86) / .14)), i = (y * n + x) * 4; img.data[i + 3] = 255 * Math.min(.94, a * 2.3); }
+    g.putImageData(img, 0, 0); g.lineCap = 'round'; const L = document.createElement('canvas'); L.width = L.height = n; const h = L.getContext('2d'); h.lineCap = 'round'; h.strokeStyle = 'rgba(255,0,0,1)';
+    const crack = (x, y, a, len, w, depth) => { for (let s = 0; s < 9; s++) { a += rr(-.5, .5); const nx = x + Math.cos(a) * len / 9, ny = y + Math.sin(a) * len / 9; h.lineWidth = Math.max(.6, w * (1 - s / 9.5)); h.beginPath(); h.moveTo(x, y); h.lineTo(nx, ny); h.stroke(); x = nx; y = ny;
+        if (depth && rnd() < .24) crack(x, y, a + rr(-1.1, 1.1), len * .42, w * .55, depth - 1); } };
+    for (let i = 0; i < 11; i++) crack(C + rr(-.05, .05) * C, C + rr(-.05, .05) * C, i / 11 * 6.283 + rr(-.3, .3), rr(.2, .62) * C, rr(.8, 1.9), 2); g.drawImage(L, 0, 0); });
+  // contact flash: the light of the contact itself, brightest on the first frame and gone in ~4; it also shows while a hit-stop holds the picture
+  function burst(o = {}) { return flash({ t: o.t || 0, at: o.at || [0, 1, 0] }, (o.size || 1) * 1.5, o.dur || .13, o.color || '#ffdca8', 2.4, true); }
   // ground scar: cracks + scorch that stay after a hit (glow hot for a moment); kit.scar({ t, at, size, color, glow, life })
   const scars = [];
   function scar(o = {}) {
     const at = o.at || [0, 0, 0], k = o.size || 1, y = .016 + (scars.length % 8) * .0015, spin = rr(0, 6.283);
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(o.color || '#2b2723', scarTex())); d.rotation.set(-Math.PI / 2, 0, spin); d.position.set(at[0], y, at[2]); d.scale.setScalar(k);
-    const hot = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: scarTex(), color: new THREE.Color(o.glow || '#ff8a3a'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    hot.rotation.copy(d.rotation); hot.position.set(at[0], y + .002, at[2]); hot.scale.setScalar(k); hot.layers.enable(GLOW_LAYER);
-    [d, hot].forEach(m => { m.visible = false; m.renderOrder = 1; world.add(noCast(m)); });
-    scars.push({ t: o.t || 0, life: o.life ?? 1e9, d, hot }); return d;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: { value: scarTex() }, uCol: { value: new THREE.Color(o.color || '#1b1713') }, uGlow: { value: new THREE.Color(o.glow || '#ff6a22') }, uHot: { value: 0 }, uTime: U.uTime, uSky: U.uSky, uSunColor: U.uSunColor, uAmb: U.uAmb, uDiff: U.uDiff, uFogNear: U.uFogNear, uFogFar: U.uFogFar },
+      vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position, 1.); vD = -mv.z; gl_Position = projectionMatrix*mv; }',
+      fragmentShader: `uniform sampler2D map; uniform vec3 uCol, uGlow, uSky, uSunColor; uniform float uHot, uTime, uAmb, uDiff, uFogNear, uFogFar; varying vec2 vUv; varying float vD;
+        void main(){ vec4 t = texture2D(map, vUv); float r = length(vUv - .5)*2., k = t.r*t.r*smoothstep(uHot*.8, uHot*.3 - .1, r)*uHot*(.35 + .65*fract(sin(dot(floor(vUv*46.), vec2(12.9, 78.2)))*4375.5)), a = max(t.a, t.r*.8)*(1. - smoothstep(uFogNear, uFogFar, vD)); if(a < .01) discard;
+          float pulse = .8 + .2*sin(uTime*13. + vUv.x*31.)*sin(uTime*7. + vUv.y*23.); gl_FragColor = vec4(uCol*(uSky*uAmb + uSunColor*uDiff*.6) + uGlow*k*1.7*pulse, a); }` });
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); d.rotation.set(-Math.PI / 2, 0, spin); d.position.set(at[0], (at[1] || 0) + y, at[2]); d.scale.setScalar(k * 1.35); d.visible = false; d.renderOrder = 1; world.add(noCast(d));
+    scars.push({ t: o.t || 0, life: o.life ?? 1e9, d, m }); return d;
   }
   // ---------------- impact director ----------------
   // Every hit (kit.impact, the hit of kit.spell, a lightning strike, kit.impactOn landings) registers here. Before the first frame the kit
   // looks at all of them together and decides, per hit, how hard the screen reacts:
-  //   'frame'  — the clip's biggest moments: 4–5 frame hit-stop, 2-frame anime impact frame aimed at the hit, centred flash, big shake
+  //   'frame'  — the hits the director asked an impact frame for: 4–5 frame hit-stop, the impact frame aimed at the hit, centred flash, big shake
   //   'heavy'  — power ≥ 1: 2–4 frame hit-stop, centred flash, punch zoom, shake, colour split
   //   'light'  — power < 1: one-frame stop, small shake, no flash
-  // Impact frames are rationed (about one per 8 s of clip, ≥ 2 s apart, top score = power × beat weight), flashes are kept ≥ .34 s apart
+  // 'auto' impact frames are rationed (about one per 8 s of clip, ≥ 2 s apart, top score = power × beat weight), flashes are kept ≥ .34 s apart
   // (≤ 3 per second), hit-stops never overlap, and an impact frame is skipped on any frame where the hit is off screen.
-  // Per hit: frame: 'auto' (default) | true (always) | false (never), beat: 'minor' | 'hit' | 'climax', frameStyle: 'ink' | 'invert' | 'tint'.
+  // Per hit: frame: false (default: none) | true (the director wants one here) | 'auto' (let the ranking above decide), beat: 'minor' | 'hit' | 'climax',
+  // frameStyle: 'real' (default in the realistic styles) | 'ink' | 'invert' | 'tint' (drawn).
+  // the look of an impact frame: 'real' (light) in the realistic styles, a drawn one in the flat styles or when frameStyle names it
+  const filmed = () => { const st = STYLES[state.style]; return !st.lowRes && !st.bands; }, drawn = h => h.style === 'real' ? null : h.style || (filmed() ? null : h.tint !== '#ffffff' ? 'tint' : 'ink');
   const hits = [], BEAT = { minor: .5, hit: 1, climax: 2.5 }; let hitsDirty = false;
   // kit.impact({ t, at, power: .5 small · 1 hit · 1.5 crash · 2+ blast, color, beat, frame, debris, scar, flash }) — the full "juice" stack in one call
   function impact(o = {}) {
@@ -2590,8 +2544,8 @@ function createKit(THREE, renderer) {
     }
     const cue = { t, type: 'vfx', name: P >= 1.5 ? 'explosion' : 'impact', dur: .6, power: +P.toFixed(2) };
     if (o.cue !== false) vfxCues.push(cue);
-    const h = { t, at: at.slice(), P, beat: o.beat || 'hit', frame: o.frame ?? 'auto', flash: o.flash !== false, flashColor: o.flashColor || '#fff6e0',
-      style: o.frameStyle || (o.color ? 'tint' : 'ink'), tint: o.color || '#ffffff', wide: !!o.flashWide, cue, tier: null, why: '' };
+    const h = { t, at: at.slice(), P, beat: o.beat || 'hit', frame: o.frame ?? false, flash: o.flash !== false, flashColor: o.flashColor || '#fff6e0',
+      style: o.frameStyle, tint: o.color || '#ffffff', wide: !!o.flashWide, cue, tier: null, why: '' };
     hits.push(h); hitsDirty = true; return h;
   }
   function planImpacts() {
@@ -2613,19 +2567,20 @@ function createKit(THREE, renderer) {
     list.forEach(h => { const { t, P, at } = h, big = h.tier === 'frame', heavy = h.tier !== 'light';
       let stop = big ? .13 + .03 * P : heavy ? .06 + .04 * P : .034;
       if (t < stopEnd) stop = Math.max(0, stop - (stopEnd - t) * 2); if (stop > 0) { F('hitstop', { t, dur: stop }); stopEnd = t + stop; }
-      if (big) F('impactframe', { t, dur: .067, at, style: h.style, tint: h.tint });
+      if (big) F('impactframe', { t, dur: drawn(h) ? .067 : .13, at, style: drawn(h) || 'real', tint: h.tint });
       h.flashed = heavy && h.flash && t - lastFlash >= .34;
       if (h.flashed) { F('flash', { t, dur: (big ? .16 : .1) + .06 * P, amount: Math.min(.8, (big ? .45 : .28) + .18 * P), color: h.flashColor, at: h.wide ? null : at }); lastFlash = t; }
       else if (heavy && h.flash) h.why += ', flash dropped (< .34 s after the last)';
       F('punch', { t, dur: .3 + .15 * P, amount: (big ? .8 : heavy ? .5 : .25) + .35 * P });
       F('shake', { t, dur: (heavy ? .4 : .25) + .25 * P, amount: (big ? 1.1 : heavy ? .8 : .45) + .55 * P });
-      if (heavy) F('chroma', { t, dur: big ? .35 : .25, amount: (big ? 1.2 : .7) * P });
+      if (heavy) F('chroma', { t, dur: big ? .35 : .25, amount: (big ? 1.2 : .7) * P * (filmed() ? .2 : 1) });
       h.cue.tier = h.tier;
-      if (big && !h.pre) {   // a beat of suction into the hit point just before contact (lines converge, sound swells)
+      if (big && !h.preCue) { h.preCue = { t: t - .4, type: 'vfx', name: 'prehit', dur: .4 }; vfxCues.push(h.preCue); }   // the sound swells into the hit
+      if (big && drawn(h) && !h.pre) {   // drawn look: lines converge on the hit point just before contact
         let d0; h.pre = emit({ t: t - .16, at, burst: 1, count: 46, life: [.16, .16], pos: () => (d0 = S3(dirSphere(-1), rr(1.4, 2.4))), vel: () => S3(d0, -5.2), drag: 0,
-          line: 1, streak: .5, c0: '#ffffff', c1: h.tint, add: 1, seed: 9 });
-        h.preCue = { t: t - .4, type: 'vfx', name: 'prehit', dur: .4 }; vfxCues.push(h.preCue); }
-      if (!big && h.pre) { h.pre.obj.removeFromParent(); vfxItems.splice(vfxItems.indexOf(h.pre), 1); vfxCues.splice(vfxCues.indexOf(h.preCue), 1); h.pre = h.preCue = null; } });
+          line: 1, streak: .5, c0: '#ffffff', c1: h.tint, add: 1, seed: 9 }); }
+      if (!(big && drawn(h)) && h.pre) { h.pre.obj.removeFromParent(); vfxItems.splice(vfxItems.indexOf(h.pre), 1); h.pre = null; }
+      if (!big && h.preCue) { vfxCues.splice(vfxCues.indexOf(h.preCue), 1); h.preCue = null; } });
     return list;
   }
   // the plan as data: [{ t, power, tier, beat, why }] (check.py prints it as `impact:` lines; use it to see why a hit did or didn't get an impact frame)
@@ -2635,6 +2590,8 @@ function createKit(THREE, renderer) {
     const out = [], cuts = (shots || []).slice(1).map(S => S.t[0]);
     hits.forEach(h => { const c = cuts.find(c => h.t - c > 0 && h.t - c < .1);
       if (c != null) out.push(`impact at ${h.t.toFixed(2)} s lands ${(h.t - c).toFixed(2)} s after the cut at ${c.toFixed(2)} s: move the cut ≥ .15 s earlier, or cut exactly on the hit`); });
+    const asked = hits.filter(h => h.frame === true).sort((a, b) => a.t - b.t);
+    asked.slice(1).forEach((h, i) => { if (h.t - asked[i].t < 8) out.push(`impact frames at ${asked[i].t.toFixed(2)} s and ${h.t.toFixed(2)} s: keep one for the peak, set the other to frame: false`); });
     return out;
   }
   // kit.impactOn(track, { power, minSpeed, at, ...impact options }) — the kit finds the contact frames itself: every landing of a kit.keys track
@@ -2644,19 +2601,6 @@ function createKit(THREE, renderer) {
       { t: c.t, at: o.at || [c.pos[0], Math.max(.05, c.pos[1]), c.pos[2]], power: o.power ?? Math.min(o.maxPower ?? 1.4, Math.max(.4, c.speed / 6 * Math.sqrt(track.mass || 1))) })));   // a landing is a thud, not a blast: capped below the explosion (1.5) unless maxPower says otherwise
   }
   // screen effects: kit.screen('flash'|'punch'|'chroma'|'speed'|'shake', { t, dur, amount, color })
-  // jagged line from a to b (midpoint displacement), with a few forked branches → array of [start, end] segments
-  function bolt(a, b, depth, jag, branches) {
-    let pts = [a.clone(), b.clone()], amp = jag; const segs = [];
-    for (let d = 0; d < depth; d++) { const nx = [];
-      for (let i = 0; i < pts.length - 1; i++) { const m = pts[i].clone().lerp(pts[i + 1], .5);
-        m.x += rr(-amp, amp); m.y += rr(-amp, amp) * .4; m.z += rr(-amp, amp); nx.push(pts[i], m); }
-      nx.push(pts[pts.length - 1]); pts = nx; amp *= .55; }
-    for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
-    for (let k = 0; k < branches; k++) { const s0 = pts[Math.floor(rr(.2, .7) * pts.length)], dir = b.clone().sub(a).multiplyScalar(rr(.15, .3));
-      const e = s0.clone().add(dir).add(new THREE.Vector3(rr(-1, 1), 0, rr(-1, 1)).multiplyScalar(dir.length() * .6));
-      bolt(s0, e, depth - 2, jag * .5, 0).forEach(sg => segs.push(sg)); }
-    return segs;
-  }
   // kit.spell({ t, from, to, color, power, charge, travel }) — one lifecycle: charge (gathering sparkles + growing orb + light)
   //   → release (orb flies with a glowing trail) → impact (kit.impact at `to`) → dissipate (sparkle + smoke). Returns { release, hit } times.
   function spell(o = {}) {
@@ -2672,15 +2616,15 @@ function createKit(THREE, renderer) {
     let d0; emit({ t, at: A.toArray(), dur: ch, count: 70 * P, life: [.35, .5], pos: () => (d0 = S3(dirSphere(-1), rr(.7, 1.2))), vel: () => S3(d0, -2.3), grow: -.5,   // charge: points pulled in
       size: [.08, .13], c0: '#ffffff', c1: col, add: 1, flicker: 1, tex: 'glow' });
     VFX.dust({ t: t + ch * .5, at: [A.x, 0, A.z], s: .6 * P, k: .6 });                                // the charge pushes the ground
-    const n = Math.round(90 * P), seg = i => path(rel + (i / n) * tr).sub(A).toArray(); let i = 0, i2 = 0, i3 = 0;
+    const n = Math.round(90 * P), seg = i => path(rel + (i / n) * tr).sub(A).toArray(); let i = 0, i3 = 0;
     emit({ t: rel, at: A.toArray(), dur: tr, count: n, life: [.18, .3], pos: () => seg(i++), vel: () => S3(dirSphere(-1), .25), grow: -.8,   // hot trail
       size: [.3 * P, .4 * P], c0: '#ffffff', c1: col, c2: col, alpha: .8, add: 1, tex: 'glow' });
-    emit({ t: rel, at: A.toArray(), dur: tr, count: n * .5, life: [.5, .9], pos: () => seg(i2 += 2), vel: () => S3(dirSphere(-1), .35), grow: 2.2, drag: 1,  // smoky wake
-      size: [.2 * P, .3 * P], c0: '#d8dde4', c1: '#9aa3ad', alpha: .22, tex: 'puff', spin: 1, lit: 1 });
+    const m = Math.round(26 * P); cloud({ t: rel, at: A.toArray(), s: P, k: 1, seed: 19 }, { n: m, birth: i => i / m * tr, life: [.7, 1.3], p: i => path(rel + i / m * tr).sub(A).toArray(), v: (i, q) => [q(-.3, .3), q(0, .35), q(-.3, .3)], drag: 1.6, wind: .7, swirl: .25, age0: .4, size: [.16, .8], alpha: .17, color: '#c3c9d1', fadeIn: .08, hold: .1 });   // the air it pushed aside
     emit({ t: rel, at: A.toArray(), dur: tr, count: n * .6, life: [.4, .8], pos: () => seg(Math.round(i3++ / .6)), vel: () => S3(dirSphere(-.4), rr(1, 2.5)), grav: -9.8, drag: .6,   // sparks shed, falling
       line: 1, streak: .08, c0: '#ffffff', c1: col, add: 1, flicker: 1 });
-    screen('speed', { t: rel, dur: tr + .1, amount: .5 }); vfxCues.push({ t, type: 'vfx', name: 'charge', dur: ch }, { t: rel, type: 'vfx', name: 'release', dur: tr });
-    impact({ t: hit, at: B.toArray(), power: P * 1.25, color: col, flashColor: o.flashColor || '#ffffff', debris: o.debris, beat: o.beat, frame: o.frame ?? 'auto' });
+    screen('speed', { t: rel, dur: tr + .1, amount: .5 }); screenFx[screenFx.length - 1].drawn = true;   // speed lines belong to the flat styles; a realistic one shows the wake instead
+    vfxCues.push({ t, type: 'vfx', name: 'charge', dur: ch }, { t: rel, type: 'vfx', name: 'release', dur: tr });
+    impact({ t: hit, at: B.toArray(), power: P * 1.25, color: col, flashColor: o.flashColor || '#ffffff', debris: o.debris, beat: o.beat, frame: o.frame ?? false });
     VFX.sparkle({ t: hit + .1, at: B.toArray(), dur: .6, s: P, k: 1 }); VFX.smoke({ t: hit + .15, at: [B.x, 0, B.z], dur: .8, s: P, k: 1 });
     return { release: rel, hit };
   }
@@ -2697,10 +2641,10 @@ function createKit(THREE, renderer) {
     blending: core ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { uTime: vfxTime, uNoise: { value: noise }, uColor: { value: new THREE.Color(col) }, uCore: { value: core ? 1 : 0 }, uAlpha: { value: alpha } } }); }
   function orb(o = {}) {
     const g = new THREE.Group(), col = o.color || '#7fd4ff', add = m => { noCast(m); m.layers.enable(GLOW_LAYER); g.add(m); return m; };
-    add(new THREE.Mesh(new THREE.IcosahedronGeometry(.42, 3), orbMat(col, true, .04)));                 // core
-    add(new THREE.Mesh(new THREE.IcosahedronGeometry(.75, 3), orbMat(col, false, .12, .9)));            // crackling shell
-    add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 2), orbMat(col, false, .2, .35)));           // outer haze
-    const rings = [0, 1].map(k => { const r = add(new THREE.Mesh(new THREE.TorusGeometry(.9 + k * .18, .035, 6, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
+    add(new THREE.Mesh(new THREE.SphereGeometry(.42, 48, 32), orbMat(col, true, .04)));                 // core
+    add(new THREE.Mesh(new THREE.SphereGeometry(.75, 48, 32), orbMat(col, false, .12, .9)));            // crackling shell
+    add(new THREE.Mesh(new THREE.SphereGeometry(1.15, 48, 32), orbMat(col, false, .2, .35)));           // outer haze
+    const rings = [0, 1].map(k => { const r = add(new THREE.Mesh(new THREE.TorusGeometry(.9 + k * .18, .022, 10, 72), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })));
       r.rotation.set(k ? 1.1 : -.5, k ? .4 : 1.2, 0); return r; });
     g.visible = false; g.frustumCulled = false; world.add(noCast(g)); g.renderOrder = 3;
     const it = { g, rings, t: o.t || 0, t1: o.t1 ?? (o.t || 0) + 1, size: o.size || .3, grow: o.grow, path: o.path || ((tm, out = new THREE.Vector3()) => out.set(...(o.at || [0, 1, 0]))), prev: new THREE.Vector3() };
@@ -2727,30 +2671,29 @@ function createKit(THREE, renderer) {
     vfxCues.push({ t: o.t || 0, type: 'vfx', name, dur: o.dur || SOUNDS[name], power: o.power ?? 1 }); }
   const _hp = new THREE.Vector3();
   function headTop(r, out) { r.headPivot.getWorldPosition(out); out.y += (r.opts.height || 2.5) * r.opts.scale * .2; return out; }
-  const lights = [], shocks = [], debris = [], bolts = [];
+  const lights = [], shocks = [], debris = [];
   // hit-stop: during a stop the action freezes (camera shake keeps going), then resumes
   function warp(T) { if (hitsDirty) planImpacts(); let w = T; screenFx.forEach(f => { if (f.type === 'hitstop' && T >= f.t && T < f.t + f.dur) w = Math.min(w, f.t); }); return w; }
   function light(o = {}) { lights.push({ t: o.t || 0, dur: o.dur || .4, at: new THREE.Vector3(...(o.at || [0, 1, 0])), color: new THREE.Color(o.color || '#ffb060'),
-    i: o.intensity ?? 6, flicker: !!o.flicker, follow: o.follow, path: o.path }); }
+    i: o.intensity ?? 6, flicker: !!o.flicker, follow: o.follow, path: o.path, curve: o.curve, sway: o.sway || 0 }); }
   function updateVfx(time, realT = time) {
     if (hitsDirty) planImpacts();
-    vfxTime.value = time; updateOrbs(time);
-    bolts.forEach(B => { const k = (time - B.t) / B.dur; B.obj.visible = k >= 0 && k < 1; if (B.obj.visible) B.obj.material.opacity = 1 - k * k; });
-    scars.forEach(S => { const a = time - S.t, on = a >= 0 && a < S.life; S.d.visible = on; const h = on ? Math.max(0, 1 - a / 1.4) : 0;
-      S.hot.visible = h > 0; S.hot.material.opacity = h * h * .9; });
+    if (camera.fov !== (state.fov || 55)) { camera.fov = state.fov || 55; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();   // this frame's own camera, not the last one drawn: ripples and impact frames sit on the hit in whatever order frames are made
+    vfxTime.value = time; updateOrbs(time); updateLive(time, realT);
+    scars.forEach(S => { const a = time - S.t, on = a >= 0 && a < S.life; S.d.visible = on; S.m.uniforms.uHot.value = on ? Math.max(0, 1 - a / 1.8) ** 2 : 0; });
     // strongest active VFX light wins
     let best = 0; lights.forEach(L => { const k = (time - L.t) / L.dur; if (k < 0 || k > 1) return;
-      let I = L.i * (L.flicker ? (.75 + .25 * Math.sin(time * 37 + L.t) * Math.sin(time * 23)) * Math.min(1, k * 8) * (1 - Math.max(0, k - .85) / .15) : (1 - k) ** 2);
-      if (I > best) { best = I; if (L.path) L.path(time, U.uPLPos.value); else U.uPLPos.value.copy(L.follow ? headTop(L.follow, _hp) : L.at); U.uPLColor.value.copy(L.color); } });
+      let I = L.i * (L.curve ? L.curve(time - L.t) : L.flicker ? (.75 + .25 * Math.sin(time * 37 + L.t) * Math.sin(time * 23)) * Math.min(1, k * 8) * (1 - Math.max(0, k - .85) / .15) : (1 - k) ** 2);
+      if (I > best) { best = I; if (L.path) L.path(time, U.uPLPos.value); else U.uPLPos.value.copy(L.follow ? headTop(L.follow, _hp) : L.at); if (L.sway) { U.uPLPos.value.x += Math.sin(time * 9.1) * L.sway; U.uPLPos.value.z += Math.sin(time * 6.7 + 1) * L.sway; U.uPLPos.value.y += Math.sin(time * 12.3) * L.sway * .6; } U.uPLColor.value.copy(L.color); } });
     U.uPLI.value = best;
     // shockwave ring on screen
     const su = post.material.uniforms.uShock.value; su.set(0, 0, 0, 0);
     shocks.forEach(S => { const k = (time - S.t) / S.dur; if (k < 0 || k > 1) return; const v = S.at.clone().project(camera); if (v.z > 1) return;
       su.set(v.x * .5 + .5, v.y * .5 + .5, (1 - (1 - k) ** 3) * .55 * S.size, (1 - k) * S.power);
-      S.ring.visible = true; const r = (1 - (1 - k) ** 3) * 4 * S.size; S.ring.scale.set(r, r, 1); S.ring.material.opacity = (1 - k) * .8; });
-    shocks.forEach(S => { const k = (time - S.t) / S.dur; if (k < 0 || k > 1) S.ring.visible = false; });
+      if (!S.ring) return; S.ring.visible = true; const r = (1 - (1 - k) ** 3) * 4 * S.size; S.ring.scale.set(r, r, 1); S.ring.material.opacity = (1 - k) * .8; });
+    shocks.forEach(S => { const k = (time - S.t) / S.dur; if (S.ring && (k < 0 || k > 1)) S.ring.visible = false; });
     // debris chunks: ballistic with ground bounces, spin, settle
-    debris.forEach(D => { const t = time - D.t; D.m.visible = t >= 0 && t < D.life; if (!D.m.visible) return;
+    debris.forEach(D => { const t = time - D.t; D.m.visible = t > .004 && t < D.life; if (!D.m.visible) return;
       let x = D.p[0], y = D.p[1], z = D.p[2], vx = D.v[0], vy = D.v[1], vz = D.v[2], tt = t, bounce = 0;
       while (tt > 0 && bounce < 4) { const tHit = (vy + Math.sqrt(vy * vy + 2 * 9.8 * Math.max(0, y - D.r))) / 9.8;
         if (tt < tHit) { x += vx * tt; z += vz * tt; y += vy * tt - 4.9 * tt * tt; tt = 0; break; }
@@ -2762,9 +2705,7 @@ function createKit(THREE, renderer) {
       if (it.obj) { if (it.follow) { const r = it.follow; if (r.headPivot) { headTop(r, _hp); _hp.y -= (r.opts.height || 2.5) * .1; } else r.getWorldPosition(_hp);
           if (it.side) { const yaw = Math.atan2(camera.position.x - _hp.x, camera.position.z - _hp.z); _hp.x += Math.cos(yaw) * it.side * .16; _hp.z -= Math.sin(yaw) * it.side * .16; }
           it.m.uniforms.uOrigin.value.copy(_hp); } return; }
-      const k = ((it.kind === 'burst' ? realT : time) - it.t) / it.dur, sp = it.sprite; sp.visible = k >= 0 && k <= 1; if (!sp.visible) return;
-      if (it.kind === 'burst') { const p = it.at; sp.position.set(p[0], p[1], p[2]); const sc = it.size * (k < .25 ? .55 + k / .25 * .75 : 1.3 - (k - .25) * .5);
-        sp.scale.set(sc, sc, 1); sp.material.rotation = it.spin + k * .3; sp.material.opacity = (1 - k) ** 1.5; return; }
+      const k = (time - it.t) / it.dur, sp = it.sprite; sp.visible = k >= 0 && k <= 1; if (!sp.visible) return;
       const pos = it.follow ? headTop(it.follow, _hp) : _hp.set(...(it.at || [0, 1, 0]));
       const pop = k < .12 ? (k / .12) * 1.25 : k < .2 ? 1.25 - (k - .12) / .08 * .25 : k > .85 ? 1 - (k - .85) / .15 : 1;
       let x = pos.x, y = pos.y, z = pos.z, s = it.size * pop;
@@ -2775,12 +2716,14 @@ function createKit(THREE, renderer) {
       sp.position.set(x, y, z); sp.scale.set(s * it.aspect, s, 1); sp.material.opacity = Math.min(1, (1 - k) * 6);
     });
     // screen fx
-    const pu = post.material.uniforms; let flash = 0, chroma = 0, speed = 0, punch = 0, shake = 0, flashAt = null;
+    const pu = post.material.uniforms; pu.uHeatK.value.set(0, time, 0);
+    hazes.forEach(H => { const a = time - H.t; if (a < 0 || a > H.dur) return; const k = H.k(a) * .028; if (k <= pu.uHeatK.value.x) return; const p = H.follow ? H.follow.getWorldPosition(_hp) : _hp.set(...H.at); camera.updateMatrixWorld(); const z = camera.position.distanceTo(p); p.project(camera); if (p.z > 1 || Math.abs(p.x) > 1.6) return;
+      const m = 1 / (2 * Math.tan(camera.fov * Math.PI / 360) * z); pu.uHeat.value.set(p.x * .5 + .5, p.y * .5 + .5, H.w * m, H.h * m); pu.uHeatK.value.set(k, time, z - .4); }); let flash = 0, chroma = 0, speed = 0, punch = 0, shake = 0, flashAt = null;
     screenFx.forEach(f => { const k = (realT - f.t) / f.dur; if (k < 0 || k > 1) return; const dec = 1 - k;
       if (f.type === 'flash') { const v = dec * dec * f.amount; if (v > flash) { flash = v; pu.uFlashColor.value.set(f.color); flashAt = f.at; } }
       if (f.type === 'chroma') chroma = Math.max(chroma, dec * 6 * f.amount);
       if (f.type === 'hitstop') return;
-      if (f.type === 'speed') speed = Math.max(speed, Math.min(1, k * 6, (1 - k) * 6) * f.amount);
+      if (f.type === 'speed' && !(f.drawn && filmed())) speed = Math.max(speed, Math.min(1, k * 6, (1 - k) * 6) * f.amount);
       if (f.type === 'punch') punch = Math.max(punch, Math.sin(Math.min(1, k * 3) * Math.PI) * .14 * f.amount + (k > .33 ? dec * .06 * f.amount : 0));
       if (f.type === 'shake') shake = Math.max(shake, dec * .06 * Math.min(2, f.amount)); });
     if (state.calm) { flash = Math.min(flash * .35, .2); chroma = 0; speed *= .3; shake = 0; punch *= .4; }   // reduced motion / photosensitive-safe: ?calm=1
@@ -2789,9 +2732,10 @@ function createKit(THREE, renderer) {
     const fov = (state.fov || 55) * (1 - punch); if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
     shake = shake * shake / .06;                                                         // trauma²: big hits shake hard, small ones barely
     if (shake) { camera.position.x += Math.sin(realT * 61) * shake; camera.position.y += Math.sin(realT * 47) * shake; camera.rotation.z += Math.sin(realT * 53) * shake * .5; }
-    pu.uImpact.value = 0;
+    pu.uImpact.value = 0; pu.uLens.value = filmed() ? Math.tan(camera.fov * Math.PI / 360) : 0;
     if (!state.calm) screenFx.forEach(f => { if (f.type !== 'impactframe' || time < f.t || realT >= f.t + f.dur) return;
       let x = .5, y = .5; if (f.at) { const v = _hp.set(...f.at).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return; x = v.x * .5 + .5; y = v.y * .5 + .5; }   // hit off screen: no impact frame
+      if (f.style === 'real') { const a = (realT - f.t) / f.dur; pu.uImpact.value = a < .3 ? 4 : 5; pu.uImpactK.value = Math.max(0, (a - .3) / .7); pu.uImpactPos.value.set(x, y, f.at ? camera.position.distanceTo(_hp.set(...f.at)) + 6 : 14); pu.uImpactTint.value.set(f.tint === '#ffffff' ? '#ffd9ae' : f.tint); return; }
       const first = realT - f.t < f.dur / 2; pu.uImpact.value = f.style === 'invert' ? 2 : first ? (f.style === 'tint' ? 3 : 1) : 2;
       pu.uImpactPos.value.set(x, y, f.at ? camera.position.distanceTo(_hp.set(...f.at)) + 6 : 14); pu.uImpactTint.value.set(f.tint || '#ffffff'); });
   }
@@ -2804,9 +2748,9 @@ function createKit(THREE, renderer) {
     renderer.getClearColor(_clr); const ca = renderer.getClearAlpha(), bg = scene.background, fog = scene.fog;
     renderer.setRenderTarget(glowRT); renderer.setClearColor(0x000000, 1); renderer.clear(true, false, false);
     if (any) {
-      _res.copy(U.uRes.value); U.uRes.value.set(glowRT.width, glowRT.height); GLOW.pass.value = 1; GLOW.depth.value = rt.depthTexture; scene.background = null;
+      _res.copy(U.uRes.value); U.uRes.value.set(glowRT.width, glowRT.height); GLOW.pass.value = 1; GLOW.depth.value = rt.depthTexture; AIR.res.value.set(glowRT.width, glowRT.height); AIR.depth.value = rt.depthTexture; scene.background = null;
       camera.layers.set(GLOW_LAYER); renderer.render(scene, camera); camera.layers.set(0); camera.layers.enable(1);
-      U.uRes.value.copy(_res); GLOW.pass.value = 0; GLOW.depth.value = null; scene.background = bg;
+      U.uRes.value.copy(_res); GLOW.pass.value = 0; GLOW.depth.value = null; AIR.depth.value = null; scene.background = bg;
     }
     renderer.setClearColor(_clr, ca);
   }
@@ -2959,8 +2903,8 @@ function createKit(THREE, renderer) {
     return ctl;
   }
   // budget check: live particle buffers / counts (what game-vfx calls the effect budget); check.py prints it
-  function vfxStats() { let particles = 0, draws = 0; vfxItems.forEach(it => { if (it.obj) { draws++; particles += it.obj.geometry.attributes.position.count; } }); return { draws, particles, debris: debris.length }; }
-  function clearVfx() { mirrorHide.length = 0; vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; hits.length = 0; hitsDirty = false; scars.forEach(S => { S.d.removeFromParent(); S.hot.removeFromParent(); }); scars.length = 0; bolts.forEach(B => B.obj.removeFromParent()); bolts.length = 0; U.uPLI.value = 0; }
+  function vfxStats() { let particles = 0, draws = 0; vfxItems.forEach(it => { if (it.obj) { draws++; particles += it.obj.geometry.attributes.position.count; } }); LIVE.list.forEach(L => { particles += L.parts ? L.parts.length : 0; }); if (LIVE.list.length) draws++; return { draws, particles, debris: debris.length }; }
+  function clearVfx() { mirrorHide.length = 0; vfxItems.length = 0; screenFx.length = 0; vfxCues.length = 0; lights.length = 0; shocks.length = 0; debris.length = 0; LIVE.list.length = 0; hazes.length = 0; if (LIVE.mesh) { LIVE.mesh.removeFromParent(); LIVE.mesh.geometry.dispose(); LIVE.mesh = null; LIVE.cap = 0; } orbs.forEach(O => O.g.removeFromParent()); orbs.length = 0; hits.length = 0; hitsDirty = false; scars.forEach(S => S.d.removeFromParent()); scars.length = 0; U.uPLI.value = 0; }
   function clearCast() { cast.clear(); billboards.length = 0; rigs.length = 0; actors.length = 0; voices.length = 0; captions.length = 0; }
 
   // ---------------- nature (opt-in): noise rocks, procedural PBR maps, instanced plants, falling and still water, light shafts ----------------
@@ -3391,7 +3335,8 @@ function createKit(THREE, renderer) {
   function realAir(o, golden) {                               // the weather and life of a realistic set
     if (o.motes > 0) env.objs.push(weather('dust', { k: o.motes * 1.4, color: golden ? '#ffdca0' : undefined })); if (o.rain > 0) env.objs.push(weather('rain', { k: o.rain })); if (o.snow > 0) env.objs.push(weather('snow', { k: o.snow }));
     if (o.fireflies > 0) for (let i = 0; i < 9; i++) env.objs.push(fireflies({ at: [(i % 2 ? -1 : 1) * (2.4 + (i * 7 % 5)), .2, -26 + i * 6.3], radius: 3.4, count: Math.round(9 * o.fireflies), seed: 61 + i }));
-    if (o.wisps > 0 && !o.snow) for (let i = 0; i < 6; i++) env.objs.push(puffs({ at: [(i % 2 ? -1 : 1) * (2 + i % 3 * 2.4), .1, -24 + i * 8], radius: 3, count: Math.round(10 * o.wisps), rise: .08, drift: .9, size: 1.9, grow: 1.1, alpha: .045, life: 6, color: o.wispColor || '#d8b48c', seed: 140 + i }));
+    if (o.leaves > 0) env.objs.push(VFX.leaves({ k: o.leaves, s: 1 }));
+    if (o.wisps > 0 && !o.snow) { const L = VFX.wisps({ t: 0, s: 1, k: o.wisps, color: o.wispColor || '#d8b48c' }); env.objs.push({ removeFromParent() { const i = LIVE.list.indexOf(L); if (i >= 0) LIVE.list.splice(i, 1); } }); }
   }
   const air = { beams, motes, puffs, fireflies, halo, weather };
 
@@ -3613,17 +3558,19 @@ function createKit(THREE, renderer) {
   const tinted = m => { m.defines = { ...(m.defines || {}), USE_TINT: 1 }; return m; };
 
   // ---- petals and leaves on the wind: let go from the branches, tumble and side-slip as they fall, gather speed in gusts, land and rest ----
-  // kit.petals({ from: [[x, y, z], …] or area: [x0, z0, x1, z1] + height, count, wind: [x, z], floor, size, color, fall, life, thin, kind: 'petal' | 'leaf' })
+  // kit.petals({ from: [[x, y, z], …] or area: [x0, z0, x1, z1] + height, count, wind: [x, z], floor, size, color, fall, life, thin, kind: 'petal' | 'leaf', geo: a shape of your own, wrap: metres (keep falling around the camera) })
   function petals(o = {}) {
     const R = seeded(o.seed || 23), n = o.count ?? 160, leaf = o.kind === 'leaf', size = o.size ?? (leaf ? .09 : .045), A = [], B = [], [ax, az, bx, bz] = o.area || [-5, -5, 5, 5], W = o.wind || [.8, .25], life = o.life ?? 14;
-    const g = petalGeo({ size, cup: leaf ? .55 : .4 }).translate(0, -size * .5, 0); if (leaf) g.scale(.62, 1.25, 1);
+    const g = o.geo || petalGeo({ size, cup: leaf ? .55 : .4 }).translate(0, -size * .5, 0); if (leaf && !o.geo) g.scale(.62, 1.25, 1);
     for (let i = 0; i < n; i++) { const p = o.from ? o.from[Math.floor(R() * o.from.length)] : [ax + R() * (bx - ax), (o.height ?? 4) * (.7 + R() * .5), az + R() * (bz - az)]; A.push(p[0] + (R() - .5) * .1, p[1], p[2] + (R() - .5) * .1, R()); B.push(life * (.75 + R() * .5), (o.fall ?? (leaf ? .75 : .55)) * (.75 + R() * .5), .75 + R() * .5, R()); }
     const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; Object.entries(g.attributes).forEach(([k, a]) => ig.setAttribute(k, a)); ig.instanceCount = n;
     ig.setAttribute('aFly', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); ig.setAttribute('aFly2', new THREE.InstancedBufferAttribute(new Float32Array(B), 4));
-    const m = tinted(mat(o.color || (leaf ? '#b8752e' : '#ffd3df'), null, { thin: o.thin ?? .7, thinColor: o.thinColor || (leaf ? '#ffb04a' : '#ff9fbd'), side: THREE.DoubleSide })); m.defines.USE_FLY = 1; m.uniforms.uFlyWind = { value: new THREE.Vector3(W[0], o.floor ?? .02, W[1]) };
+    const m = tinted(mat(o.color || (leaf ? '#b8752e' : '#ffd3df'), null, { thin: o.thin ?? .7, thinColor: o.thinColor || (leaf ? '#ffb04a' : '#ff9fbd'), side: THREE.DoubleSide })); m.defines.USE_FLY = 1; m.uniforms.uFlyWind = { value: new THREE.Vector3(W[0], o.floor ?? .02, W[1]) }; m.uniforms.uFlyWrap = { value: new THREE.Vector3(0, o.wrap || 0, 0) }; m.uniforms.uFlyCam = { value: camera.position };
     const mesh = new THREE.Mesh(ig, m); mesh.frustumCulled = false; world.add(noCast(mesh)); return mesh;
   }
   // ================= end of the realism kit =================
+
+  /*@FX*/
 
   // ================= building parts (kit.parts) and the demo street: assets/sets/*.js, pasted here by scripts/build.py (runtime.kit_source) =================
   /*@SETS*/

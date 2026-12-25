@@ -22,7 +22,7 @@ A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those a
 | 8 | **Water refraction** | the bed, stones or fish bend under the ripples | `kit.clearWater`; for wet streets `kit.wet`, for a far or night mirror `kit.pool` |
 | 9 | **Caustics** | nets of light moving on the bottom of sunlit water | `kit.clearWater({ caustics })` |
 | 10 | **Subsurface scattering** | leaves, petals, paper lamps and curtains glow with the light behind them | `mat(…, { thin, thinColor })`; put the sun or a lamp behind them in at least one shot |
-| 11 | **Wind** | branches, grass, cloth and cables move, something loose drifts | `sway`, `flutter`, `kit.ambience({ wind })`, `kit.petals` |
+| 11 | **Wind** | branches, grass, cloth and cables move, something loose drifts | `sway`, `flutter`, `kit.ambience({ wind, leaves })`, `kit.petals`; smoke, fire and dust from `kit.vfx` lean with the same wind |
 | 12 | **Volumetric light** | a shaft you can see in the air, with dust in it, where there is a gap for it to come through | `kit.air.beams`, `kit.air.motes`, `kit.air.puffs`, `kit.air.halo` |
 | 13 | **Global illumination** | colour from the wall, floor or tree on whatever stands beside it; shade is tinted, never plain grey | `kit.gi({ min, max, step })` after the place, style and lamps are ready |
 | 14 | **Depth of field** | the subject sharp, something soft in front of it or behind it; wide opening shots stay sharp | per shot `dof` and `focus`, a near object at the edge of the frame |
@@ -33,7 +33,8 @@ A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those a
 - **A box.** Any wall, prop, vehicle, tree or cloud that reads as a cube, a cone or a cylinder with hard edges.
 - **An empty map.** More than about 3 m of bare ground in shot, a horizon with nothing on it, a wall with nothing against it.
 - **Flat colour.** A surface that is one even tone from edge to edge.
-- **An old effect.** Hard cones for light beams, square particles, pixel textures, a black cartoon outline.
+- **An old effect.** Hard cones for light beams, square particles, round cotton-ball puffs, a flat white flash over the whole picture, pixel textures, a black cartoon outline.
+- **An effect that doesn't move.** Fire that only flickers in brightness, smoke that slides up as one piece, sparks that fade in mid-air, dust that hangs as balls. Look at 6-10 frames 0.1-0.2 s apart. Its techniques in the list above are 4 (plenty), 10 (light through smoke), 11 (leans with the wind), 12 (soft where it meets things), 13 (its light on the surroundings) and 15.
 - **Something floating.** A gap or a missing contact shadow between a thing and what it stands on.
 - **A place seen before.** The same layout, landmark things or palette as another recent clip of this person (their earlier place cards).
 

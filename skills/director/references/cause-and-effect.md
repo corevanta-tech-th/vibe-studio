@@ -20,7 +20,7 @@ Mark every scene (every shot, in a short clip) before choosing any effect, camer
 - **All quiet is a valid clip.** Don't lift a scene because the clip "needs something".
 - The hook opens a question; it is rarely the peak.
 
-**The impact frame** (one or two drawn, high-contrast frames on the contact) is yours to ask for; the kit is not to decide it. Ask when all of these are true: the scene is the peak, there is a real contact or strike at one exact moment, and the story is heightened: action, a fight, a sport, magic, comedy with a straight face. Leave it out of grief, tenderness, documentary and everyday realism, of a contact the viewer can't see, and of the first 0.15 s after a cut. At most one per peak. When in doubt, a short stop, a small shake and dust do the same work without leaving the realistic look.
+**The impact frame** (the contact lights the whole scene for one frame, then the picture is thrown outwards from it and settles, about 0.1 s; in an anime look, one or two drawn black-and-white frames) is yours to ask for; the kit never adds one by itself. Ask when all of these are true: the scene is the peak, there is a real contact or strike at one exact moment, and the story is heightened: action, a fight, a sport, magic, comedy with a straight face. Leave it out of grief, tenderness, documentary and everyday realism, of a contact the viewer can't see, and of the first 0.15 s after a cut. At most one per peak. When in doubt, a short stop, a small shake and dust do the same work.
 
 ## 2. The event chain
 
@@ -107,10 +107,11 @@ Every link gets its own `t`, counted from the contact time in one constant (`con
 | a heavy move, a fall, a bounce | `kit.keys({…}, { mass })`, `ease: 'fall'`, `arc` (`references/animation.md`) |
 | the ground or a board gives | move the vertices of that one surface in `frameAt` by a function of `T - HIT`; or key the board's own group |
 | things nearby jump, sway, tip over | one `kit.keys` track each, starting a little later and going less far with distance |
-| dust, drops, mist | `kit.vfx('dust' \| 'spray', { t, at, scale, color })` in the colour of that ground |
+| dust, drops, mist | `kit.vfx('dust' \| 'spray', { t, at, scale, radius, color })` in the colour of that ground; `at` on the surface that was hit, `radius` = the foot of the thing |
+| fire, smoke, sparks, a blast, leaves on a gust | `kit.vfx('fire' \| 'smoke' \| 'sparks' \| 'explosion' \| 'leaves', …)`; they light the set and lean with `kit.ambience({ wind })` |
 | the camera feels it | `kit.screen('shake', { t, dur, amount })`, `amount` .3-.8, or `shake` on a keyed camera |
-| the full cinematic hit of an action story: sparks, ring, flash | `kit.impact({ t, at, power, beat, frame: false })`; too much for a sack of rice. `beat: 'climax'` on the peak, `'minor'` or `'hit'` elsewhere |
-| the impact frame the plan asks for | `frame: true` on that one hit; write `frame: false` on every other, so the choice is in the page and not left to the kit |
+| the full cinematic hit of an action story: sparks, ring, flash | `kit.impact({ t, at, power, beat })`; too much for a sack of rice. `beat: 'climax'` on the peak, `'minor'` or `'hit'` elsewhere |
+| the impact frame the plan asks for | `frame: true` on that one hit; the others get none |
 | a person notices | `rig.act(T, [[HIT + .25, pose, face], …])`, `look` |
 | what stays | leave the end value of the key in place, or `parts.grime` made visible from `HIT` on |
 | light changes inside a shot | drive `kit.U.uLight`, `uSunColor`, `uDiff`, `uAmb` or a lamp's `intensity` in `frameAt` (`kit.updateLamps()` after a lamp) |
