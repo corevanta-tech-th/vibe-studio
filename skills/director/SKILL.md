@@ -97,7 +97,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | the set's texture and life | built-in sets are dressed automatically; a custom set → `set-builder` (with `kit.dress`); name in the plan what's on the ground where the hit lands |
 | time of day, weather | `kit.buildScene(set, 'day' \| 'golden' \| 'night' \| 'rain' \| 'snow')` |
 | practicals, key light on an actor | `kit.lamp({ pos, color, intensity, dir, cone, shadow, beam })` |
-| palette, grade, film look | style: `real`, `soft`, `noir`, `clay`, `anime`, `toon`, `pastel`, `vhs`, `ps1`… |
+| palette, grade, film look | new clips default to the realistic look (vibe-video "Default look for new clips"); another style only when the person names it or a style lens they chose needs it. style: `real`, `soft`, `noir`, `clay`, `anime`, `toon`, `pastel`, `vhs`, `ps1`… |
 | shallow focus | depth of field follows the shot (`dof`) |
 | transitions: cut, whip, fade, flash | shot boundaries, `whip: ±1`, `fadeIn` / `fadeOut`, VFX flash |
 | aspect ratio | `render.py --aspect 9:16 \| 4:5 \| 1:1 \| 16:9`; one page for both 16:9 and 9:16: `?protect=9:16` |
@@ -132,3 +132,8 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 ## Vibe Studio motion graphics
 
 When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.
+
+
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

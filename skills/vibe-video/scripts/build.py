@@ -1,9 +1,10 @@
 """Inline assets/kit.js (and the Kanit caption font) into a page.
 
-Usage: python3 build.py page.src.html out.html [--voices voices.js] [--offline]
+Usage: python3 build.py page.src.html out.html [--voices voices.js] [--copy copy.json] [--offline]
 Markers in the page:
   /*@KIT*/    inside the module script — replaced by assets/kit.js (defines createKit); its /*@MODELS*/ gets assets/models/*.glb
   /*@VOICES*/ inside build() (optional) — replaced by the kit.voice(...) calls in --voices (scripts/voices.py), else nothing
+  /*@COPY*/{…}/*@END*/  the clip's words as JSON (scripts/copydeck.py); --copy replaces them after checking keys, types and list lengths
   /*@FONTS*/  inside <style> (optional) — replaced by @font-face rules for Kanit 800 (Thai + Latin)
               embedded as data URIs, so captions and signs render the same offline and in MP4 renders.
   /*@ASSETS*/{"sky": "hdri:<id>", "road": "tex:<id>", "bench": "model:<id>"}   (optional) — CC0 assets from Poly Haven /
@@ -13,12 +14,14 @@ Markers in the page:
 """
 import argparse, base64, hashlib, json, pathlib, re, sys
 from runtime import ROOT
+import copydeck
 
 root = ROOT / 'assets'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('source', type=pathlib.Path)
 parser.add_argument('output', type=pathlib.Path)
 parser.add_argument('--voices', type=pathlib.Path)
+parser.add_argument('--copy', type=pathlib.Path, help='JSON with replacement words for the page\'s /*@COPY*/ block')
 parser.add_argument('--plan', type=pathlib.Path, help='selected opening JSON')
 parser.add_argument('--offline', action='store_true', help='use only cached assets for /*@ASSETS*/, no downloads')
 args = parser.parse_args()
@@ -31,6 +34,8 @@ if args.plan:
     if not plan.get('hook', {}).get('text'):
         parser.error('plan needs a selected hook with text')
     src = src.replace('/*@PLAN*/null', json.dumps(plan).replace('<', r'\u003c'))
+if args.copy:
+    src = copydeck.apply(src, json.loads(args.copy.read_text(encoding='utf-8-sig')))
 if voices and '/*@VOICES*/' not in src:
     sys.exit('missing /*@VOICES*/ inside build()')
 m = re.search(r'/\*@ASSETS\*/\s*(\{[^{}]*\})', src)

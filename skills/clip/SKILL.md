@@ -9,6 +9,7 @@ See [the short-form walkthrough](../vibe-video/references/short-form.md) for set
 
 Run the vibe-studio pipeline in order. Keep the person informed with a task list (direct · build · check · sound · pace · render · deliver · package) and keep narration short.
 
+0. **Look:** unless another is named, the clip is realistic: vibe-video "Default look for new clips" (style `real`, subdivided smooth models, new PBR and `kit.air` effects, dense map, no box shapes).
 1. **Read the brief.** Duration (default 15–20 s), aspect (default 9:16), set and time of day, style, characters, language of captions. Infer what is missing and state the assumptions in one line; ask at most one question, only if a wrong guess would waste the render.
 2. **Direct** with the `director` skill: a compact pass — visual thesis in one line, the hook for the first 3 s (levers, first frame, line, overlay; director's `references/hooks.md`), beats, an optional director style if one was named, blocking, and a shot list of 4–8 shots — then its "Translate to vibe-video" step. Score five candidate hook lines with director's `scripts/hookscore.py` (**Score the hooks** in `references/hooks.md`) and show the **top three, numbered, with score, formula and levers**, then the shot list in a short table. Build with #1 without waiting for approval unless the user asked to approve first; if they reply with a number, swap that line into `SHOTS[0]` (and its overlay and first frame) before the final render. Never invent a number, date or name to raise a score. If the user gave an inspiration or reference animation, or says the look must feel a certain way, also run the `animation-director` skill's reference study and write its six-cue score (LIGHT, TEXTURE, DEPTH, MOTION, EFFECTS, SOUND) before building; use vibe-video as the route.
 3. **Missing location or prop?** If the plan needs a set or prop the kit doesn't have, have the `set-builder` agent build and test it first, then use the code it returns.
@@ -26,3 +27,8 @@ Finish with the clip, one line on what it shows, and one concrete next step (for
 ## Vibe Studio motion graphics
 
 When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.
+
+
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

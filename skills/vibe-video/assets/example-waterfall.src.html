@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · waterfall hut, 10 steps</title>
+<style>
+/*@FONTS*/
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0b1120;overflow:hidden;font-family:"Kanit",sans-serif}
+canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+.head{position:fixed;left:0;right:0;top:8%;display:grid;justify-items:center;gap:1.2vh;pointer-events:none;color:#fff;text-align:center;padding:0 12px}
+.num{font:800 clamp(14px,2.2vh,42px)/1 "Kanit",sans-serif;background:#ffd45a;color:#14110a;border-radius:99px;padding:.35em 1em}
+.title{font:800 clamp(24px,4.2vh,80px)/1.1 "Kanit",sans-serif;-webkit-text-stroke:.18em #101418;paint-order:stroke fill;text-wrap:balance}
+.dots{display:flex;gap:4px}.dots i{width:clamp(12px,2vh,34px);height:.6vh;min-height:4px;border-radius:2px;background:#0007}.dots i.on{background:#ffd45a}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="head"><span class="num" id="num"></span><div class="title" id="title"></div><div class="dots" id="dots"></div></div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= กระท่อมริมน้ำตก — one scene, upgraded in ten steps from plain blocks to a moonlit shot =======================
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const STEPS = ['บล็อกธรรมดา', 'Noise Displacement', 'Procedural Modeling', 'Instanced Foliage', 'PBR Materials', 'Shadow Mapping',
+  'Water Shader', 'Volumetric Light', 'Emissive Lighting', 'Particle Systems', 'Bloom + Color Grading'];
+// step n starts at AT[n]; 0 = the blockout before the first upgrade
+const DUR = 23.6;
+const AT = [0, 1.6, 3.6, 5.6, 7.6, 9.6, 11.6, 13.6, 15.6, 17.6, 19.6];
+const G = {}, swaps = [], night = [];
+let stage = -1, post, actor = null;
+
+const group = name => { const g = new THREE.Group(); g.name = name; kit.world.add(g); return (G[name] = g); };
+const put = (g, mesh, x, y, z, ry = 0) => { mesh.position.set(x, y, z); mesh.rotation.y = ry; g.add(mesh); return mesh; };
+const boxAt = (g, w, h, d, m, x, y, z) => put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m), x, y, z);
+
+function scene(variant, k) {
+  let n = 3; const R = () => (n = (n * 16807) % 2147483647) / 2147483647, r = (a, b) => a + (b - a) * R();
+  const tx = { rock: k.pbrProc('rock'), wood: k.pbrProc('wood'), slate: k.pbrProc('slate'), moss: k.pbrProc('moss') };
+  const pbr = (color, map, o = {}) => k.mat(color, map, { triplanar: true, uvScale: .45, ...o });
+  // a mesh that looks flat until step 4, then takes its PBR material
+  const dressed = (mesh, flat, real) => { mesh.material = k.mat(flat); swaps.push([mesh, mesh.material, real]); return mesh; };
+  const rockM = pbr('#e6dfcf', tx.rock, { moss: .5, uvScale: .42, damp: .9 }), wallM = pbr('#f2d6ae', tx.rock, { uvScale: .8, moss: .12, weather: .7 }), wallM2 = pbr('#d4bda0', tx.rock, { uvScale: .9, weather: .8 }), wallM3 = pbr('#bdb5a6', tx.rock, { uvScale: 1.1, moss: .35, weather: .6 }),
+    roofM = pbr('#c6cbb8', tx.slate, { moss: .75, uvScale: .7, weather: .5 }), roofM2 = pbr('#b9a893', tx.slate, { uvScale: .9, moss: .25 }), roofM3 = pbr('#9aa0a2', tx.slate, { uvScale: .8, moss: .45 }), woodM = pbr('#ffffff', tx.wood, { uvScale: .8, weather: .75 }), ironM = pbr('#4a443c', tx.rock, { uvScale: 2, weather: 1, moss: .4 }), groundM = pbr('#9dbf6a', tx.moss, { uvScale: .35 }), bankM = pbr('#8a7458', tx.rock, { moss: .8, damp: 1 });
+
+  // ---- land: plain boxes (step 0) → noise rock (step 1) ----
+  const flatL = group('flatLand'), land = group('land');
+  const cliff = [[-7.5, 4.6, -12, 8, 9.2, 4], [-.6, 4.2, -13, 6.4, 8.4, 3.6], [5, 4.8, -14, 4.6, 9.6, 3], [9.6, 4.4, -12, 5.6, 8.8, 4]];
+  cliff.forEach(([x, y, z, w, h, d], i) => { boxAt(flatL, w, h, d, k.mat('#8d8f93'), x, y, z);
+    put(land, dressed(k.rock({ size: [w * 1.08, h, d], seed: i + 1, detail: 34, rough: .24, round: .55, strata: true }), '#8d8f93', rockM), x, y, z); });
+  [[-6.6, -3.5, 9, 9], [8.6, -5, 6, 8], [-5.1, -10.5, 11.6, 3], [8.3, -10.5, 6, 3]].forEach(([x, z, w, d], i) => { boxAt(flatL, w, .7, d, k.mat('#79b35c'), x, .2, z);
+    put(land, dressed(k.rock({ size: [w, .9, d], seed: 20 + i, detail: 26, rough: .18, round: .5 }), '#79b35c', groundM), x, .12, z); });
+  for (let i = 0; i < 46; i++) {   // boulders around the water's edge
+    const side = i % 2 ? -1 : 1, z = r(-9, 9), x = side < 0 ? r(-4.4, -3.2) - Math.max(0, z - 2) * .12 : r(4.2, 5.6) - Math.max(0, z) * .08, s = r(.35, 1);
+    boxAt(flatL, s * .8, s * .55, s * .8, k.mat('#9a9ca0'), x, s * .16, z);
+    put(land, dressed(k.rock({ size: [s, s * .65, s * .9], seed: 40 + i, detail: 9, rough: .3 }), '#9a9ca0', i % 3 ? rockM : bankM), x, s * .14, z, r(0, 6)); }
+  put(land, dressed(k.rock({ size: [1.8, .62, 1.3], seed: 17, detail: 12, rough: .1 }), '#9a9ca0', rockM), .15, .14, 1.45);
+  put(land, dressed(k.rock({ size: [1.3, .7, 1.1], seed: 99, detail: 12 }), '#9a9ca0', rockM), 3.4, .1, 2.4);
+
+  boxAt(flatL, 1.8, .62, 1.3, k.mat('#9a9ca0'), .15, .14, 1.45);
+
+  // ---- the hut: a box and a wedge (step 0-1) → stones, planks and shingles built one by one (step 2) ----
+  const boxHut = group('boxHut'), hut = group('hut'), HX = -2.5, HZ = -2.2, W = 4.2, H = 2.5, D = 3, BASE = .55;
+  const softAt = (g, w, h, d, m, x, y, z) => put(g, k.softBox({ size: [w, h, d], mat: m, wobble: Math.min(w, h, d) * .06, seed: Math.floor(R() * 90) }), x, y, z);
+  const prism = (w, h, d) => k.subsurf({ verts: [[-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [0, h, -d / 2], [-w / 2, 0, d / 2], [w / 2, 0, d / 2], [0, h, d / 2]],
+    faces: [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], level: 3, crease: 2.2 });
+  const gable = (w, h, d) => { const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
+    return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .09, bevelThickness: .09, bevelSegments: 3 }).translate(0, 0, -d / 2); };
+  boxAt(boxHut, W, H, D, k.mat('#b9a58a'), HX, BASE + H / 2, HZ);
+  put(boxHut, new THREE.Mesh(gable(D + .7, 1.9, W + .5), k.mat('#a5503e')), HX, BASE + H, HZ, Math.PI / 2);
+  boxAt(boxHut, .8, 1.5, .1, k.mat('#2f6b58'), HX + .7, BASE + .75, HZ + D / 2 + .05);
+  boxAt(boxHut, .7, .7, .1, k.mat('#7fb4d8'), HX - 1, BASE + 1.3, HZ + D / 2 + .05);
+  softAt(hut, W - .3, H, D - .3, k.mat('#736a5a'), HX, BASE + H / 2, HZ);
+  const course = (len, at, ry) => { for (let row = 0, y = BASE; row < 7; row++, y += H / 7) for (let x = -len / 2 + (row % 2) * .2; x < len / 2 - .1;) {
+    const w = Math.min(r(.34, .7), len / 2 - x), m = k.rock({ size: [w * r(.86, .97), H / 7 * r(.76, .96), r(.22, .36)], seed: 200 + Math.floor(R() * 24), detail: 6, rough: .14, round: .45 });
+    const [px, pz] = at(x + w / 2); put(hut, dressed(m, ['#a68d6d', '#8f7a60', '#9c9484', '#85705a'][Math.floor(R() * 4)], [wallM, wallM2, wallM3, wallM][Math.floor(R() * 4)]), px, y + H / 14, pz, ry); x += w; } };
+  course(W, x => [HX + x, HZ + D / 2], 0); course(W, x => [HX + x, HZ - D / 2], 0);
+  course(D, x => [HX - W / 2, HZ + x], Math.PI / 2); course(D, x => [HX + W / 2, HZ + x], Math.PI / 2);
+  put(hut, dressed(prism(D - .3, 1.7, W - .3), '#7a5a40', woodM), HX, BASE + H, HZ, Math.PI / 2);   // gable ends behind the shingles
+  const run = D / 2 + .42, rise = 2.0, slope = Math.atan2(rise, run), L = Math.hypot(run, rise);
+  [1, -1].forEach(sd => { for (let row = 0; row < 10; row++) for (let x = -W / 2 - .25 + (row % 2) * .2; x < W / 2 + .2; x += .42) {
+    const t = (row + .5) / 10, m = k.softBox({ size: [.43, .12, L / 10 * 1.4], crease: 1.3, level: 2, wobble: .025, seed: row * 7 + Math.floor(x * 3) + 40 });
+    const sag = .2 * Math.max(0, Math.cos(x / (W + .5) * Math.PI)) * (.4 + t * .6), ragged = row === 0 ? r(-.16, .1) : 0;
+    m.position.set(HX + x + r(-.03, .03), BASE + H - .12 + rise * t + r(-.03, .03) - sag + ragged * .5, HZ + sd * (run * (1 - t) + ragged * .6)); m.rotation.set(sd * (slope - .1) + r(-.07, .07), r(-.1, .1), r(-.06, .06));
+    hut.add(dressed(m, R() < .5 ? '#8c3b2e' : '#a5503e', [roofM, roofM, roofM2, roofM3][Math.floor(R() * 4)])); } });
+  for (let i = 0; i < 10; i++) { const x = -W / 2 - .3 + i * (W + .6) / 9, y = BASE + H + rise - .1 - .2 * Math.max(0, Math.cos(x / (W + .5) * Math.PI)); softAt(hut, (W + .6) / 9 + .12, .17, .2, k.mat('#4a3826'), HX + x, y + r(-.02, .02), HZ); }
+  hut.add(k.shade({ at: [HX, BASE + H - .5, HZ + D / 2 + .17], size: [W, .85], strength: .72 }));
+  for (let row = 0; row < 8; row++) put(hut, dressed(k.rock({ size: [.62, .27, .62], seed: 300 + row, detail: 6, rough: .14, round: .45 }), '#8f7a60', wallM), HX - 1.3, BASE + H + .75 + row * .25, HZ - .45, r(-.1, .1));
+  hut.children.forEach(m => { const up = m.position.y - BASE; if (up > 0) m.position.x += up * .022; });   // an old wall leans a little
+  // door, windows, steps and lantern
+  const FZ = HZ + D / 2 + .15;
+  for (let i = 0; i < 4; i++) dressed(softAt(hut, .22, 1.6, .12, k.mat('#6a4a30'), HX + .42 + i * .23, BASE + .8, FZ), '#6a4a30', woodM);
+  softAt(hut, 1.15, .14, .2, k.mat('#3d2b1c'), HX + .76, BASE + 1.66, FZ);
+  const glassDay = k.mat('#4d6677'), glassLit = k.mat('#eeb05a', null, { unlit: true, noFog: true });
+  [[-1.25, .75], [-.3, .5], [1.7, .5]].forEach(([dx, w]) => { softAt(hut, w + .18, .86, .08, k.mat('#4a3826'), HX + dx, BASE + 1.35, FZ - .02);
+    const pane = softAt(hut, w, .68, .08, glassDay, HX + dx, BASE + 1.35, FZ + .02); night.push([pane, glassDay, glassLit]);
+    softAt(hut, .05, .68, .1, k.mat('#3d2b1c'), HX + dx, BASE + 1.35, FZ + .04); softAt(hut, w, .05, .1, k.mat('#3d2b1c'), HX + dx, BASE + 1.35, FZ + .04); });
+  for (let i = 0; i < 4; i++) put(hut, dressed(k.rock({ size: [1.1 - i * .08, .22, .5], seed: 320 + i, detail: 7, rough: .16, round: .4 }), '#8f8d86', rockM), HX + .76, BASE - .08 - i * .14, FZ + .35 + i * .48);
+  const lantern = (x, y, z) => { dressed(softAt(hut, .08, .7, .08, k.mat('#1c1a18'), x, y - .4, z), '#2a2621', ironM); const off = k.mat('#8a8270'), on = k.mat('#f0c276', null, { unlit: true, noFog: true });
+    const b = softAt(hut, .2, .26, .2, off, x, y, z); night.push([b, off, on]); dressed(softAt(hut, .3, .08, .3, k.mat('#1c1a18'), x, y + .17, z), '#2a2621', ironM); };
+  lantern(HX + .02, BASE + 1.45, FZ + .15); lantern(HX + 1.5, .9, 1.35);
+
+  // ---- trees: green cubes on sticks (step 0-2) → instanced trees, bushes, ferns and grass (step 3) ----
+  const cubes = group('cubes'), green = group('green');
+  const tops = [...Array(17)].map((_, i) => [-11 + i * 1.38 + r(-.3, .3), r(8.4, 9.4), r(-14.5, -11.8)]).filter(([x]) => x < 2.8 || x > 4.4);
+  tops.forEach(([x, y, z]) => { boxAt(cubes, .28, 1.6, .28, k.mat('#6b4a30'), x, y + .7, z); boxAt(cubes, 1.5, 1.5, 1.5, k.mat('#5a9a45'), x, y + 2.2, z); });
+  const into = g => { green.add(g); return g; };
+  for (let v = 0; v < 3; v++) { const mine = tops.filter((_, i) => i % 3 === v); into(k.foliage({ kind: 'tree', count: mine.length, at: i => mine[i], scale: [.55, 1.1], seed: 3 + v * 8 })); }
+  into(k.foliage({ kind: 'pine', count: 9, at: (i, R2) => i === 5 ? null : [-11 + i * 2.6 + R2() * 1.4, 8.3 + R2() * .7, -13.5 - R2() * 2], scale: [.7, 1.25], seed: 6 }));
+  into(k.foliage({ kind: 'tree', count: 6, at: i => [[-7.4, .4, -5.5], [-9, .3, -2], [8.2, .3, -6], [9.8, .3, -2], [-8.2, .3, 2.5], [6.8, .4, -8.8]][i], scale: [1.1, 1.5], seed: 4 }));
+  const onBank = (i, R2) => { const side = R2() < .58 ? -1 : 1, z = -9 + R2() * 18, x = side < 0 ? -3.6 - R2() * 5 - Math.max(0, z - 2) * .12 : 4.8 + R2() * 4;
+    return side < 0 && x > HX - W / 2 - .5 && z > HZ - D / 2 - .4 && z < HZ + D / 2 + .5 ? null : [x, .48, z]; };
+  into(k.foliage({ kind: 'grass', count: 1500, at: onBank, scale: [.5, 1.1], seed: 11 }));
+  into(k.foliage({ kind: 'fern', count: 130, at: onBank, scale: [.5, 1.1], seed: 12 }));
+  into(k.foliage({ kind: 'bush', count: 120, at: onBank, scale: [.45, 1], seed: 13 }));
+  into(k.foliage({ kind: 'bush', count: 90, at: (i, R2) => { const [x, y, z, w, h, d] = cliff[i % 4]; return [x + (R2() - .5) * w, R2() < .5 ? y + h / 2 - .2 : R2() * h, z + d / 2 + .1]; }, scale: [.5, 1.1], seed: 14 }));
+  into(k.foliage({ kind: 'grass', count: 220, at: (i, R2) => i % 2 ? [HX - 2 + R2() * 4, BASE - .1, HZ + D / 2 + .3 + R2() * .8] : null, scale: [.4, .8], seed: 15 }));
+
+  into(k.foliage({ kind: 'lily', count: 46, at: (i, R2) => { const c = [[-3.2, 4.6], [2.9, 5.4], [-1, 7.6], [4.1, 2.6], [1.2, 9.2]][i % 5]; return [c[0] + (R2() - .5) * 2.2, .055, c[1] + (R2() - .5) * 1.7]; }, scale: [.45, 1], seed: 16 }));
+  into(k.foliage({ kind: 'reed', count: 34, at: (i, R2) => { const c = [[-4.1, 3.6], [-3.8, 7.2], [4.6, 4.2], [3.9, 8]][i % 4]; return [c[0] + (R2() - .5) * 1.1, 0, c[1] + (R2() - .5) * 1.4]; }, scale: [.6, 1.25], seed: 17 }));
+  [[-3.4, 6], [3.5, 6.6], [-2.2, 9], [2.4, 3.6], [4.4, .8], [-3.7, 2.6], [1.7, 7.8]].forEach(([x, z], i) => { const s = r(.35, .8); put(green, k.rock({ size: [s, s * .5, s * .8], seed: 500 + i, detail: 9, mat: i % 2 ? rockM : bankM }), x, .02, z, r(0, 6)); });
+  [[.15, 1.45, 2.2], [-1.75, .5, 1.6], [3.4, 2.4, 1.9]].forEach(([x, z, w]) => green.add(k.shade({ at: [x, .012, z], size: [w * 1.3, w], flat: true, strength: .55 })));
+
+  into(k.foliage({ kind: 'grass', count: 90, at: (i, R2) => { const x = (R2() - .5) * (W + .3), t = R2() < .7 ? R2() * .12 : R2() * .9; return [HX + x, BASE + H - .14 + rise * t - .2 * Math.max(0, Math.cos(x / (W + .5) * Math.PI)) * (.4 + t * .6), HZ + run * (1 - t)]; }, scale: [.18, .42], seed: 18 }));
+  into(k.foliage({ kind: 'fern', count: 26, at: (i, R2) => [HX - W / 2 + R2() * W, BASE - .12, HZ + D / 2 + .18 + R2() * .2], scale: [.25, .55], seed: 19 }));
+
+  // ---- water: a flat blue sheet (step 0-5) → mirror pool and falling water (step 6) ----
+  const flatW = group('flatWater'), water = group('water'), FX = 2.9, FZW = -11.6, blue = k.mat('#6ec6dc', null, { unlit: true });
+  boxAt(flatW, 14, .04, 24, blue, .5, .01, 2); boxAt(flatW, 2.1, 9, .1, k.mat('#a5e4ee', null, { unlit: true }), FX, 4.5, FZW + .9);
+  water.add(k.pool({ size: [24, 30], at: [.5, 3], splash: [FX, FZW + 3.1] }));
+  water.add(k.waterfall({ top: [FX, 9.3, FZW + .6], width: 2.2, height: 9.3, out: 2.5 }));
+  water.add(k.waterfall({ top: [FX - .95, 9.05, FZW + .7], width: .7, height: 9.05, out: 2.1 }));
+  [[-1.25, 8.95, .6, .8], [1.3, 9, .6, .9], [.25, 8.85, .7, .35], [-1.7, .1, 3, .9], [1.75, .1, 3.1, 1]].forEach(([dx, y, dz, s], i) => put(land, dressed(k.rock({ size: [s, s * .7, s], seed: 600 + i, detail: 9 }), '#8d8f93', rockM), FX + dx, y, FZW + dz, r(0, 6)));
+
+  // ---- light and air: all kit.air (depth-aware, lit by the scene) ----
+  const A = k.air, into2 = (name, list) => { const g = group(name); list.forEach(o => g.add(o)); return g; };
+  const day = A.beams({ from: [-12, 17, -3], to: [1.5, 0, -1], color: '#ffe2a0', count: 7, spread: 6, strength: .16 });
+  const moonB = A.beams({ from: [11, 19, -9], to: [-1, 0, 0], color: '#9dbcff', count: 6, spread: 5, strength: .115, seed: 23 });
+  into2('airDay', [day, A.motes({ beams: day, count: 260, strength: .45 })]);
+  into2('airNight', [moonB, A.motes({ beams: moonB, count: 260, strength: .5, seed: 54 })]);
+  into2('mist', [A.puffs({ at: [FX, .2, FZW + 3.1], radius: 1.5, count: 70, rise: .5, size: 1.5, alpha: .24 })]);
+  into2('particles', [
+    A.puffs({ at: [HX - 1.3, BASE + H + 2.9, HZ - .45], radius: .08, count: 34, rise: .85, drift: .28, size: .55, grow: 2.2, alpha: .3, life: 3.6, color: '#c6c9d1', seed: 61 }),
+    A.puffs({ at: [FX, .15, FZW + 3.2], radius: 1.6, count: 110, rise: 1.3, size: .4, grow: .6, alpha: .4, life: 1.3, seed: 71 }),
+    ...[[-4.2, .3, 1], [1.2, .2, 2.5], [5.4, .4, -1], [-1, 1.6, -4]].map((at, i) => A.fireflies({ at, radius: 2, count: 12, seed: 80 + i }))]);
+  into2('halos', [...[[-3.75, 1.9], [-2.8, 1.9], [-.8, 1.9]].map(([x, y]) => A.halo({ at: [x, y, HZ + D / 2 + .35], radius: .8, strength: .2 })),
+    A.halo({ at: [HX + .02, BASE + 1.45, HZ + D / 2 + .45], radius: .7, strength: .32 }), A.halo({ at: [HX + 1.5, .9, 1.5], radius: .6, strength: .3 }),
+    A.halo({ at: [6.2, 15, -40], radius: 4.2, color: '#b9c9ff', strength: .45 })]);
+
+  // sky domes (day, night with stars) and the moon
+  const sky = (top, low, stars) => { const t = k.tex(2048, 1024, g => { const gr = g.createLinearGradient(0, 0, 0, 560); gr.addColorStop(0, top); gr.addColorStop(1, low); g.fillStyle = gr; g.fillRect(0, 0, 2048, 1024);
+      if (stars) { g.fillStyle = '#dfe8ff'; for (let i = 0; i < 700; i++) { g.globalAlpha = .15 + R() * R() * .55; g.beginPath(); g.arc(R() * 2048, R() * 480, R() < .04 ? 1.1 : .55, 0, 6.283); g.fill(); } g.globalAlpha = 1; } });
+    t.userData.linear = true; t.magFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.SphereGeometry(170, 24, 12), k.mat('#ffffff', t, { unlit: true, noFog: true, side: THREE.BackSide })); kit.world.add(k.noCast(m)); return m; };
+  const moonTex = k.tex(512, 256, g => { g.fillStyle = '#e9e6d6'; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 260; i++) { const big = i < 14; g.globalAlpha = big ? .16 : .1; g.fillStyle = big || R() < .7 ? '#77786f' : '#ffffff'; g.beginPath(); g.ellipse(R() * 512, 40 + R() * 176, big ? 18 + R() * 34 : 2 + R() * 7, big ? 14 + R() * 24 : 2 + R() * 7, R() * 3, 0, 6.283); g.fill(); } });
+  moonTex.userData.linear = true; moonTex.magFilter = THREE.LinearFilter;
+  G.skyDay = sky('#6fa0d8', '#dbeaf2'); G.skyNight = sky('#050a1c', '#203158', true);
+  G.moon = new THREE.Mesh(new THREE.SphereGeometry(2.1, 48, 32), k.mat('#bdbaa9', moonTex, { unlit: true, noFog: true })); G.moon.position.set(6.2, 15, -40); G.moon.scale.setScalar(.6); kit.world.add(G.moon);
+  return { fog: '#c4d8e4', outdoor: false };
+}
+
+function setStage(s) {
+  if (s === stage) return; stage = s;
+  const show = (name, on) => { G[name].visible = on; };
+  const dark = s >= 8, U = kit.U;
+  show('flatLand', s < 1); show('land', s >= 1); show('boxHut', s < 2); show('hut', s >= 2); show('cubes', s < 3); show('green', s >= 3);
+  swaps.forEach(([m, flat, real]) => { m.material = s >= 4 ? real : flat; });
+  show('flatWater', s < 6); show('water', s >= 6);
+  show('airDay', s >= 7 && !dark); show('airNight', s >= 7 && dark); show('mist', s >= 7); show('particles', s >= 9); show('halos', dark);
+  show('skyDay', !dark); show('skyNight', dark); show('moon', dark);
+  night.forEach(([m, off, on]) => { m.material = dark ? on : off; });
+  U.uShadow.value = s >= 5 ? .8 : 0;
+  U.uLight.value.set(...(dark ? [.45, .8, .35] : [-.6, .7, .45])).normalize();
+  U.uSunColor.value.set(dark ? '#a5b9e8' : '#fff0d2'); U.uSky.value.set(dark ? '#51618f' : '#d2e4ff'); U.uGround.value.set(dark ? '#1c2036' : '#9a8a66');
+  U.uDiff.value = dark ? .42 : .9; U.uAmb.value = dark ? .3 : .46;
+  U.uFogColor.value.set(dark ? '#14213f' : '#c4d8e4'); U.uFogNear.value = s >= 7 ? 16 : 40; U.uFogFar.value = s >= 7 ? 70 : 200;
+  kit.clearLamps();
+  if (dark) {
+    kit.lamp({ pos: [-2.5, 1.9, .2], color: '#ffad52', intensity: 9, range: 9, bulb: false, dir: [0, -.45, 1], cone: 80, shadow: true });
+    kit.lamp({ pos: [-2.5, 2.2, .1], color: '#ffad52', intensity: 2.5, range: 6, bulb: false });
+    kit.lamp({ pos: [-.1, 1.1, 1.45], color: '#ffc06a', intensity: 4, range: 7, bulb: false });
+  }
+  const pu = post.material.uniforms;
+  pu.uBloom.value = 0; pu.uGlow.value = 0; pu.uFilmic.value = 0; pu.uVig.value = 0; pu.uSat.value = 1; pu.uContrast.value = 1;
+  pu.uShTint.value.set(1, 1, 1); pu.uHiTint.value.set(1, 1, 1);
+  kit.grade(s >= 10 ? { bloom: .55, threshold: .74, exposure: 1.1, contrast: 1.07, sat: .98, vignette: .38, grain: .025, shadows: [.9, .97, 1.1], highlights: [1.1, 1.01, .88] } : null);
+  $('num').textContent = s ? s + ' / 10' : '0 / 10'; $('title').textContent = STEPS[s];
+  $('dots').innerHTML = STEPS.slice(1).map((_, i) => `<i class="${i < s ? 'on' : ''}"></i>`).join('');
+}
+
+function frameAt(T) {
+  kit.runShots(SHOTS, T);
+  setStage(AT.filter(a => a <= T).length - 1);
+  if (actor) actor(T, stage);
+}
+// one camera for the whole clip with a very slow push in, so every step is compared like for like
+const SHOTS = [{ t: [0, DUR], dof: 0, keys: kit.keys({ 0: { pos: [.3, 6.2, 19], look: [-.55, 3.5, -3], lens: 38, ease: 'linear' }, [DUR]: { pos: [.3, 5.9, 17.8], look: [-.55, 3.4, -3], ease: 'linear' } }, { smooth: true }) }];
+
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+kit.buildScene(scene, 'day'); kit.applyStyle('real'); post = kit.post;
+if (Q.has('stage')) { const s = +Q.get('stage'); AT.fill(1e9); for (let i = 0; i <= s; i++) AT[i] = 0; }   // ?stage=4 holds one step
+/*@CAST*/   // a page that adds a character sets actor = (T, stage) => { … } here
+kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'calm' });
+}
+</script>
+</body>
+</html>

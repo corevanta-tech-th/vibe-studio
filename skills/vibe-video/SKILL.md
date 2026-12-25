@@ -22,6 +22,8 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `assets/example-weight.src.html` | 10 s weight & keyframes demo: heavy crate vs light ball dropped together, walk-stop lean, crouch-hop-land, keyed camera with impact shake and a smooth crane. **Template for anything that moves with weight.** |
 | `assets/example-rain.src.html` | 11 s rainy night in the soi: lamps (one casting shadows), wet street with puddle reflections and rain ripples, puddle-level camera, side-lit close shot, crane. **Template for night and rain.** |
 | `assets/example-terrain.src.html` | 12 s experimental procedural walk (`gait: true`) over street, 5 stairs, a landing and a ramp down (only `pos` keyed; feet find the steps). Template for anyone walking on stairs, ramps or platforms. |
+| `assets/example-waterfall.src.html` | 23.6 s moonlit waterfall hut built up in 10 labelled steps: noise rocks, instanced plants, procedural PBR, water, light shafts, bloom. **Template for dense natural maps** (`?stage=4` holds one step). |
+| `assets/example-realism.src.html` | 17.5 s, five techniques before and after: water refraction, caustics, global illumination, light through petals, petals on the wind. **Template for ponds, blossom trees and bounce light** (`?tech=gi&off=1`). Before and after pictures: the repository README, "Realism examples". |
 | `assets/example-shots.src.html` | reel of every composed shot (WS, two-shot, MCU low + push, OTS, Dutch CU 85 mm, worm + orbit, ECU, dolly zoom) with `shot: {...}` and no camera numbers; open with `?guides=1` |
 | `assets/example-hdri.src.html` | 8 s real-light demo: a Poly Haven HDRI as sun + sky light + backdrop (`kit.environment`), scanned asphalt (`kit.surface`) and a CC0 model (`kit.model`); `?env=0` compares with the kit's own light. **Template for photoreal skies and CC0 assets.** |
 | `assets/example-textures.src.html` + `texture-library.json` | 14 s walk past one panel per texture category (wood, brick, stone, metal, fabric, ground, wall, roof, floor, road) and brick next to its hand-painted `~paint` version. **Template for dressing a set with library textures.** |
@@ -30,10 +32,13 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 **Scripts**
 | file | what it does |
 |---|---|
-| `scripts/build.py` | pastes kit.js (`/*@KIT*/`), the Kanit font (`/*@FONTS*/`) and CC0 assets (`/*@ASSETS*/`) into a page → one self-contained HTML (`--voices voices.js`, `--offline`) + `<out>.credits.txt` |
+| `scripts/build.py` | pastes kit.js (`/*@KIT*/`), the Kanit font (`/*@FONTS*/`) and CC0 assets (`/*@ASSETS*/`) into a page → one self-contained HTML (`--voices voices.js`, `--copy copy.json`, `--offline`) + `<out>.credits.txt` |
 | `scripts/cc0.py` | CC0 assets from Poly Haven and ambientCG: `search hdri sunny`, `fetch hdri:<id>`; downloads once into a cache, turns an HDRI into sun + sky light + backdrop, textures into colour/normal/roughness, models into one GLB. Curated library: `library [wood …]` lists 50 CC0 textures in 10 categories (`tex:lib:<category>/<name>`), `prefetch` downloads them for offline builds, `sheet out.png` draws a contact sheet to pick by eye; `~paint` makes any texture hand-painted |
-| `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet |
-| `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`) |
+| `scripts/check.py` | headless render; `--views "t=2|t=8&style=toon"` → screenshots + `sheet.png` contact sheet + `measurements.json` (SHA-256, luma, renderer); `--passes wire,normals` adds bare-structure views, `--repeat` requires a frozen frame to draw identically twice |
+| `scripts/copydeck.py` | the clip's words as one JSON block (`const COPY = /*@COPY*/{…}/*@END*/`): `--dump` → edit → `build.py --copy`; refuses a replacement with other keys, types or list lengths (`assets/example-office.src.html` shows it) |
+| `scripts/verify_mp4.py` | after every render: frame count, fps, size, h264 / yuv420p / bt709, stereo audio of matching length; `render.py` calls it and exits nonzero on a mismatch |
+| `scripts/pack_preview.py` | built page → one offline HTML with Play / timeline (audio is the clock, Three.js inlined); `--audio track.wav` embeds a small MP3 |
+| `scripts/render.py` | **MP4 export, Remotion only**: builds the soundtrack from the page's cues, then Remotion draws every frame on the GPU (H.264 1080×1920, `--ss 2`, + `--audio`, `--sfx`, `--draft`, `--mb 4` motion blur, `--overwrite`; refuses an existing output name) |
 | `scripts/soundtrack.py` | soundtrack from page cues + logged events (engines: earshot, sfxwright, builtin); `render.py --sfx --audio-skill <path>` uses the audio skill instead (in the vibe-studio plugin it sits next to this skill: `../audio`) (loudness target, QC, stems) |
 | `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
 | `scripts/musiclib.py` | With --sfx, VIBE_MUSIC_LIB or --music-lib selects music by shot mood (calm, tense, action, fun/light, sad), falling back to kit.run mood. Adjacent equal moods continue. --music overrides. See .music-files.json for sources. Rebuild older HTML for shot moods. |
@@ -51,6 +56,17 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `references/audio.md` | sound layers, triggers, engines, Openverse licensing |
 
 Also: `assets/fonts/` (Kanit 500 and 800 Thai+Latin, OFL) and `assets/remotion-addon/` (optional, see the end).
+
+## Default look for new clips
+
+Unless the person names another look, every **new** clip and set is realistic. Template: `assets/example-waterfall.src.html`.
+
+- Style `real`; realism wins over stylised choices (true scale, material variation and wear, contact shadows, restrained bloom and grade). If it costs render time, take it and say how long it took.
+- **No boxy, hard-edged shapes.** Model from a simple cage with `kit.subsurf` / `kit.softBox` / `kit.rock` (subdivision surface, smooth shading, creases where wood, stone or frames must stay readable).
+- New materials: `kit.pbrProc` or CC0 PBR from the library; effects from `kit.air` + `kit.grade` (not the older beam, particle and bloom effects).
+- Light and water that behave: `kit.gi` for porches, rooms and anything beside a strong colour, `kit.clearWater` for ponds and streams seen from above (`kit.pool` for a far or night mirror), `thin` on leaves, petals and paper with the sun behind them, `kit.petals` when there is wind (references/api.md "Realism kit").
+- Dense maps: `kit.undergrowth` / `kit.foliage` (references/api.md "Dense nature").
+- Old looks (`ps1`, `n64`, `soft`, `toon` …) stay available when asked for by name. Existing clips and examples are not restyled.
 
 ## Workflow
 
@@ -83,6 +99,8 @@ Also: `assets/fonts/` (Kanit 500 and 800 Thai+Latin, OFL) and `assets/remotion-a
    - Lip-sync is checked on recorded Thai narration (mouth wide on the loudest frame, closed in pauses), English TTS and the Thai draft TTS.
 
 ## Rules that bite
+
+- New maps follow "Default look for new clips"; existing built-in sets stay as they are.
 
 - Everything goes through `kit.mat()` (one shader). A MeshStandardMaterial ignores every style switch. Real-world assets too: `kit.environment` / `kit.surface` / `kit.pbr` / `kit.model` feed the same shader (references/api.md "Real-world CC0 assets"); never add GLTFLoader, RGBELoader or PMREM.
 - Need a material (wood, brick, rusty metal, cloth, roof tiles…)? Take it from the library first: `python3 scripts/cc0.py library` → `"wall": "tex:lib:brick/red"` in `/*@ASSETS*/` → `kit.pbr(ASSETS.wall, { fallback: '#9c4a36' })` or `kit.surface('wood', …)`. For toon, paper or painted styles (Arcane-like) add `~paint` so a photo texture doesn't fight the drawn look.
@@ -123,4 +141,9 @@ npx remotion studio src/index.ts                                 # timeline prev
 
 ## Motion graphics
 
-For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot.
+For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot. Pick one [motion personality](references/motion-personality.md) per video (`kit.run({motion:'premium'})`) so every entrance, pop and caption shares one easing set.
+
+
+## Connected episodes
+
+For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

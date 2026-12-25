@@ -62,6 +62,10 @@ def note(f, d, decay=3.0, harm=(1, .35, .12)):
     tt = np.arange(int(d * SR)) / SR; env = np.exp(-tt * decay) * np.minimum(1, tt / .008)
     return env * sum(h * np.sin(2 * np.pi * f * (k + 1) * tt) for k, h in enumerate(harm))
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+def bell(f, d, decay=2.6):   # struck bell: inharmonic partials that die at different rates, brightened by a fast-fading FM attack
+    tt = np.arange(int(d * SR)) / SR; fm = 1.8 * np.exp(-tt * 9) * np.sin(2 * np.pi * f * 3.5 * tt)
+    body = sum(g * np.exp(-tt * decay * k) * np.sin(2 * np.pi * f * r * tt + fm) for r, g, k in ((1, 1, 1), (2.76, .5, 1.6), (5.4, .26, 2.4), (8.93, .12, 3.4)))
+    return body * np.minimum(1, tt / .003) * .7
 
 # ---------------- music ----------------
 music = np.zeros(N)
@@ -150,7 +154,7 @@ def earshot(sid, extra=()):
 L = int(.38 * SR); tt = np.arange(L) / SR
 B = {'whoosh': np.concatenate([bp(rng.standard_normal(L), 300 + 2500 * k / 8, 900 + 4000 * k / 8)[k * L // 8:(k + 1) * L // 8] for k in range(8)]) * np.sin(np.pi * tt / tt[-1]) ** 1.5,
      'hit': note(60, .5, 9, (1, .4)) * 1.4, 'swish': bp(rng.standard_normal(int(.18 * SR)), 1500, 6000) * np.sin(np.pi * np.arange(int(.18 * SR)) / int(.18 * SR)) ** 2, 'pop': note(1320, .07, 55, (1, .3)), 'impact': note(48, .7, 6, (1, .5, .2)) * 1.5 + bp(rng.standard_normal(int(.7 * SR)), 80, 900) * np.exp(-np.arange(int(.7 * SR)) / SR * 8) * .6,
-     'sting': note(hz(72), .9, 3, (1, .3)) + np.pad(note(hz(79), .7, 3, (1, .3)), (int(.12 * SR), int(.9 * SR)))[:int(.9 * SR)]}
+     'sting': bell(hz(72), 1.1) + np.pad(bell(hz(79), .9), (int(.12 * SR), int(1.1 * SR)))[:int(1.1 * SR)]}
 EAR = {'swish': ('swish/soft', []), 'whoosh': ('whoosh_fast/whip', ['--dur', '0.6', '--apex', '0.3']), 'hit': ('cut_hit/punch', []), 'pop': ('ui_pop/soft', []),
        'impact': ('impact/punch', ['--dur', '1.2']), 'sting': ('mallet/flourish', [])}
 used = set()

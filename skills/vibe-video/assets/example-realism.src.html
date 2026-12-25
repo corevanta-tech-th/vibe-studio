@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vibe-video · realism kit, before and after</title>
+<style>
+/*@FONTS*/
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0b1120;overflow:hidden;font-family:"Kanit",sans-serif}
+canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+.head{position:fixed;left:0;right:0;top:8%;display:grid;justify-items:center;gap:1.2vh;pointer-events:none;color:#fff;text-align:center;padding:0 12px}
+.state{font:800 clamp(14px,2.2vh,42px)/1 "Kanit",sans-serif;background:#fff;color:#14110a;border-radius:99px;padding:.35em 1em}
+.state.on{background:#ffd45a}
+.title{font:800 clamp(24px,4.2vh,80px)/1.1 "Kanit",sans-serif;-webkit-text-stroke:.18em #101418;paint-order:stroke fill;text-wrap:balance}
+.clean .head{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="head"><span class="state" id="state"></span><div class="title" id="title"></div></div>
+<script type="module">
+import * as THREE from 'three';
+{
+/*@KIT*/
+// ======================= realism kit: five techniques, each in a small set of its own, first without it and then with it =======================
+// ?tech=refraction|caustics|gi|sss|wind holds one technique · &off=1 shows it switched off · &clean=1 hides the labels
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
+const kit = createKit(THREE, renderer);
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const DUR = 17.5, EACH = 3.5, HALF = 1.3;                    // per technique: 1.3 s before, then after
+const TECHS = [['refraction', 'Water Refraction'], ['caustics', 'Caustics'], ['gi', 'Global Illumination'], ['sss', 'Subsurface Scattering'], ['wind', 'Wind Simulation']];
+const P = {}, fish = [];
+if (Q.has('clean')) document.body.classList.add('clean');
+
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const put = (parent, mesh, x, y, z, ry = 0) => { mesh.position.set(x, y, z); mesh.rotation.y = ry; parent.add(mesh); return mesh; };
+
+// ---- a koi: lofted body, thin fins that let light through, swimming by bending the spine ----
+function koi(k, seed, paint) {
+  const R = seeded(seed), N = 256, H = 128, D = new Uint8Array(N * H * 4), spots = [...Array(9)].map((_, i) => [.06 + i * .095 + R() * .05, .25 + (R() - .5) * .3, .035 + R() * .07, i % 4 === 2 ? '#1d1a1c' : paint]);
+  const c = new THREE.Color(), white = new THREE.Color('#efe6da');
+  for (let y = 0; y < H; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / H; c.copy(white);
+    for (const [a, b, r, col] of spots) { const du = u - a, dv = Math.min(Math.abs(v - b), 1 - Math.abs(v - b)) * .8, w = r * (1 + .35 * Math.sin(Math.atan2(dv, du) * 3 + a * 9)); if (Math.hypot(du, dv) < w) c.set(col); }
+    const sc = .9 + .1 * Math.sin(x * .55 + (y >> 2 & 1) * 1.57) * Math.sin(y * .8), belly = .82 + .18 * Math.sin(v * 6.283);
+    const s = c.clone().convertLinearToSRGB(); D.set([s.r * 255 * sc * belly, s.g * 255 * sc * belly, s.b * 255 * sc * belly, 255], (y * N + x) * 4); }
+  const tx = new THREE.DataTexture(D, N, H); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true;
+  const pos = [], uv = [], idx = [], nu = 28, nv = 18, wid = t => .085 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .9 + .07)), .75) * (1 - t * .45), tall = t => wid(t) * 1.18;
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const t = i / nu, a = j / nv * Math.PI * 2; pos.push((.5 - t) * .62, Math.sin(a) * tall(t), Math.cos(a) * wid(t)); uv.push(t, j / nv); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + 1, d = a + nv + 1; idx.push(a, d, b, b, d, d + 1); }
+  const mk = (p, u, f, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(f); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.userData = { rest: Float32Array.from(p), noGi: true }; return me; };
+  const G = new THREE.Group(), finM = k.mat('#c9a48c', null, { thin: .35, side: THREE.DoubleSide }), body = mk(pos, uv, idx, k.mat('#ffffff', tx, { side: THREE.DoubleSide }));
+  const fan = (root, tips) => { const C = new THREE.CatmullRomCurve3(tips.map(q => new THREE.Vector3(...q))); tips = [...Array(15)].map((_, i) => C.getPoint(i / 14).toArray()); const p = [...root], f = []; tips.forEach(q => p.push(...q)); for (let i = 1; i < tips.length; i++) f.push(0, i, i + 1); return mk(p, new Array(p.length / 3 * 2).fill(0), f, finM); };
+  G.add(body, fan([-.27, 0, 0], [[-.47, .1, 0], [-.44, .06, .012], [-.38, .015, 0], [-.38, -.015, 0], [-.44, -.06, -.012], [-.47, -.1, 0]]), fan([.02, .085, 0], [[.0, .15, .004], [-.05, .155, 0], [-.1, .13, 0], [-.13, .075, 0]]),
+    fan([.16, -.03, .06], [[.13, -.05, .17], [.09, -.055, .18], [.05, -.05, .15], [.08, -.04, .07]]), fan([.16, -.03, -.06], [[.13, -.05, -.17], [.09, -.055, -.18], [.05, -.05, -.15], [.08, -.04, -.07]]));
+  G.userData.swim = (T, ph) => G.children.forEach(m => { const A = m.geometry.attributes.position, r = m.userData.rest; for (let i = 0; i < A.count; i++) { const x = r[i * 3], b = Math.max(0, .2 - x); A.setZ(i, r[i * 3 + 2] + Math.sin(T * 4.2 + ph + x * 7) * b * b * .22); } A.needsUpdate = true; m.geometry.computeVertexNormals(); });
+  return G;
+}
+
+// ---- a sakura bough: limbs that fork into thinner, bent ones; flowers sit along the twigs ----
+function bough(k, parent, seed, from, dir, len, r0, depth, barkM) {
+  const R = seeded(seed), spots = [], limbs = [];
+  const limb = (p, v, L, r, d) => { const pts = [p.clone()], n = 6; let q = p.clone(), w = v.clone();
+    for (let i = 0; i < n; i++) { w.add(new THREE.Vector3(R() - .5, (R() - .42) * .8, R() - .5).multiplyScalar(.42)).normalize(); q = q.clone().addScaledVector(w, L / n); pts.push(q);
+      if (d < depth && i > 0 && R() < .8) limb(q, w.clone().add(new THREE.Vector3(R() - .5, R() * .7 - .2, R() - .5).multiplyScalar(1.7)).normalize(), L * (.42 + R() * .22), r * (1 - i / n * .5) * .55, d + 1);
+      if (d >= depth - 1) for (let j = 0; j < (d === depth ? 26 : 9); j++) { const o = new THREE.Vector3(R() - .5, R() - .4, R() - .5).normalize(), e = q.clone().addScaledVector(w, -R() * L / n).addScaledVector(o, .03 + R() * .07 + r); spots.push([e.x, e.y, e.z, o.x, o.y, o.z]); } }
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 1, d ? 7 : 12), A = g.attributes.position, seg = d ? 8 : 13;
+    for (let i = 0; i < A.count; i++) { const t = Math.floor(i / seg) / 18, c = new THREE.CatmullRomCurve3(pts).getPointAt(Math.min(1, t)), s = r * (1 - t * .55) * (1 + .1 * Math.sin(i % seg / (seg - 1) * 12.566 + t * 9) + .07 * Math.sin(t * 60)); A.setXYZ(i, c.x + (A.getX(i) - c.x) * s, c.y + (A.getY(i) - c.y) * s, c.z + (A.getZ(i) - c.z) * s); }
+    g.computeVertexNormals(); limbs.push(put(parent, new THREE.Mesh(g, barkM), 0, 0, 0)); };
+  limb(new THREE.Vector3(...from), new THREE.Vector3(...dir).normalize(), len, r0, 0); return spots;
+}
+
+function scene(variant, k) {
+  const tri = (c, kind, o = {}) => k.mat(c, k.pbrProc(kind), { triplanar: true, ...o }), group = n => { const g = new THREE.Group(); g.name = n; k.world.add(g); return (P[n] = g); };
+  const stone = tri('#cfc8ba', 'rock', { uvScale: .7, moss: .55, damp: .8 }), bark = tri('#d8c8bc', 'bark', { uvScale: 1.7 }), turf = new THREE.Color(1.15, .8, 1.35);
+
+  // 1-2: a corner of a koi pond (around x = 0)
+  const pond = group('pond');
+  P.water = k.clearWater({ size: [6.4, 5.2], depth: .75, bank: 5, waves: .4, clarity: 4.5, color: '#3b8a7a', seed: 4 }); pond.add(P.water);
+  P.mirror = k.pool({ size: [7.2, 5.9], splash: [90, 90] }); pond.add(P.mirror);          // the kit's older water: a mirror you can't see into
+  [[-2.7, -1.9, 1.1, .7], [-1.7, -2.5, .8, .5], [2.5, -2.2, 1.3, .8], [3.1, -.9, .8, .5], [-3.3, .4, .9, .55], [1.1, -2.8, .7, .4], [3.0, 1.6, 1, .55]].forEach(([x, z, w, h], i) => put(pond, k.rock({ size: [w, h, w * .8], seed: 11 + i, detail: 20, rough: .2, round: .6, mat: stone }), x, h * .12, z, i));
+  [[-.9, .5, .5], [1.2, -.7, .42], [.3, 1.4, .34], [-1.5, -.9, .4]].forEach(([x, z, w], i) => put(pond, k.rock({ size: [w, w * .5, w * .8], seed: 31 + i, detail: 12, rough: .16, round: .8, mat: tri('#a89c8a', 'sand', { uvScale: 1.2 }) }), x, P.water.userData.heightAt(x, z) + w * .15, z, i * 2));
+  const land = (i, R) => { const x = (R() - .5) * 13, z = -4.6 + R() * 8.6; return Math.hypot(x / 3.5, z / 2.9) < 1.06 ? null : [x, P.water.userData.heightAt(x, z) - .02, z]; };
+  [['grass', 1300, [.35, .8]], ['fern', 60, [.35, .7]], ['bush', 34, [.5, 1.1]]].forEach(([kind, count, scale], i) => pond.add(k.foliage({ kind, count, scale, at: land, seed: 8 + i })));
+  [['#e2571e', 3, 0], ['#d8401c', 8, 2.4], ['#f08a24', 21, 4.2]].forEach(([c, s, ph]) => { const f = koi(k, s, c); pond.add(f); fish.push([f, ph]); });
+
+  // 3: a shaded porch corner beside sunlit red lacquer and grass (around x = 40)
+  const porch = group('porch'), px = 40, rough = k.pbrProc('sand').userData.pbr, plaster = k.mat('#ece5d8', null, { triplanar: true, normalMap: rough.normal, roughMap: rough.rough, uvScale: .9, normalScale: .3 }), red = k.mat('#b5443a'), wood = tri('#d9b48a', 'wood', { uvScale: .7 });
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(26, 26, 40, 40).rotateX(-Math.PI / 2), tri(turf, 'moss', { uvScale: .45 })); put(porch, lawn, px, 0, 0);
+  const soft = (w, h, d, m, x, y, z, c = 1.8) => put(porch, k.softBox({ size: [w, h, d], mat: m, crease: c, wobble: .006, level: 2, seed: Math.round(x * 7 + y * 3 + 90) }), px + x, y, z);
+  soft(5.2, 3.3, .22, plaster, 0, 1.6, -2.1, 3); soft(.2, 3.1, 3.3, red, -1.75, 1.55, -.45, 3);
+  soft(5.6, .16, 1.9, wood, 0, 3.2, -1.5, 3); for (let i = 0; i < 7; i++) soft(.72, .1, 3.3, wood, -2.2 + i * .74, .1, -.5, 2.4);
+  soft(.2, 3.1, .2, red, 2.35, 1.6, -.65, 2.2);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.42, 48, 32), k.mat('#f1ece2')); put(porch, ball, px - .85, .57, -1.15);
+  put(porch, k.rock({ size: [.75, .5, .6], seed: 5, detail: 24, rough: .16, round: .7, mat: tri('#b7ada0', 'sand', { uvScale: 1 }) }), px + .55, .34, -1.2, 1);
+  porch.add(k.foliage({ kind: 'grass', count: 1100, scale: [.35, .75], seed: 5, at: (i, R) => { const x = (R() - .5) * 14, z = -1 + R() * 7; return x > -3 && x < 2.9 && z < 1.5 ? null : [px + x, 0, z]; } }));
+  P.gi = k.gi({ min: [px - 3.4, -.2, -2.9], max: [px + 3.4, 3.6, 3], step: .55, rays: 160, bounces: 3 });
+
+  // 4-5: a flowering bough against the sun (around x = 80)
+  const tree = group('tree'), tx = 80; const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), tri(turf, 'moss', { uvScale: .45 })); put(tree, ground, tx, 0, -8);
+  const spots = [...bough(k, tree, 7, [tx - 2.3, 1.9, -.2], [1, .22, .1], 3.8, .075, 2, bark), ...bough(k, tree, 29, [tx + 2.4, 2.9, -.9], [-1, -.12, .2], 2.6, .05, 2, bark)];
+  P.flowers = k.blossoms({ at: spots, size: .03, parent: tree, seed: 4 }); P.petals = k.petals({ from: spots, count: 2200, wind: [-.28, .12], floor: .03, size: .028, life: 10, fall: .42 }); tree.add(P.petals);
+  tree.add(k.foliage({ kind: 'tree', count: 34, scale: [1, 1.8], seed: 9, at: (i, R) => [tx - 20 + i * 1.2 + R(), -.3, -24 - R() * 14] }));
+  tree.add(k.foliage({ kind: 'grass', count: 1500, scale: [.3, .7], seed: 6, at: (i, R) => [tx + (R() - .5) * 16, 0, -16 + R() * 14] }));
+  return { fog: '#bfd6e8', outdoor: true, fogScale: 1, light: { sun: [-.34, .62, -.52], sunColor: '#fff0d6', sky: '#cfe2ff', ground: '#8f9a70' } };
+}
+
+const hold = Q.get('tech');
+function frameAt(T) {
+  const i = hold ? TECHS.findIndex(t => t[0] === hold) : Math.min(TECHS.length - 1, Math.floor(T / EACH)), local = T - (hold ? 0 : i * EACH), on = hold ? !Q.has('off') : local >= HALF, name = TECHS[i][0], U = kit.U;
+  const place = i < 2 ? 'pond' : i < 3 ? 'porch' : 'tree'; ['pond', 'porch', 'tree'].forEach(n => P[n].visible = n === place);
+  const clear = name === 'caustics' || on; P.water.userData.top.visible = clear; P.mirror.visible = !clear; U.uReflOn.value = place === 'pond' ? 1 : 0; U.uCausK.value = name === 'caustics' && on ? 1 : 0;
+  U.uLight.value.set(...(place === 'porch' ? [.72, .5, .5] : [-.34, .62, -.52])).normalize();
+  U.uDiff.value = place === 'porch' ? .72 : .95;
+  U.uGiOn.value = name === 'gi' && on ? 1 : 0;
+  P.flowers.material.uniforms.thinK.value = P.petals.material.uniforms.thinK.value = name === 'sss' && !on ? 0 : .75; P.petals.visible = name === 'wind' && on; P.flowers.material.uniforms.flutterK.value = name === 'wind' && !on ? 0 : 1;
+  fish.forEach(([f, ph], j) => { const a = T * .32 * (j % 2 ? -1 : 1) + ph, r = 1.05 + j * .3; f.position.set(Math.cos(a) * r * 1.25 - .1, -.26 - j * .05, Math.sin(a) * r * .8 + .35); f.rotation.y = -a + (j % 2 ? Math.PI / 2 : -Math.PI / 2); f.userData.swim(T, ph); });
+  kit.runShots(SHOTS[place], T);
+  $('title').textContent = TECHS[i][1]; $('state').textContent = on ? 'หลัง' : 'ก่อน'; $('state').className = 'state' + (on ? ' on' : '');
+}
+const VIEW = { pond: { pos: [.5, 3.3, 5.1], look: [0, -.35, .1], lens: 40 }, porch: { pos: [40.5, 1.7, 4.6], look: [39.35, 1.3, -1], lens: 40 }, tree: { pos: [80.3, 1.75, 3.1], look: [80.25, 2.25, -.6], lens: 45 } };
+const SHOTS = Object.fromEntries(Object.entries(VIEW).map(([n, v]) => [n, [{ t: [0, DUR], dof: .15, keys: kit.keys({ 0: v }) }]]));   // fixed cameras: before and after compare like for like
+
+addEventListener('resize', () => kit.resize());
+await document.fonts.load('800 20px Kanit').catch(() => {});
+kit.ambience({ clouds: 0, birds: 0, motes: 0, wind: .8 }); kit.buildScene(scene, 'day'); kit.applyStyle('real');
+kit.post.material.uniforms.uHiTint.value.set(1.02, 1, .97); kit.post.material.uniforms.uSat.value = 1.02;
+kit.U.uDiff.value = .95; kit.U.uAmb.value = .42;
+kit.run({ duration: DUR, frame: frameAt, shots: [{ t: [0, DUR] }], mood: 'calm' });
+window.kitProbe = () => P.gi.stats;
+}
+</script>
+</body>
+</html>
