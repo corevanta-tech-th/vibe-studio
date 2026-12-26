@@ -97,7 +97,7 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 
 | Skill | What it does |
 |---|---|
-| `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
+| `/clip` | One command: place → direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
 | `director` | Subtext, the energy of each scene and what follows from each event, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles with starting numbers, scores the finished piece on a 10-point delivery check; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
 | `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, two impact frames, Thai captions and voices |

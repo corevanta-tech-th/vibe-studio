@@ -109,7 +109,7 @@ Write the choice in the director's book as one line per moment: `4.2 s, the box 
 
 ## 4. Asking the kit for it
 
-Every link gets its own `t`, counted from the contact time in one constant (`const HIT = 4.2`), never typed by hand twice. The kit already does nearly all of this:
+Every link gets its own `t`, counted from the contact time in one constant (`const HIT = 4.2`), never typed by hand twice. The pace check follows such constants and sums of them. The kit already does nearly all of this:
 
 | In the plan | vibe-video |
 |---|---|

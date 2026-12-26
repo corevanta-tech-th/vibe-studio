@@ -6,7 +6,7 @@
 
 | layer | source | trigger |
 |---|---|---|
-| music | `--music` file (Openverse) or procedural lo-fi loop, chords/tempo by `kit.run({mood})`: light · tense · sad | whole clip, follows fades |
+| music | `--music` file (Openverse), your mood folders (`--music-lib`), or the built-in loops: calm · light · fun · tense · action · sad · epic | `kit.run({mood})` for the clip; a `mood` on a shot changes it on that cut, a shot without one goes back to the clip's; follows fades. A mood with no music is named in the log and plays `light` |
 | ambience | by set: soi/city traffic, forest birds, office air-con, canyon/site wind; quieter at night | whole clip |
 | swish | earshot `swish/soft` | every plain cut, peak on the cut frame |
 | whoosh | earshot `whoosh_fast/whip` (apex 0.3 s) | shots with `whip`, apex on the cut |

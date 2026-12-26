@@ -5,10 +5,22 @@ Fifteen techniques. There is no example scene to match: a clip is good enough wh
 Give every item one of three marks, with the shot it was seen in:
 
 - **seen**: you can point at it in a frame (`t=4.2 s, moss on the north side of the wall`). Having called the function is not enough.
-- **not here**: the place has nothing it applies to (no water, no wind indoors). Say why in a few words.
+- **not here**: the place has nothing it applies to (no water, no bare ground or wind indoors), or the style can't draw it (see below). Say which in a few words.
 - **missing**: it applies and can't be seen. That is a fix, not a note.
 
-A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those apply to every place.
+## What must be seen
+
+A clip ships with nothing missing among these. The rest are marked too, but only count where the place and the style have them.
+
+| Style | Everywhere | Also outdoors |
+|---|---|---|
+| `real` (the default) | 2, 4, 5, 6, 7, 13, 14, 15 | 1 |
+| `noir` | the same, with 13 "not here" (black and white) and 15 read as clear steps from black to white | 1 |
+| `soft`, `clean`, `pastel`, `clay` | 2, 4, 7, 14, 15 | 1 |
+| `toon`, `anime` | 2, 4, 15 | 1 |
+| `ps1`, `n64`, `gameboy`, `vhs` | 2, 4, 15 | 1 |
+
+Outdoors is any place with ground, earth or rock in shot; a room, a shop or a car is not. An indoor clip that looks out on a garden needs 1 for the part that is seen.
 
 | # | Technique | What the frame must show | How in the kit |
 |---|---|---|---|
@@ -39,4 +51,9 @@ A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those a
 - **Something floating.** A gap or a missing contact shadow between a thing and what it stands on.
 - **A place seen before.** The same layout, landmark things or palette as another recent clip of this person (their earlier place cards).
 
-These are faults unless the person asked for that look by name (`ps1`, `n64`, `toon` …).
+A style asked for by name excuses only what that style is made of:
+
+- `ps1`, `n64`, `gameboy`, `vhs`: a box, a toy among real things (the size still counts), flat colour, pixel textures and square particles.
+- `toon`, `anime`: flat colour and the black outline. `clean`, `clay`, `pastel`, `soft`: flat colour.
+
+An empty map, a wrong size, an effect that doesn't move, something floating and a place seen before are faults in every style.

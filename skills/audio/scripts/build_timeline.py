@@ -33,7 +33,7 @@ def build(brief, work, lines_file=None):
         n[0] += 1; k = f'{prefix}{n[0]:03d}'; assets[k] = spec; return k
     m = brief.get('music')
     if m:
-        spec = {k: v for k, v in m.items() if k in ('path', 'licence', 'attribution', 'source', 'openverse')} or {'generate': {'engine': 'builtin', 'kind': 'music', 'duration': dur, **{k: v for k, v in m.items() if k in ('mood', 'tempo', 'sections', 'energy', 'seed')}}}
+        spec = {k: v for k, v in m.items() if k in ('path', 'licence', 'attribution', 'source', 'openverse')} or {'generate': {'engine': 'builtin', 'kind': 'music', 'duration': dur, **{k: v for k, v in m.items() if k in ('mood', 'moods', 'tempo', 'sections', 'energy', 'seed')}}}
         events.append({'asset': add_asset(spec, 'music'), 'start': m.get('start', 0), 'end': m.get('end', dur), 'category': 'music', 'gain_db': m.get('gain_db', 0), 'loop': True, 'fade_out': m.get('fade_out', 1.0), 'fade_in': m.get('fade_in', 0)})
     amb = brief.get('ambience')
     if amb:

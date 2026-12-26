@@ -7,6 +7,8 @@ whips, captions, VFX cues, logged footsteps and impacts — and gets a mixed WAV
     python3 mix_audio.py work/timeline.json clip.mix.wav
 (vibe-video's render.py does all of this when given --audio-skill <path to this skill>.)
 """
+import moodloops
+
 SURF = {'soi': 'stone', 'city': 'stone', 'office': 'wood', 'forest': 'grass', 'canyon': 'gravel', 'site': 'gravel'}
 AMB = {'soi': 'city', 'city': 'city', 'office': 'office', 'forest': 'forest', 'canyon': 'wind', 'site': 'wind'}
 VFX = {   # vibe cue name → list of (kind, align, gain_db, extra)
@@ -24,7 +26,10 @@ def to_brief(C):
     B = {'duration': dur, 'target': 'shorts', 'music': {'mood': C.get('mood', 'light'), 'fade_out': .8},
          'ambience': {'type': AMB.get(name, 'wind'), 'variant': var},
          'sfx': [], 'footsteps': [], 'fades': []}
-    cues = C.get('cues', []); caps = [c for c in cues if c['type'] == 'caption']
+    cues = C.get('cues', [])
+    moods = moodloops.runs(cues, B['music']['mood'], dur)
+    if len(moods) > 1: B['music']['moods'] = [{'start': a, 'mood': m} for a, _, m in moods]      # a shot's own mood starts on its cut
+    caps = [c for c in cues if c['type'] == 'caption']
     for c in cues:
         t = c['t']
         if c['type'] == 'cut' and not (c.get('black') and not c.get('whip')): B['sfx'].append({'kind': 'whoosh' if c.get('whip') else 'swish', 'start': t, 'align': 'peak', 'gain_db': -4 if c.get('whip') else -8})

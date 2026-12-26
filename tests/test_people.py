@@ -51,6 +51,17 @@ class People(unittest.TestCase):
         cls.page.route('**/three.module.js', lambda r: r.fulfill(path=str(THREE), content_type='text/javascript'))
         cls.page.goto(cls.built.as_uri() + '?render=1'); cls.page.wait_for_function('window.vibe?.ready', timeout=90000)
 
+    def test_the_page_can_add_its_own_style_and_pose(self):          # what api.md "Extending in the page" promises
+        r = self.at(.2, '''(() => { const before = kit.state.style;
+          kit.STYLES.dusk = { ...kit.STYLES.real, label: 'DUSK', sat: .95, shTint: [.8, .85, 1.15] }; kit.applyStyle('dusk'); kit.render(.2);
+          const style = kit.state.style; kit.applyStyle(before);
+          mali.act(.2, [[0, 'idle']]); const y = () => { mali.root.updateMatrixWorld(true); return mali.L.arm.el.getWorldPosition(new kit.THREE.Vector3()).z; };
+          const rest = y(); mali.L.arm.sh.rotation.x = -1.2; mali.L.arm.el.rotation.x = -1.4;
+          return { style, moved: Math.abs(y() - rest), joints: ['hips', 'torso', 'headPivot'].every(j => mali[j]) && !!mali.R.leg.hp && !!mali.R.leg.kn }; })()''')
+        self.assertEqual((r['style'], r['joints']), ('dusk', True))
+        self.assertGreater(r['moved'], .1)
+        self.assertEqual(self.errors, [])
+
     def at(self, t, js):
         return self.page.evaluate(f'(() => {{ vibe.setTime({t}); return {js}; }})()')
 

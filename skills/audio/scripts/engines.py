@@ -18,6 +18,7 @@ meta always carries engine, source and licence so export_audio.py can write the 
 import hashlib, json, os, pathlib, shlex, shutil, subprocess, sys, tempfile
 import numpy as np
 import audiolib as A
+import moodloops
 
 SR = A.SR
 HERE = pathlib.Path(__file__).resolve().parent
@@ -70,34 +71,12 @@ BUILTIN = {   # kind -> f(rng, spec) -> mono array (peak normalised later)
 }
 
 def _music(rng, spec):
-    """Procedural loop by mood (light / tense / sad / epic / calm), optional tempo, with sections that change energy."""
-    dur = float(spec.get('duration', 20)); N = int(dur * SR) + SR; out = np.zeros(N)
-    P = {'light': (96, [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], True),
-         'tense': (84, [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], True),
-         'sad':   (72, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], False),
-         'epic':  (110, [[50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64], [45, 52, 57, 61]], True),
-         'calm':  (68, [[60, 64, 67, 72], [65, 69, 72, 76], [62, 65, 69, 72], [55, 59, 62, 67]], False)}
-    bpm0, prog, drums = P.get(spec.get('mood', 'light'), P['light']); bpm = float(spec.get('tempo', bpm0)); beat = 60 / bpm; bar = beat * 4
+    """Procedural loop by mood (moodloops.MOODS), optional tempo, with sections that change energy and `moods` that change the mood itself."""
+    dur = float(spec.get('duration', 20)); N = int(dur * SR)
+    plan = moodloops.runs([{'type': 'cut', 't': float(m['start']), 'mood': m['mood']} for m in spec.get('moods', [])], spec.get('mood', 'light'), dur)
     sections = spec.get('sections') or [{'start': 0, 'energy': spec.get('energy', .6)}]
     energy = lambda t: max([s for s in sections if s['start'] <= t] or sections[:1], key=lambda s: s['start'])['energy']
-    def place(snd, at, g):
-        i = int(at * SR); j = min(N, i + len(snd))
-        if j > i: out[i:j] += snd[:j - i] * g
-    kick = _note(55, .35, 14, (1,)) * np.linspace(1.6, .6, int(.35 * SR)) ** 2
-    hat = A.hp(rng.standard_normal(int(.05 * SR)), 7000) * np.exp(-np.arange(int(.05 * SR)) / SR * 90)
-    b, t0 = 0, 0.0
-    while t0 < dur:
-        ch = prog[b % len(prog)]; e = energy(t0)
-        for m in ch: place(_note(hz(m), bar * 1.05, 1.1, (1, .5, .2, .08)), t0, .1)
-        place(_note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), t0, .22); place(_note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), t0 + beat * 2, .18)
-        for k in range(8):
-            if rng.random() < .2 + .35 * e: place(_note(hz(ch[k % len(ch)] + 12), beat * .6, 6, (1, .2)), t0 + k * beat / 2, .045)
-        if drums and e > .3:
-            for k in range(4):
-                if k in (0, 2): place(kick, t0 + k * beat, .16 * min(1.3, e + .4))
-                if e > .5: place(hat, t0 + k * beat + beat / 2, .18)
-        t0 += bar; b += 1
-    return A.lp(out, 6000)[:int(dur * SR)]
+    return moodloops.bed(plan, N, rng, SR, spec.get('tempo'), energy)
 
 def _ambience(rng, spec):
     dur = float(spec.get('duration', 20)); N = int(dur * SR); t = np.arange(N) / SR; w = rng.standard_normal(N); kind = spec.get('type', 'city'); out = np.zeros(N)

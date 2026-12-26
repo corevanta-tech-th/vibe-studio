@@ -155,7 +155,7 @@ def main(argv=None):
     clip, tl_path, queries = opt('--clip'), opt('--timeline'), opt('--queries')
     clip_said = hook_said = ''
     if clip:
-        src = cr.load_page(clip)
+        src = cr.load_page(clip); cr.say_unread(src)
         tl = cr.timeline(tl_path) if tl_path else None
         clip_said = cr.clip_text(src, tl)
         caps = (tl['captions'] if tl and tl['captions'] else cr.plain_caption_times(cr.shots(src)))

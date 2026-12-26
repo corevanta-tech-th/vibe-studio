@@ -17,7 +17,7 @@ Write this before any code, next to the clip as `<clip>.place.md`. Fifteen lines
 - Near / middle / far: <what stands at each depth>
 - Worn: <where paint, metal and floor are worn, and by what>
 - Moves: <what the wind, water or machines move>
-- Techniques to show: <checklist number → shot>
+- Techniques to show: <checklist number → shot; filled in once the shot list exists>
 - Checked: <after the contact sheet: seen / not here / missing, with times>
 ```
 

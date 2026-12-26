@@ -18,6 +18,8 @@ prints what a viewer of a vertical feed would hit, in clip order:
             read comfortably on a phone; a heuristic, set it with --cps)
   CUT       a caption that runs across a cut by more than a few frames
   PAYOFF    the climax impact before 60 % of the runtime spends the payoff too early
+  PAGE      shots, impacts and overlays whose time can't be read from the source (numbers, constants such
+            as HIT and sums of them can), so nothing is left out without a word
   VOICE     words in SHOTS that no voice line says: once a page has a voice they do not appear
   LOOP      the last line does not answer the first (no bookend), or a fade-out ends a clip that
             Shorts and TikTok will loop straight back into frame one
@@ -36,8 +38,8 @@ WIDE = {'ews', 'ws'}
 
 
 def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=3.6):
-    S = cr.shots(page_src)
-    C = cr.cues(page_src)
+    page = cr.read(page_src)
+    S, C = page['shots'], page['cues']
     caps = tl['captions'] if tl and tl['captions'] else cr.plain_caption_times(S)
     timing = 'voice timeline' if tl and tl['captions'] else 'shot spans (no timeline: run voices.py and pass --timeline for real timing)'
     silent = []
@@ -52,8 +54,19 @@ def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=3.6):
     def add(level, kind, at, msg):
         found.append(dict(level=level, kind=kind, at=None if at is None else round(at, 2), msg=msg))
 
+    lost = [u for u in page['unread'] if u['kind'] == 'shot']
+    if lost:
+        add('FAIL', 'PAGE', None, f"{len(lost)} of {len(S) + len(lost)} shots left out, their times can't be read: "
+                                  + '; '.join(f"shot {u['n']} ({u['src']})" for u in lost)
+                                  + '. The results below miss them. Write the times as numbers, constants or sums of them (HIT, HIT + .4, CUT[1], T.hit)')
+    for u in page['unread']:
+        if u['kind'] != 'shot':
+            add('WARN' if u['beat'] == 'climax' else 'NOTE', 'PAGE', None,
+                f"a kit.{'motion.caption' if u['kind'] == 'caption' else u['kind']} at a time this can't read ({u['src']}); "
+                + ('so the climax was not checked for coming too early' if u['beat'] == 'climax' else 'it is not counted below'))
     if not S:
-        add('FAIL', 'PAGE', None, 'no SHOTS array with literal times found; is this a vibe-video page?')
+        if not lost:
+            add('FAIL', 'PAGE', None, 'no SHOTS array with times found; is this a vibe-video page?')
         return dict(duration=0, shots=0, findings=found, timing=timing)
 
     for c in silent:
