@@ -11,7 +11,7 @@ The person can fill this in, or send any part of it:
 ตัวละคร (ชื่อ อายุ นิสัย วิธีพูด): [คนที่ 1] [คนที่ 2]
 ```
 
-**Fill every blank yourself and don't ask back**: story, names, ages, personalities, ways of speaking. A script with no length given is 30 s; a clip keeps the length in its own brief.
+**Fill every blank yourself and don't ask back**: story, names, ages, personalities, ways of speaking. A script with no length given is for a 30 s clip; a clip keeps the length in its own brief. That is the length of the clip with its pauses and actions, not 30 s of talk.
 
 ## A voice for each character, before any line
 
@@ -35,9 +35,9 @@ Write one line per character: age, personality, and how they talk. Decide what s
 
 One line for the scene, the voices, then the script: `**name:** line`, with actions in parentheses on their own lines.
 
-## Example (about 14 s of speech plus the actions, estimated, not recorded)
+## Example (for a 30 s clip)
 
-The morning one of two roommates moves out.
+The morning one of two roommates moves out. The speech is about 14 s by estimate (not recorded); the rest of the 30 s is pauses and action.
 
 - **มายด์ (22):** ขี้เกรงใจ กลัวความเงียบ พูดเร็ว ยาว เปลี่ยนเรื่องกลางประโยค ติด "แบบ" กับ "คือ"
 - **ต้น (23):** ใส่ใจแต่ไม่บอก พูดทีละไม่กี่คำ ไม่ลงท้ายสุภาพ คุยแต่เรื่องสิ่งของ
