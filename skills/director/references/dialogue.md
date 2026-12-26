@@ -1,6 +1,21 @@
-# Dialogue that sounds like people
+# Dialogue and narration that sound like people
 
-Load this when characters speak: a dialogue script ("เขียนบทพูด"), or a clip whose brief gives characters lines or asks for dialogue. These rules are for what characters say. Narrator lines follow [sound-and-dialogue.md](sound-and-dialogue.md) "Voice-over".
+Load this when anyone speaks: a clip's narrator (every clip has one by default), a dialogue script ("เขียนบทพูด"), or a clip whose brief gives characters lines or asks for dialogue. The narrator follows "The narrator" below. Everything from "The brief" to "Check before handing it over" is for what characters say.
+
+## The narrator
+
+A friend telling you what happened, not someone reading an announcement.
+
+1. **Short sentences.** One thing each, some longer, some shorter.
+2. **Spoken Thai** (or the clip's language as people say it). "แล้วก็", "คือ", "นั่นแหละ", a few, not on every line.
+3. **Don't repeat the picture.** Say what the eye can't see.
+4. **Don't name a feeling.** Tell what the person did instead.
+5. **Leave a gap** before the line that matters. The first line still comes by about 1 s ([hooks.md](hooks.md)).
+
+- Reads like a report: "ต้นรู้สึกเสียใจมากที่มายด์ต้องย้ายออกไป"
+- Sounds like a person: "หม้อใบนั้นฝาหลวม ต้องกดสองที... สี่ปีมานี้ มายด์ไม่เคยกดเองเลย"
+
+With an AI voice, make one sentence at a time, which keeps the timing in your hands: one `lines.json` entry per sentence, and a later `"t"` for a gap. Timing, density and music under the voice stay as in [sound-and-dialogue.md](sound-and-dialogue.md) "Voice-over".
 
 ## The brief
 

@@ -43,7 +43,7 @@ class DirectorSkill(unittest.TestCase):
             with self.subTest(doc=doc.parent.name):
                 self.assertIn('references/dialogue.md', doc.read_text(encoding='utf-8'))
         dialogue = (DIRECTOR / 'references/dialogue.md').read_text(encoding='utf-8')
-        for heading in ('## The rules', '## Check before handing it over', '## Into a vibe-video clip'):
+        for heading in ('## The narrator', '## The rules', '## Check before handing it over', '## Into a vibe-video clip'):
             self.assertIn(heading, dialogue)
 
     def test_director_paths_resolve(self):
