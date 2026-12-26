@@ -32,6 +32,7 @@ A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those a
 
 - **A box.** Any wall, prop, vehicle, tree or cloud that reads as a cube, a cone or a cylinder with hard edges.
 - **An empty map.** More than about 3 m of bare ground in shot, a horizon with nothing on it, a wall with nothing against it.
+- **A toy among real things.** A person with a pixel face, facets or box hands (rig `block`, `psx`, `paper`, or `look: 'pixel'`) in a realistic place, or a person whose size is wrong: next to a 2.1 m door an adult's head is about 40 cm below the top.
 - **Flat colour.** A surface that is one even tone from edge to edge.
 - **An old effect.** Hard cones for light beams, square particles, round cotton-ball puffs, a flat white flash over the whole picture, pixel textures, a black cartoon outline.
 - **An effect that doesn't move.** Fire that only flickers in brightness, smoke that slides up as one piece, sparks that fade in mid-air, dust that hangs as balls. Look at 6-10 frames 0.1-0.2 s apart. Its techniques in the list above are 4 (plenty), 10 (light through smoke), 11 (leans with the wind), 12 (soft where it meets things), 13 (its light on the surroundings) and 15.

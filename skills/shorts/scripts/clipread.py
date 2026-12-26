@@ -116,6 +116,10 @@ def cues(page_src):
 
 
 def timeline(path):
+    """voices.py's timeline.json, or None when no voice has been made yet (the callers then time captions by shot span and say so)."""
+    if not path or not os.path.exists(path):
+        print(f'no voice timeline at {path}: run voices.py for the narrator first (clip skill, Sound). Timing by shot span for now.', file=sys.stderr)
+        return None
     d = json.load(open(path, encoding='utf-8'))
     caps = sorted(d.get('captions', []), key=lambda c: c['start'])
     return dict(duration=float(d.get('duration', 0) or 0), captions=caps, tracks=d.get('tracks', []))

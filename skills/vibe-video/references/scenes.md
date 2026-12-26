@@ -44,7 +44,7 @@ kit.buildScene(PLACE, 'golden'); kit.applyStyle('real');
 **Order of work.** Finish each layer before the next one, and look at a still after 2, 4 and 6.
 
 1. **Ground.** `kit.plane(w, d, M('soil' | 'turf' | 'asphalt' | 'paver' …), x, y, z, [1, 1], [segX, segZ])`, then move its vertices: camber, ruts, a dip towards the ditch. The edge of a path or a field is never a ruler line. Big rock: `kit.rock({ size, strata: true })`.
-2. **Structure** at true size (door 2.1 m, storey 3 m, step 17 cm, seat 45 cm), put together the way it is built: boards nailed one by one, sheets of iron overlapping on rafters, posts on footings. Cut the openings out; don't paint windows on a wall.
+2. **Structure** at true size (door 2.1 m, storey 3 m, step 17 cm, seat 45 cm; people come out 1.7 m by themselves in a `real: true` place, `height` for a child or a tall one), put together the way it is built: boards nailed one by one, sheets of iron overlapping on rafters, posts on footings. Cut the openings out; don't paint windows on a wall.
 3. **Trim and joints**: frames, sills, skirting, brackets, bolts, pipes, cables. This is where a rounded edge catches light.
 4. **The three landmark things**, modelled with the most care. They carry the close shots.
 5. **Things people use and leave behind**, in depth: near the lens, around the action, along the back. Repeat small things with a loop and vary turn, size and tint.
@@ -67,13 +67,15 @@ The parts, materials and their options are listed in [api.md](api.md) "Building 
 
 ## Camera shots
 
-| shot | offset from character (x, y, z) | use |
+For raw `cam`/`look` shots around a 1.7 m person (the default in a `real: true` place). For the 2.5-unit people of a retro place multiply by 1.5. Composed `shot: {...}` frames need none of this: they measure the rig.
+
+| shot | offset from character (x, y, z), metres | use |
 |---|---|---|
-| follow ¾ front | (2.2, 1.9, 4.4) | default walking |
-| low hero | (-0.4, 0.5, 2.6), look at head | reactions, faces |
-| high behind | (5.5, 4.5, -5) | establishing / scale |
-| wide establishing | (0, 12, -25) slow dolly forward | open each act |
-| macro prop | 0.6 from the prop, fov 35 | detail (thermometer, crack) |
+| follow ¾ front | (1.5, 1.3, 3.0) | default walking |
+| low hero | (-0.3, 0.35, 1.8), look at head | reactions, faces |
+| high behind | (3.7, 3.1, -3.4) | where we are, scale; second shot or later |
+| wide establishing | (0, 8, -17) slow dolly forward | shows the place once the hook has landed; never the first shot of a vertical clip |
+| macro prop | 0.4 from the prop, fov 35 | detail (thermometer, crack) |
 | whip pan | rotate yaw 70–90° in 4–6 frames between two shots | transition |
 
 Camera lerp 0.08 per frame for smooth follow; hard switch for cuts.
@@ -82,9 +84,9 @@ Camera lerp 0.08 per frame for smooth follow; hard switch for cuts.
 
 ```
 #  sec   shot            action                         caption words
-1  0–3   wide establish  canyon, pipe, hero walks in    "This engineer..."
-2  3–5   low hero        smug face                      "...builds it crooked"
-3  5–7   whip → rival    rival angry face, steam         "His rival laughs"
+1  0–2   cu, low         smug face, wrench in hand      "This engineer..."
+2  2–5   wide            canyon, the pipe is crooked    "...builds it crooked"
+3  5–7   whip → rival    rival angry face, steam        "His rival laughs"
 ```
 
 Each row → one entry in `SHOTS` (`{t:[a,b], cam:[from,to], look:[from,to], whip, shake, caps:[…]}`) and the matching branch in `frameAt(T)`.

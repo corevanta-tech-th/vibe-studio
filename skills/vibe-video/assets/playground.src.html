@@ -64,7 +64,7 @@ let chars = [], t0 = performance.now();
 const $ = id => document.getElementById(id);
 function cast() {
   kit.clearCast(); chars = [];
-  if (S.lineup) kit.RIGS.forEach((rig, i) => chars.push(kit.makeCharacter({ rig, ...LOOKS[i] }).at((i - (kit.RIGS.length - 1) / 2) * 2, 0)));
+  if (S.lineup) kit.RIGS.forEach((rig, i) => chars.push(kit.makeCharacter({ rig, ...LOOKS[i] }).at((i - (kit.RIGS.length - 1) / 2) * 1.35, 0)));
   else chars.push(kit.makeCharacter({ rig: S.rig, ...LOOKS[0], body: Q.get('body') || 'male' }).at(0, 0));
   t0 = performance.now();
 }
@@ -107,10 +107,10 @@ renderer.setAnimationLoop(now => {
   const t = frozen ? +frozen : (now - t0) / 1000; curT = t;
   if (S.fx !== 'none' && (fxStart < -1 || t - fxStart > 3.2 || t < fxStart)) spawnFx(frozen ? 0 : t);
   chars.forEach(c => { c.talk(S.talk); c.pose(S.pose, t); c.face(S.face); });
-  const a = frozen ? (S.lineup ? 0 : .5) : t * .25, r = S.lineup ? 14 : 4.2, y = S.lineup ? 2.4 : 1.9;
+  const a = frozen ? (S.lineup ? 0 : .5) : t * .25, r = S.lineup ? 9.5 : 2.9, y = S.lineup ? 1.65 : 1.3;
   kit.camera.position.set(Math.sin(a) * r * (S.lineup ? .25 : 1), y, Math.cos(a) * r);
-  kit.camera.lookAt(0, S.lineup ? 1.3 : 1.35, 0);
-  kit.dof({ focus: [0, S.lineup ? 1.3 : 1.35, 0] });      // focus where the camera looks
+  kit.camera.lookAt(0, S.lineup ? .9 : .92, 0);
+  kit.dof({ focus: [0, S.lineup ? .9 : .92, 0] });      // focus where the camera looks
   kit.render(t);
 });
 }

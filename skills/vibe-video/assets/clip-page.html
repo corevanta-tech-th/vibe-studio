@@ -33,7 +33,7 @@ const Q = new URLSearchParams(location.search), cap = document.getElementById('c
 const PLACE = (variant, k) => { throw new Error('Write PLACE from the place card first (references/scenes.md)'); };
 // PLACE.setName = 'forest';   // sound and wind of the nearest kind: city (street), office (indoors), forest (trees, birds), canyon (open wind), site (works)
 
-// ---- the shot list ----
+// ---- the shot list. caps: the narrator's words as plain strings, one per line in lines.json (who: 'narrator'); { who: 'mali', text } = that character says it ----
 const DUR = 15, VARIANT = Q.get('variant') || 'day', SHOTS = [];
 let last = null;
 function frameAt(T) {
@@ -45,7 +45,10 @@ function frameAt(T) {
 addEventListener('resize', () => kit.resize());
 await document.fonts.load('800 20px Kanit').catch(() => {});
 kit.buildScene(PLACE, VARIANT); kit.applyStyle(Q.get('style') || 'real');
-const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'calm' });
+// the cast goes here, after the place
+/*@VOICES*/
+// ^ build.py --voices puts the narrator's (and any character's) timing here: captions then follow the voice word by word; without it they follow the shots
+const player = kit.run({ duration: DUR, frame: frameAt, shots: SHOTS, mood: 'calm', captionElement: cap });
 renderer.domElement.addEventListener('click', () => player.toggle());
 }
 </script>

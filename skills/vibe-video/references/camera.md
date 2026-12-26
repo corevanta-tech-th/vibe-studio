@@ -45,13 +45,13 @@ Check composition with `?guides=1`. It draws the rule-of-thirds grid, red bands 
 Render any page at `--aspect 9:16 | 4:5 | 1:1 | 16:9` (render.py and check.py). The camera, the framing maths and the guides follow the frame; the example pages move captions by CSS `aspect-ratio` queries.
 
 - **9:16 (Shorts, Reels, TikTok): stack, don't spread.** Keep the subject in the middle band (about 30–70% of the height), build depth front to back instead of side to side, and let the kit's width fit do its job (an MCU of a chibi can show the whole body).
-- **4:5 and 1:1 (feed posts): faces.** Square suits close-ups and single characters; a central composition is fine here. Wide vistas lose their scale, so open on a closer establishing shot.
+- **4:5 and 1:1 (feed posts): faces.** Square suits close-ups and single characters; a central composition is fine here. Wide vistas lose their scale, so keep the shot that shows the place close too, and don't open on it.
 - **16:9 (YouTube, TV): use the width.** Put two characters in one frame instead of cutting between singles, give look room generously (a third of the frame), and lead the eye with horizontal lines (roads, pipes, shop fronts). Wide shots read better here than anywhere else.
 - **One shoot, several ratios (center-safe).** `?protect=9:16` composes every shot inside a 9:16 strip in the middle of a wider frame, so the same page renders a 16:9 hero and a 9:16 cut without losing the subject. The width fit and look room use the strip; the yellow box in `?guides=1` shows it. Keep key props inside the strip too.
 
 ## Choosing shots (story)
 
-- Open wide (an establishing WS or EWS), then move closer as the emotion rises (MS → MCU → CU). Go back out to reset or to show where people are.
+- **Open close, go wide later.** In a vertical clip the first frame is an MCU or closer (or one odd object, big), lit and already moving: a wide reads as an empty set on a phone. Show where people are with the WS / EWS from the second or third shot on, once there is a question to hold the viewer. Then size follows the emotion (MS → MCU → CU), and a wide resets it. Opening on a wide is for 16:9, or for a wide that holds the odd thing itself (director's `references/hooks.md`).
 - Angles carry power: eye level is neutral, low means strong or threatening, high means small or exposed, and a Dutch angle means something is wrong.
 - Lenses carry intimacy: a wide lens close up feels in-your-face and comic, while a long lens (85 mm) isolates a face against a soft, compressed background. Pair it with depth of field.
 - Movement needs a motive: follow a character, reveal something, or push in on a realisation. Unmotivated movement on every shot loses its effect. Whip pans add energy between beats.

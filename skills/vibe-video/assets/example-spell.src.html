@@ -74,8 +74,9 @@ const GLADE = (v, k) => {
 GLADE.setName = 'forest';   // picks the wind, birds and forest sound
 function build() {
   kit.buildScene(GLADE, 'golden'); kit.clearCast();
-  hero = kit.makeCharacter({ rig, name: 'hero', top: 'hoodie', topColor: '#6b4bd6', sleeve: '#6b4bd6', pants: '#2e2a44', hat: 'none', hair: '#1c1c1c', skin: '#f0c8a0' }).at(0, -3, 0);
-  rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#e85d3a', sleeve: '#e85d3a', pants: '#3a3226', hat: 'cap', hatColor: '#222', skin: '#c68863' }).at(0, 3, Math.PI);
+  const H = 2.5;   // this demo's cameras and hits are staged around the old 2.5-unit people; a new clip leaves height out and gets 1.7 m
+  hero = kit.makeCharacter({ rig, height: H, name: 'hero', top: 'hoodie', topColor: '#6b4bd6', sleeve: '#6b4bd6', pants: '#2e2a44', hat: 'none', hair: '#1c1c1c', skin: '#f0c8a0' }).at(0, -3, 0);
+  rival = kit.makeCharacter({ rig, height: H, name: 'rival', top: 'shirt', topColor: '#e85d3a', sleeve: '#e85d3a', pants: '#3a3226', hat: 'cap', hatColor: '#222', skin: '#c68863' }).at(0, 3, Math.PI);
   // VFX: one spell lifecycle (aimed where the rival WAS), then lightning on the caster
   cast = kit.spell({ t: SPELL_T, from: [.35, 1.45, -2.3], to: [-.3, .9, 7.5], color: '#8fd8ff', power: 1.1, travel: .7, beat: 'climax', frame: 'light' });   // the peak of this gag: the one hit that gets the impact frame
   kit.mark('?', { follow: rival, t: cast.hit + .2, dur: 1.2 });

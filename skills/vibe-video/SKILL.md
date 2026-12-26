@@ -15,6 +15,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | file | use it for |
 |---|---|
 | `assets/kit.js` | the library: `createKit(THREE, renderer)` → styles, sets, sun + shadows + sky/ground light, characters, poses, faces, props, shot runner, post pass |
+| `assets/people.js` | the smooth body, face, hair and cloth of the `human` and `chibi` rigs (references/characters.md "Two looks") |
 | `assets/clip-page.html` | **the empty page every clip starts from**: engine, captions, player. No scene, no shots |
 | `assets/sets/00-parts.js` | `kit.parts`: rounded shapes, PBR materials, the builder and small things (references/api.md "Building parts") |
 
@@ -83,7 +84,7 @@ Unless the person names another look, every **new** clip is realistic. The stand
    style — retro (`ps1` `n64` `gameboy` `vhs`) or modern (`soft` `clean` `pastel` `clay` `anime` `toon` `real` `noir`) · place: a **place card** written from the story (references/scenes.md), variant `day` `golden` `night` `rain` `snow`; in the vibe-studio plugin the `set-builder` agent can build and test a large one · rig (`human` `chibi` `block` `paper` `psx` = low-poly GLB body, `body: 'male'|'female'`) · cast looks · story beats.
 2. **Direct, then write the shot list.** In the vibe-studio plugin, the `director` skill plans the clip (subtext, beats, staging, shot list, optional director style) and ends with "Translate to vibe-video", which maps every row to the parameters below; use it for anything longer than a single gag, or whenever the user names a director, a genre or a mood. Shot list (scenes.md format): 4–8 shots, 2–4 s each, every shot = camera from/to + look from/to + caption words + what each character does. Prefer composed shots: `{ t, shot: { size: 'mcu', on: 'hero', angle: 'low', side: 35 }, caps }`. The kit frames the rig live by film rules (references/camera.md). Use raw `cam`/`look` only for shots with no character.
 3. **Copy** `assets/clip-page.html` (the empty page) to the working dir as `<clip>.src.html` and write:
-   - `PLACE` from the place card, then the cast after `kit.buildScene`: `kit.makeCharacter({...}).at(x, z)`
+   - `PLACE` from the place card, then the cast after `kit.buildScene`, above `/*@VOICES*/`: `kit.makeCharacter({...}).at(x, z)` (1.7 m tall in a `real: true` place, smooth body and face in style `real`)
    - `SHOTS` array (`fadeIn`/`fadeOut` seconds, `fadeColor`, `whip`, `shake`) — a caption `{ who: 'hero', text: '…' }` makes the character named `hero` talk (lip-sync + nod); plain strings are narration
    - pages end with `kit.run({ duration, frame: frameAt, shots: SHOTS, mood })` (loop, `?t=` freeze, `?render=1` for render.py) — keep it
    - Depth of field is on in the modern styles and focuses on each shot's `look` target; per shot `focus: 'name'`, `dof: 0..1`, rack focus `focus: [from, to]` + `rack: [t0, t1]`, animated `dof: [a, b]` (scenes.md).
@@ -99,9 +100,9 @@ Unless the person names another look, every **new** clip is realistic. The stand
    - Final: `python3 scripts/render.py page.html out.mp4 --sfx [--audio voices.mp3] [--music track.mp3 --music-credit "…"] [--fps 60] [--params "style=soft"]` → Remotion on the GPU, `--ss 2`, raw frames (JPEG q100 fallback), x264 CRF 14 `medium`, bt709, tabs `--concurrency auto` (section "Final master"). There is no other MP4 path: never record the screen or pipe screenshots into ffmpeg. Before a long render, look at one full-size still (`npx remotion still`).
    - `--sfx` adds music, ambience, cut swishes, whip whooshes, footsteps, fall impacts and a closing sting, synced to the page (references/audio.md). Better sounds: `scripts/setup_audio.sh`. Real recordings: `--sfx-lib <folder>` after `scripts/sfxlib.py scan <folder>` (references/audio.md "Recorded sound effects"). Music: `scripts/openverse.py`.
    - Send the MP4 with the file tool, plus `<out>.credits.txt` when it lists third-party music.
-7. **Voice and lip-sync** (only when characters speak)
-   - Write `lines.json` (who, t, text, optional audio); example `assets/example-soi.lines.json`.
-   - `python3 scripts/voices.py lines.json voices/` (draft Thai TTS offline: `pip install espeakng-loader`; real recordings win).
+7. **Voice** (every clip has a narrator unless the person wants it silent; characters speak too when the brief gives them lines)
+   - Write `lines.json`: `[{ "who": "narrator", "t": 0.2, "text": "…" }, …]`, one line per caption in `SHOTS`, same words, `t` = when it starts. `narrator` needs no rig. A line with `who` = a rig's `name` moves that rig's lips. Both kinds go in the same file, in time order, without overlapping. `"audio": "file.wav"` uses a recording. Example with characters: `assets/example-soi.lines.json`.
+   - `python3 scripts/voices.py lines.json voices --captions --duration <DUR>` makes `voices.js`, `timeline.json` and `mix.wav`. Voice, best first: the person's recordings, their own TTS through `--provider`, a Windows voice (`--tts windows`), and `--tts thai`, a robotic offline draft (`pip install espeakng-loader`) that is for timing only: say so and don't call the clip final with it.
    - `python3 scripts/build.py page.src.html page.html --voices voices/voices.js` → `render.py … --audio voices/mix.wav --sfx`.
    - Manual route: `scripts/envelope.py` → `kit.voice('hero', env, startSec)` in `build()`, mix the files yourself, pass `--audio`.
    - Lip-sync is checked on recorded Thai narration (mouth wide on the loudest frame, closed in pauses), English TTS and the Thai draft TTS.
@@ -115,7 +116,7 @@ Unless the person names another look, every **new** clip is realistic. The stand
 - CC0 assets are fetched at build time, never committed and never loaded at play time (render.py blocks the network). If one can't be fetched the page still builds and keeps the kit look; ship `<out>.credits.txt` with the clip (Poly Haven asks for "Powered by Poly Haven").
 - Characters face **+z**; joint `rotation.x` negative = swing forward, positive = backward (knee bend).
 - All randomness through `kit.rnd()` (seeded) — needed for repeatable frames in render.py.
-- Characters are auto-scaled to 2.5 units tall (`height` option), so camera numbers transfer between rigs.
+- Characters are scaled to one height whatever the rig: 1.7 m in a place that returns `real: true`, 2.5 units in a retro one (`height` changes it). Build doors, seats and steps at true size and don't scale people to fit.
 - `paper` rig always turns to the camera and converts swings to in-plane swings: side-on shots read as 2D cut-outs, which is the point.
 - Light is part of the story: set sun direction/colour per shot or beat via `kit.U` (styles.md "Light and shadow"); `kit.noCast()` ceilings and glass.
 - Crisp, not hazy: keep `crispTex` styles for small textures; paper rigs cast only a contact blob (no streaky sun shadow); AO ignores big depth jumps (no halos).

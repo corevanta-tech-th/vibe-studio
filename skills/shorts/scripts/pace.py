@@ -18,6 +18,7 @@ prints what a viewer of a vertical feed would hit, in clip order:
             read comfortably on a phone; a heuristic, set it with --cps)
   CUT       a caption that runs across a cut by more than a few frames
   PAYOFF    the climax impact before 60 % of the runtime spends the payoff too early
+  VOICE     words in SHOTS that no voice line says: once a page has a voice they do not appear
   LOOP      the last line does not answer the first (no bookend), or a fade-out ends a clip that
             Shorts and TikTok will loop straight back into frame one
 
@@ -39,10 +40,12 @@ def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=3.6):
     C = cr.cues(page_src)
     caps = tl['captions'] if tl and tl['captions'] else cr.plain_caption_times(S)
     timing = 'voice timeline' if tl and tl['captions'] else 'shot spans (no timeline: run voices.py and pass --timeline for real timing)'
-    if tl and tl['captions']:  # plain narration captions in SHOTS still show; keep them with shot timing
-        voiced = {cr.compact(c['text']) for c in tl['captions']}
-        caps = sorted(caps + [c for c in cr.plain_caption_times(S) if cr.compact(c['text']) not in voiced],
-                      key=lambda c: c['start'])
+    silent = []
+    if tl and tl['captions']:  # words in SHOTS that no voice line says (a line may be split over several captions, so compare with all of them joined)
+        voiced = ''.join(cr.compact(c['text']) for c in tl['captions'])
+        silent = [c for c in cr.plain_caption_times(S) if cr.compact(c['text']) not in voiced]
+        if 'captionElement' not in page_src:  # such a page still shows them, at shot timing
+            caps, silent = sorted(caps + silent, key=lambda c: c['start']), []
     duration = max([s['end'] for s in S] + [tl['duration'] if tl else 0] + [0])
     found = []
 
@@ -53,6 +56,9 @@ def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=3.6):
         add('FAIL', 'PAGE', None, 'no SHOTS array with literal times found; is this a vibe-video page?')
         return dict(duration=0, shots=0, findings=found, timing=timing)
 
+    for c in silent:
+        add('WARN', 'VOICE', c['start'], f'"{c["text"]}" is in SHOTS but not in the voice lines, so it is neither heard nor shown; '
+                                         'add it to lines.json and run voices.py again, or take it out')
     first = S[0]
     if first['start'] > 0.01:
         add('FAIL', 'HOOK', 0, f"the first shot starts at {first['start']} s; the clip opens on nothing")

@@ -104,7 +104,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | shallow focus | depth of field follows the shot (`dof`) |
 | transitions: cut, whip, fade, flash | shot boundaries, `whip: ±1`, `fadeIn` / `fadeOut`, VFX flash |
 | aspect ratio | `render.py --aspect 9:16 \| 4:5 \| 1:1 \| 16:9`; one page for both 16:9 and 9:16: `?protect=9:16` |
-| sound plan | `render.py --sfx` (ambience, steps, whooshes, sting), voices via `scripts/voices.py`, the audio skill for a full mix |
+| sound plan | `render.py --sfx` (ambience, steps, whooshes, sting), the narrator's and any character's voice via `scripts/voices.py`, the audio skill for a full mix |
 | captions / dialogue on screen | `caps` per shot |
 
 **Style lens → defaults.** Map the lens module's `lens_kit_mm` → `lens`, `shot_size_bias` → `size`, `camera` → `move` and `angle` (locked-off lenses: `static`), `composition` → `side`, `room`, symmetry by staging on the axis, `lighting` + `palette` → variant, style and lamps, `editing` → shot durations and transitions.

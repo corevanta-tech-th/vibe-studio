@@ -85,8 +85,9 @@ function build() {
   heroPipe = kit.props.pipe(5); rivalPipe = kit.props.pipe(N);
   const P = kit.parts, steel = P.M('metal', '#8b9298', { peel: .4, peelColor: '#7a4526', gloss: .15 }), rest = P.builder(); for (let z = -98; z < 100; z += 6) [-5, 5].forEach(x => { rest.put(P.R(.25, .75, .25, .04), steel, x, .37, z); rest.put(P.R(1.4, .16, .5, .04), steel, x, .72, z); }); rest.flush({ name: 'rests' });
   therm = kit.props.thermometer({ start: 34, min: 20, max: 50 }); therm.position.set(8, 0, 9); therm.rotation.y = -.35;
-  hero = kit.makeCharacter({ rig, name: 'hero', top: 'vest', hat: 'hard' });
-  rival = kit.makeCharacter({ rig, name: 'rival', top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e', belly: true }).at(2.8, 5);
+  const H = 2.5;   // this demo's cameras and hits are staged around the old 2.5-unit people; a new clip leaves height out and gets 1.7 m
+  hero = kit.makeCharacter({ rig, height: H, name: 'hero', top: 'vest', hat: 'hard' });
+  rival = kit.makeCharacter({ rig, height: H, name: 'rival', top: 'shirt', topColor: '#d8c39a', sleeve: '#d8c39a', pants: '#6b4a2e', hat: 'cowboy', hatColor: '#f4f1ea', moustache: true, hair: '#5a5a5a', skin: '#e6b48e', belly: true }).at(2.8, 5);
   // VFX: heat smoke off the buckling pipe, sparks + dust when it pops up, camera punch, the rival's "!" and sweat
   kit.vfx('smoke', { at: [5, 1.8, -14], t: 10.5, dur: 3.4 });
   kit.vfx('sparks', { at: [5, 2.6, -14], t: 12.3, scale: .8 });

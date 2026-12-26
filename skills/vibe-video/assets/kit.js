@@ -29,6 +29,10 @@ function createKit(THREE, renderer) {
                key: 1.4, fill: .6, bw: 1, contrast: 1.45, grain: .08, vig: .5, dof: .6 }
   };
   const state = { style: 'ps1', fogScale: 1, fov: 55 };
+  // How tall a person is when the page doesn't say. A place built in real metres (sceneInfo.real) gets a real person, 1.7 m, and CC0 models at their own
+  // size; the retro places keep the old 2.5 units. Whatever a place function makes before it returns is resized once its answer is known.
+  const PERSON = { real: 1.7, retro: 2.5 }; let personH = PERSON.retro, unsized = null;
+  const modelScale = () => personH === PERSON.real ? 1 : 2.5 / 1.75;
 
   const scene = new THREE.Scene();
   const FOG = new THREE.Color('#f0b98a'); scene.background = FOG;
@@ -420,7 +424,9 @@ function createKit(THREE, renderer) {
     world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.clear(); lods.length = 0; sky = null; clearVfx(); clearRealism(); clearLamps(); wet(false);
     const rainy = variant === 'rain'; if (rainy) variant = 'night';                // 'rain' = a rainy night: night light + wet ground + rain + lamps
     // name: a function (variant, kit) => sceneInfo that builds the place into kit.world (references/scenes.md); fn.setName = 'forest' picks wind, birds and sound
-    seed = 7; sceneInfo = (typeof name === 'function' ? name(variant, kitApi) : SCENES[name](variant)) || {}; sceneInfo.name = typeof name === 'function' ? (name.setName || name.name || 'custom') : name; sceneInfo.variant = variant;
+    personH = typeof name === 'function' ? PERSON.real : PERSON.retro; unsized = [];
+    seed = 7; try { sceneInfo = (typeof name === 'function' ? name(variant, kitApi) : SCENES[name](variant)) || {}; }
+    finally { const guess = personH; personH = sceneInfo && sceneInfo.real ? PERSON.real : PERSON.retro; if (personH !== guess) unsized.forEach(f => f()); unsized = null; } sceneInfo.name = typeof name === 'function' ? (name.setName || name.name || 'custom') : name; sceneInfo.variant = variant;
     const L = Object.assign({ sun: [.7, .62, .25], sunColor: '#fff4e0', sky: '#d4e2ff', ground: '#b08a6a' }, sceneInfo.light || {});
     if (variant === 'night') Object.assign(L, { sun: [-.4, .75, .3], sunColor: '#9fb2ff', sky: '#56628f', ground: '#22222e' });
     if (variant === 'snow') L.ground = '#f2f6fb';
@@ -522,7 +528,7 @@ function createKit(THREE, renderer) {
   // kit.pbr(ASSETS.road, { color, scale, normalScale, amb, side }) → material for your own meshes (falls back to a plain colour)
   function pbr(a, o = {}) { return assetOk(a, 'tex', 'kit.pbr') ? mat(o.color || '#ffffff', pbrTex(a, o), o) : mat(o.fallback || o.color || '#8a8580', null, o); }
   // kit.model(ASSETS.bench, { at: [x, z], yaw, y, scale, height, ground, parent, noCast, walkable }) → group of static meshes with kit materials
-  //   default scale 2.5 / 1.75: models come in metres and kit characters are 2.5 units for a 1.75 m person; feet on y = 0 unless ground: false
+  //   default scale: 1 in a real place (models come in metres), 2.5 / 1.75 in a retro place, where people are 2.5 units; feet on y = 0 unless ground: false
   // one GLB → its JSON, an accessor reader (typed arrays, normalized ints → 0..1) and kit materials for its materials
   function glbOf(a, o = {}) {
     const bin = bytesOf(a.glb), dv = new DataView(bin.buffer), jl = dv.getUint32(12, true);
@@ -561,11 +567,12 @@ function createKit(THREE, renderer) {
       (n.children || []).forEach(ch => walkN(ch, W)); };
     J.scenes[J.scene || 0].nodes.forEach(i => walkN(i, new THREE.Matrix4()));
     const box = new THREE.Box3().setFromObject(inner), size = box.getSize(new THREE.Vector3());
-    const S = o.height ? o.height / Math.max(size.y, 1e-6) : (o.scale ?? 2.5 / 1.75);
-    inner.scale.setScalar(S); if (o.ground !== false) inner.position.y = -box.min.y * S;
+    const S = o.height ? o.height / Math.max(size.y, 1e-6) : (o.scale ?? modelScale());
+    const fit = S => { inner.scale.setScalar(S); if (o.ground !== false) inner.position.y = -box.min.y * S; G.userData.size = size.clone().multiplyScalar(S); }; fit(S);
+    if (unsized && !o.height && o.scale == null) unsized.push(() => fit(modelScale()));
     if (o.at) G.position.set(o.at[0], o.y || 0, o.at[1]); else if (o.y) G.position.y = o.y;
     if (o.yaw) G.rotation.y = o.yaw;
-    G.userData.size = size.multiplyScalar(S); if (o.walkable) walkable(G);
+    if (o.walkable) walkable(G);
     return G;
   }
   // ---------------- imported CC0 characters (rigged + animated GLB: Quaternius, Kenney, …) ----------------
@@ -611,7 +618,7 @@ function createKit(THREE, renderer) {
   }
   function actor(a, o = {}) {
     const root = new THREE.Group(), inner = new THREE.Group(), skel = new THREE.Group(); root.add(inner); inner.add(skel); (o.parent || cast).add(root);
-    const A = { root, name: o.name, opts: { height: o.height || 2.5, scale: 1 }, clips: [], talking: false, voiceLevel: null, headPivot: null, hips: null, ok: false };
+    const A = { root, name: o.name, opts: { height: o.height || personH, scale: 1 }, clips: [], talking: false, voiceLevel: null, headPivot: null, hips: null, ok: false };
     if (o.at) root.position.set(o.at[0], o.y || 0, o.at[1]); if (o.yaw) root.rotation.y = o.yaw;
     A.act = A.pose = () => A; actors.push(A);
     if (!a || typeof a !== 'object' || (a.kind !== 'char' && a.kind !== 'model')) { assetOk(a, 'char', 'kit.actor'); return A; }
@@ -672,14 +679,15 @@ function createKit(THREE, renderer) {
     // the top-most bone that clips move: inPlace keeps its rest x/z so walks do not slide the model away from root
     const moverIdx = (() => { const moved = new Set(); lib.forEach(c => c.tracks.forEach(tr => tr.path === 'translation' && moved.add(tr.node)));
       let top = -1, depth = 1e9; moved.forEach(i => { let d = 0, b = objs[i]; while (b.parent && b.parent !== skel) { d++; b = b.parent; } if (d < depth) { depth = d; top = i; } }); return top; })();
-    // rest pose → size: scale to `height` (kit characters are 2.5 units), feet on y = 0
+    // rest pose → size: scale to `height` (default: 1.7 in a real place, 2.5 in a retro one), feet on y = 0
     skinNow(); const box = new THREE.Box3();
     skins.forEach(S => { S.geo.computeBoundingBox(); box.union(S.geo.boundingBox); });
     objs.forEach(b => b.children.forEach(m => { if (m.isMesh) { m.updateMatrixWorld(true); box.union(new THREE.Box3().setFromObject(m).applyMatrix4(_inv)); } }));
     const size = box.isEmpty() ? new THREE.Vector3(1, 1.75, 1) : box.getSize(new THREE.Vector3());
-    const SC = (o.height || 2.5) / Math.max(size.y, 1e-6); inner.scale.setScalar(SC); inner.position.y = -(box.isEmpty() ? 0 : box.min.y) * SC;
+    const fit = () => { const SC = A.opts.height / Math.max(size.y, 1e-6); inner.scale.setScalar(SC); inner.position.y = -(box.isEmpty() ? 0 : box.min.y) * SC; }; fit();
+    if (unsized && !o.height) unsized.push(() => { A.opts.height = personH; fit(); });
     if (hi >= 0) { A.headPivot = objs[hi];                                                 // an invisible head-sized box for shot framing
-      const hs = .13 * (o.height || 2.5), hb = new THREE.Mesh(new THREE.BoxGeometry(hs * .8, hs, hs * .9), new THREE.MeshBasicMaterial({ visible: false }));
+      const hs = .13 * A.opts.height, hb = new THREE.Mesh(new THREE.BoxGeometry(hs * .8, hs, hs * .9), new THREE.MeshBasicMaterial({ visible: false }));
       root.updateMatrixWorld(true); const s = new THREE.Vector3(); A.headPivot.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
       hb.scale.set(1 / s.x, 1 / s.y, 1 / s.z); hb.position.y = hs * .5 / Math.max(s.y, 1e-9); hb.name = 'head-proxy'; noCast(hb); A.headPivot.add(hb); }
     if (pi >= 0) A.hips = objs[pi];
@@ -810,7 +818,7 @@ function createKit(THREE, renderer) {
           g.translate(8, 9); drawFace(g, kind, fo); if (o.moustache) { g.fillStyle = o.hair || '#333'; g.fillRect(4, 10, 8, 2); } })
         : tex(16, 16, g => { if (!o.faceDecal) { g.fillStyle = skin; g.fillRect(0, 0, 16, 16); } if (o.hair && !o.noHairBand) { g.fillStyle = o.hair; g.fillRect(0, 0, 16, 2); }
           drawFace(g, kind, fo); if (o.moustache) { g.fillStyle = o.hair || '#333'; g.fillRect(4, 10, 8, 2); } });
-      t.userData.crisp = true; cache.set(key, t); return t;   // faces stay pixel-sharp in every style
+      t.userData.crisp = true; cache.set(key, t); return t;   // the pixel face keeps its hard edges; smooth styles draw another one (people.js)
     };
   }
   // per-frame face: blink every ~3.3 s, mouth cycles through visemes ~10x/s while talking
@@ -821,7 +829,7 @@ function createKit(THREE, renderer) {
     if (R.voiceLevel != null) { const v = R.voiceLevel; mouth = v < .08 ? 'closed' : v < .25 ? 'small' : v < .5 ? 'open' : 'wide'; if (v >= .08 && hash(Math.floor(T * 12) + R.id) > .85) mouth = 'oo'; }
     else if (R.talking) { const k = Math.floor(T * 10), hv = hash(k + R.id * 17); mouth = (k % 5 === 4) ? 'closed' : MOUTHS[1 + Math.floor(hv * 4)]; }
     const key = `${R.expr}|${mouth}|${blink ? 1 : 0}|${R.lookDir ?? ''}`;
-    if (key !== R._faceKey) { R._faceKey = key; R.faceMat.uniforms.map.value = R.faces(key); }
+    if (key !== R._faceKey) { R._faceKey = key; const S = R._smooth && R._smooth.faceMat && R._pixel[0].visible === false ? R._smooth : R; S.faceMat.uniforms.map.value = S.faces(key); }
   }
 
   function topTex(kind, color) {
@@ -833,6 +841,7 @@ function createKit(THREE, renderer) {
     });
   }
 
+  /*@PEOPLE*/
   // ---------------- characters ----------------
   // every rig exposes: root, hips, torso, headPivot, L/R.arm.{sh,el}, L/R.leg.{hp,kn}, hipY, sitY, faceMat, faces
   const RIGS = ['human', 'chibi', 'block', 'paper', 'psx'];
@@ -911,6 +920,7 @@ function createKit(THREE, renderer) {
 
   function makeCharacter(o = {}) {
     o = Object.assign({ rig: 'human', skin: '#dca47c', hair: '#3a2618', top: 'vest', topColor: '#1fa89a', sleeve: '#f2efe8', pants: '#3b4552', shoes: '#4a3020', hat: 'hard', hatColor: '#ffcf2e', scale: 1 }, o.rig === 'psx' ? { hat: 'none', noHairBand: true, faceDecal: true } : {}, o);
+    const sized = !!o.height; o.height = o.height || personH;
     const R = { opts: o, root: new THREE.Group() }; cast.add(R.root);
     const flatRig = o.rig === 'paper', P = flatRig ? { unlit: true } : { rim: 1, wrap: .3 }, PS = flatRig ? P : { rim: 1, wrap: .5, sss: [.32, .12, .06] };
     const skin = mat(o.skin, null, PS), shirt = mat(o.sleeve, null, P), pants = mat(o.pants, null, P), shoe = mat(o.shoes, null, P), hatM = mat(o.hatColor, null, P),
@@ -949,6 +959,7 @@ function createKit(THREE, renderer) {
       if (o.hat === 'cap') { part(new THREE.SphereGeometry(r * 1.02, 8 * q, 3 * q, 0, Math.PI * 2, 0, Math.PI / 2), hatM, 0, y - r * .1, 0, R.headPivot, sm); part(new THREE.BoxGeometry(r * 1.2, r * .1, r), hatM, 0, y - r * .05, r * 1.1, R.headPivot); }
     };
 
+    let hatAt = null;
     if (o.rig === 'human') {
       part(new THREE.CylinderGeometry(.17, .15, .2, 8).scale(1, 1, .65), pants, 0, 0, 0, R.hips);
       R.torso = joint(0, .1, 0, R.hips);
@@ -957,7 +968,7 @@ function createKit(THREE, renderer) {
       part(new THREE.CylinderGeometry(.05, .055, .09, 6), skin, 0, .57, 0, R.torso);
       R.headPivot = joint(0, .6, 0, R.torso);
       part(new THREE.SphereGeometry(.11, 8, 6).scale(.92, 1.18, 1.02), R.faceMat, 0, .12, .01, R.headPivot);
-      addHat(.17, .125);
+      addHat(...(hatAt = [.17, .125]));
       const hand = (el, l) => part(new THREE.BoxGeometry(.07, .1, .04), skin, 0, -l - .05, 0, el);
       R.L = { arm: mkArm(-1, .25, .5, .29, .26, .055, shirt, skin, hand) }; R.R = { arm: mkArm(1, .25, .5, .29, .26, .055, shirt, skin, hand) };
       [R.L.arm, R.R.arm].forEach(a => part(new THREE.SphereGeometry(.065, 6, 4), shirt, 0, 0, 0, a.sh));
@@ -969,7 +980,7 @@ function createKit(THREE, renderer) {
       part(new THREE.SphereGeometry(.3, 32, 24).scale(1, 1.15, .85), top, 0, .26, 0, R.torso, { smooth: true });
       R.headPivot = joint(0, .58, 0, R.torso);
       part(new THREE.SphereGeometry(.34, 40, 30), R.faceMat, 0, .3, 0, R.headPivot, { smooth: true });
-      addHat(.42, .36);
+      addHat(...(hatAt = [.42, .36]));
       const hand = (el, l) => part(new THREE.SphereGeometry(.06, 16, 12), skin, 0, -l, 0, el, { smooth: true });
       R.L = { arm: mkArm(-1, .3, .42, .17, .15, .045, shirt, skin, hand) }; R.R = { arm: mkArm(1, .3, .42, .17, .15, .045, shirt, skin, hand) };
       const foot = (el, l) => part(new THREE.SphereGeometry(.1, 20, 14).scale(1, .6, 1.4), shoe, 0, -l, .04, el, { smooth: true });
@@ -1052,7 +1063,9 @@ function createKit(THREE, renderer) {
     }
     R.face = kind => { R.expr = EXPR[kind] ? kind : 'idle'; return R; };          // expression; blink/talk are layered on in render()
     R.talk = on => { R.talking = !!on; return R; };
-    R.look = dx => { R.lookDir = dx == null ? undefined : Math.max(-1, Math.min(1, Math.round(dx))); return R; };
+    R.look = dx => {   // -1 | 0 | 1, or a world point [x, y, z]: the side of the head it is on
+      if (dx && typeof dx === 'object') { R.headPivot.updateWorldMatrix(true, false); const p = R.headPivot.worldToLocal(Array.isArray(dx) ? new THREE.Vector3(...dx) : dx.clone()); dx = p.x / (Math.abs(p.z) + 1e-3) * 1.5; }
+      R.lookDir = dx == null || !Number.isFinite(+dx) ? undefined : Math.max(-1, Math.min(1, Math.round(dx))); return R; };
     R.pose = (name, t = 0) => pose(R, name, t); R.act = (T, beats, o) => act(R, T, beats, o); R.carry = (prop, o) => carry(R, prop, o);
     R.react = (name, elapsed, opts) => react(R, name, elapsed, opts);
     R.reach = (side, target, pole) => reach(R, side, target, pole);
@@ -1068,12 +1081,18 @@ function createKit(THREE, renderer) {
       return result;
     };
     R.at = (x, z, yaw = 0) => { R.root.position.set(x, 0, z); R.yaw = yaw; R.root.rotation.y = yaw; return R; };
+    if (hatAt) {   // two looks on one rig (people.js): what is built so far is the pixel one, the smooth one is made the first time a style asks for it
+      R._pixel = []; R.root.traverse(m => { if (m.isMesh && !outlines.includes(m) && (o.rig === 'human' || m.parent === R.headPivot || m.parent === R.torso)) R._pixel.push(m); });
+      R._rest = [R.hips, R.torso, R.headPivot, R.L.arm.sh, R.L.arm.el, R.L.leg.hp, R.L.leg.kn, R.R.arm.sh, R.R.arm.el, R.R.leg.hp, R.R.leg.kn].map(j => j.position.clone());
+      R._dress = () => people.dress(R, P, PS, hatAt);
+    }
     // normalise height so every rig fits the same camera framing (o.height in world units, hat included)
     R.pose('idle', 0); R.root.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(R.root), hgt = bb.max.y - bb.min.y;
-    R.root.scale.multiplyScalar((o.height || 2.5) * o.scale / (hgt / R.root.scale.x) / R.root.scale.x);
     R.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat); R.blob.rotation.x = -Math.PI / 2; R.blob.renderOrder = 1; cast.add(noCast(R.blob));
-    const bs = (o.height || 2.5) * o.scale * (o.rig === 'paper' ? .34 : .3); R.blob.scale.set(bs * 1.3, bs, 1);
+    const fit = () => { R.root.scale.setScalar(o.height * o.scale / hgt); const bs = o.height * o.scale * (o.rig === 'paper' ? .34 : .3); R.blob.scale.set(bs * 1.3, bs, 1); }; fit();
+    if (unsized && !sized) unsized.push(() => { o.height = personH; fit(); });
+    setLook(R);
     if (o.rig === 'paper') R.root.traverse(m => { if (m.isMesh) m.layers.set(1); });   // flat cut-outs cast no streaky sun shadow, only the contact blob
     R.yaw = 0; return R;
   }
@@ -1442,7 +1461,7 @@ function createKit(THREE, renderer) {
   const _ce = new THREE.Vector3(), _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cp = new THREE.Vector3(), _ct = new THREE.Vector3(), _hc = new THREE.Vector3(),
     _sh = new THREE.Vector3(), _el = new THREE.Vector3(), _cb = new THREE.Box3();
   function carry(r, prop, o = {}) {
-    const hand = o.hand || 'R', use = o.use || 'look', s = (r.opts.height || 2.5) * (r.opts.scale || 1) / 2.5;
+    const hand = o.hand || 'R', use = o.use || 'look', s = r.opts.height * (r.opts.scale || 1) / 2.5;
     r.root.updateMatrixWorld(true); eyeOf(r, _ce);
     _cb.copy(faceBox(r) || headBox(r)); _cb.getCenter(_hc); const hr = Math.max(_cb.max.x - _cb.min.x, _cb.max.z - _cb.min.z) / 2;   // head centre + radius (chibi heads are big)
     r.root.getWorldDirection(_cf); _cf.y = 0; _cf.normalize(); _cr.set(-_cf.z, 0, _cf.x);                 // forward, and the character's right
@@ -1506,11 +1525,11 @@ function createKit(THREE, renderer) {
     if (r._faceMesh === undefined) { r._faceMesh = null; r.headPivot && r.headPivot.traverse(m => { if (!r._faceMesh && m.isMesh && (m.material === r.faceMat || (Array.isArray(m.material) && m.material.includes(r.faceMat)))) r._faceMesh = m; }); }
     return r._faceMesh ? _fb2.setFromObject(r._faceMesh) : null; }
   function eyeOf(r, out) { const b = faceBox(r) || headBox(r); if (b && !b.isEmpty()) { b.getCenter(out); out.y += (b.max.y - b.min.y) * .06; }
-    else out.copy(r.root.position).setY((r.opts.height || 2.5) * .9); return out; }
+    else out.copy(r.root.position).setY(r.opts.height * .9); return out; }
   function frameShot(o, k, T) {
     const list = (Array.isArray(o.on) ? o.on : [o.on]).map(rigByName).filter(Boolean); if (!list.length) return;
     list.forEach(r => r.root.updateMatrixWorld(true));                             // poses/positions set this frame: refresh before measuring eyes and heads (else one frame late, or the origin before the first render)
-    const r0 = list[0], H = (r0.opts.height || 2.5) * (r0.opts.scale || 1), fov = state.fov * Math.PI / 180, prot = o.protect ?? state.protect,
+    const r0 = list[0], H = r0.opts.height * (r0.opts.scale || 1), fov = state.fov * Math.PI / 180, prot = o.protect ?? state.protect,
           asp = Math.min(camera.aspect || 9 / 16, prot ? ratio(prot) : Infinity);   // center-safe: compose inside the protected strip (e.g. 9:16 inside a 16:9 frame)
     eyeOf(r0, _fe); const facing = r0.root.rotation.y;
     // shot size from the rig's own anatomy (works for chibi big heads too): eyes on the upper third → frame height = 1.5 × (eyes − cut line)
@@ -2153,7 +2172,7 @@ function createKit(THREE, renderer) {
     U.uKey.value = st.key || 1; U.uFill.value = st.fill || 1; U.uSpread.value = st.spread || 1;
     stylePost();
     const f = st.smooth ? THREE.LinearFilter : THREE.NearestFilter, tf = st.crispTex ? THREE.NearestFilter : f; rt.texture.minFilter = rt.texture.magFilter = f; rt.texture.needsUpdate = true;
-    allTex.forEach(t => { if (t.userData.crisp) return; t.magFilter = t.userData.linear ? THREE.LinearFilter : tf; t.needsUpdate = true; }); outlines.forEach(o => o.visible = !!st.outline); realLook(); resize();
+    allTex.forEach(t => { if (t.userData.crisp) return; t.magFilter = t.userData.linear ? THREE.LinearFilter : tf; t.needsUpdate = true; }); outlines.forEach(o => o.visible = !!st.outline); rigs.forEach(setLook); realLook(); resize();
   }
   // ---------------- shadow map: depth from the sun, centred a little in front of the camera ----------------
   const SH = window.__vibePreview ? 1024 : 4096;
@@ -2675,7 +2694,7 @@ function createKit(THREE, renderer) {
     if (!(name in SOUNDS)) throw new Error('unknown sound ' + name + ' — use ' + Object.keys(SOUNDS).join(', '));
     vfxCues.push({ t: o.t || 0, type: 'vfx', name, dur: o.dur || SOUNDS[name], power: o.power ?? 1 }); }
   const _hp = new THREE.Vector3();
-  function headTop(r, out) { r.headPivot.getWorldPosition(out); out.y += (r.opts.height || 2.5) * r.opts.scale * .2; return out; }
+  function headTop(r, out) { r.headPivot.getWorldPosition(out); out.y += r.opts.height * r.opts.scale * .2; return out; }
   const lights = [], shocks = [], debris = [];
   // hit-stop: during a stop the action freezes (camera shake keeps going), then resumes
   function warp(T) { if (hitsDirty) planImpacts(); let w = T; screenFx.forEach(f => { if (f.type === 'hitstop' && T >= f.t && T < f.t + f.dur) w = Math.min(w, f.t); }); return w; }
@@ -2707,7 +2726,7 @@ function createKit(THREE, renderer) {
       D.m.position.set(x, y, z); const spin = Math.min(t, 1.2) * D.spin; D.m.rotation.set(spin, spin * .7, spin * .4); });
 
     vfxItems.forEach(it => {
-      if (it.obj) { if (it.follow) { const r = it.follow; if (r.headPivot) { headTop(r, _hp); _hp.y -= (r.opts.height || 2.5) * .1; } else r.getWorldPosition(_hp);
+      if (it.obj) { if (it.follow) { const r = it.follow; if (r.headPivot) { headTop(r, _hp); _hp.y -= r.opts.height * .1; } else r.getWorldPosition(_hp);
           if (it.side) { const yaw = Math.atan2(camera.position.x - _hp.x, camera.position.z - _hp.z); _hp.x += Math.cos(yaw) * it.side * .16; _hp.z -= Math.sin(yaw) * it.side * .16; }
           it.m.uniforms.uOrigin.value.copy(_hp); } return; }
       const k = (time - it.t) / it.dur, sp = it.sprite; sp.visible = k >= 0 && k <= 1; if (!sp.visible) return;
