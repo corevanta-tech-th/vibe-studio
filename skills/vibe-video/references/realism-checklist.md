@@ -1,14 +1,41 @@
 # Realism checklist: the standard every new clip is held to
 
-Fifteen techniques. There is no example scene to match: a clip is good enough when these are **visible in its own frames**, at the size of a phone. `/clip` plans against the list, `set-builder` builds against it and `clip-reviewer` marks the finished frames with it.
+This is the one list for looking at frames: `/clip`, `vibe-video`, `set-builder` and `clip-reviewer` all use it.
+
+## Look at the shots
+
+Before the techniques, on the contact sheet:
+
+- the subject is in frame, lit and readable in a second; nothing black, blown out or hidden by a wall, a car or a pole;
+- the peak is plainly the biggest moment and quiet shots are quiet; every link of an event chain can be seen;
+- captions are clear of faces and of the platform's buttons;
+- the same people face the same way across cuts, and `check.py` says `framing: ok` (or the break is marked on purpose);
+- fire, smoke, dust and sparks move: look at 6-10 frames 0.1-0.2 s apart. Flames lick and tear, smoke rolls and leans with the wind, sparks arc and go out, dust runs out low and settles;
+- nobody snaps from one pose to another, slides on the floor or stands frozen while others act.
+
+## The 15 techniques
+
+There is no example scene to match: a clip is good enough when these are **visible in its own frames**, at the size of a phone. `/clip` plans against the list, `set-builder` builds against it and `clip-reviewer` marks the finished frames with it.
 
 Give every item one of three marks, with the shot it was seen in:
 
 - **seen**: you can point at it in a frame (`t=4.2 s, moss on the north side of the wall`). Having called the function is not enough.
-- **not here**: the place has nothing it applies to (no water, no wind indoors). Say why in a few words.
+- **not here**: the place has nothing it applies to (no water, no bare ground or wind indoors), or the style can't draw it (see below). Say which in a few words.
 - **missing**: it applies and can't be seen. That is a fix, not a note.
 
-A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those apply to every place.
+## What must be seen
+
+A clip ships with nothing missing among these. The rest are marked too, but only count where the place and the style have them.
+
+| Style | Everywhere | Also outdoors |
+|---|---|---|
+| `real` (the default) | 2, 4, 5, 6, 7, 13, 14, 15 | 1 |
+| `noir` | the same, with 13 "not here" (black and white) and 15 read as clear steps from black to white | 1 |
+| `soft`, `clean`, `pastel`, `clay` | 2, 4, 7, 14, 15 | 1 |
+| `toon`, `anime` | 2, 4, 15 | 1 |
+| `ps1`, `n64`, `gameboy`, `vhs` | 2, 4, 15 | 1 |
+
+Outdoors is any place with ground, earth or rock in shot; a room, a shop or a car is not. An indoor clip that looks out on a garden needs 1 for the part that is seen.
 
 | # | Technique | What the frame must show | How in the kit |
 |---|---|---|---|
@@ -39,4 +66,9 @@ A clip ships with nothing missing among 1, 2, 4, 5, 6, 7, 13, 14 and 15: those a
 - **Something floating.** A gap or a missing contact shadow between a thing and what it stands on.
 - **A place seen before.** The same layout, landmark things or palette as another recent clip of this person (their earlier place cards).
 
-These are faults unless the person asked for that look by name (`ps1`, `n64`, `toon` …).
+A style asked for by name excuses only what that style is made of:
+
+- `ps1`, `n64`, `gameboy`, `vhs`: a box, a toy among real things (the size still counts), flat colour, pixel textures and square particles.
+- `toon`, `anime`: flat colour and the black outline. `clean`, `clay`, `pastel`, `soft`: flat colour.
+
+An empty map, a wrong size, an effect that doesn't move, something floating and a place seen before are faults in every style.

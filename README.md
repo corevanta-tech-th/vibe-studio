@@ -43,6 +43,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 
 | Version | What changed |
 |---|---|
+| 0.12.2 | the place is written before the shots and the director stages from it; the realism checklist says what each style and an indoor place must show; built-in music for calm, action and fun, changed on the cut where a shot asks for it; the pace check reads times kept in constants; the reviewer looks at the draft, so problems are found before the slow render; the director's guides are about clips built in code only, with one shot length (1.5-3 s) everywhere. A page that asked for `calm` and has no music folder now gets calm music instead of the lo-fi beat |
 | 0.12.1 | the narrator gets a real voice in every clip; people are smooth in the realistic style, with drawn faces and cloth, and 1.7 m tall beside real doors; vertical clips open close. Pages that relied on people being 2.5 tall in a `real: true` place look different when built again: pass `height` to keep the old size |
 | 0.12.0 | the drawn impact frame is back beside the light one, small smoke and dust hold together up close, this page has pictures |
 | 0.11.0 | fire, smoke, dust, sparks, explosions, leaves, rain and lightning rebuilt; impact frames only where the director asks. Pages that relied on an automatic impact frame look different when built again |
@@ -72,7 +73,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.12.1`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.12.2`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -97,7 +98,7 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 
 | Skill | What it does |
 |---|---|
-| `/clip` | One command: direct (three scored hook options) → build → check → sound → pace check → render → deliver → title/cover/caption package |
+| `/clip` | One command: place → direct (three scored hook options) → build → check → sound → pace check → review of the draft → render → deliver → title/cover/caption package |
 | `director` | Subtext, the energy of each scene and what follows from each event, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles with starting numbers, scores the finished piece on a 10-point delivery check; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
 | `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, two impact frames, Thai captions and voices |
@@ -105,6 +106,7 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), a full Instagram caption check that understands Thai hashtags and closing questions, the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
 | `motion-graphics` | Code-driven motion graphics: Thai kinetic captions timed to words, orbit cameras and object-based match cuts for explainers, launches and short videos (`kit.motion`) |
+| `cinematic-universe` | Plans connected series: recurring characters and places with IDs, clues and payoffs, crossovers and release order, checked by a script, with beats handed to the director |
 
 | Agent | What it does |
 |---|---|

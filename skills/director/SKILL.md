@@ -7,7 +7,7 @@ description: Directs a vibe-video clip before it is built — subtext, beat shee
 
 Act as a working director and previs supervisor for clips rendered with the **vibe-video** skill (Three.js, code only). Turn a brief, script or idea into a plan someone could build, then hand it to vibe-video as concrete shot parameters. No AI image or video generation is involved anywhere in this plugin.
 
-Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The AI-generation parts (model adapters, prompt lexicon, keyframe and motion prompt templates, generation QC) are removed. **The kept reference files still contain occasional lines about prompts, generation models, keyframes, seeds or AI tools: skip those lines; everything else applies.** Anything marked "(not in vibe-studio)" was removed on purpose; do not look for it.
+Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The parts about AI image and video generation were removed and the templates rewritten for clips built in code.
 
 The hook step (`references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (MIT, see `LICENSE-storytelling-skills`).
 
@@ -47,7 +47,7 @@ Chain modes only when the user asked for the downstream deliverable. Over-produc
 
 ## Intake and defaults
 
-Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (an exact spot that belongs to this story, never a stock set: "the back step of a noodle shop at closing time", not "a street"), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
+Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (an exact spot that belongs to this story, never a stock set: "the back step of a noodle shop at closing time", not "a street"; when a place card exists, stage from it: its landmark things, near / middle / far, the ground, what is loose and what moves), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
 
 ## Hard rules
 
@@ -63,7 +63,7 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 
 ## Pipeline
 
-1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Social vertical: 1.5–3 s shots.
+1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Vertical social clips: 1.5-3 s a shot, about 6-10 shots in 15-20 s.
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
    - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), score five candidate lines with `scripts/hookscore.py` and show the top three (**Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The last beat must close the gap the hook opened.
@@ -93,7 +93,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | blocking start → motion → end, entrances, crosses | `kit.keys({ … pos, yaw: 'path', pose, face, look … }, { mass })` applied in `frameAt` |
 | performance (weight, effort, hesitation) | `mass`, `anticipate`, `arc`, holds between keys; poses and faces; pose changes by `rig.act(T, [[t, pose, face], …], { mass })` or a keyed `pose` channel so they blend with weight, never a snap |
 | cast: who plays each character | kit rigs by default: `kit.makeCharacter({ rig, … })`. When the user wants modelled, game-like characters and `python3 skills/vibe-video/scripts/cc0.py characters` lists an imported one, use `kit.actor(ASSETS.x, { anims, name, clips })` with `"x": "char:<name>"` in `ASSETS`; its clips (`act(T, [[t, 'walk'], …])`) replace poses, and it has no drawn face (vibe-video `references/characters.md`, "CC0 characters") |
-| the music's mood per beat | `mood: 'calm' \| 'tense' \| 'action' \| 'fun' \| 'sad'` on each `SHOTS` entry where the feeling changes; equal moods in a row share one track. It picks tracks from the user's music folders (`VIBE_MUSIC_LIB`) with `--sfx`; without them the built-in music follows `kit.run`'s `mood` |
+| the music's mood per beat | `kit.run`'s `mood` for the clip, and `mood: 'calm' \| 'light' \| 'fun' \| 'tense' \| 'action' \| 'sad'` on every shot that feels different (a shot without one goes back to the clip's); equal moods in a row play on. With `--sfx` the tracks come from the user's music folders (`VIBE_MUSIC_LIB`), or from the built-in music, which knows the same moods |
 | a prop in hand (phone, letter, sign) and who it faces | `rig.carry(prop, { use: 'look' })` (the holder reads it) / `'show'` with `at` (shown to someone) / `'call'`; the front of a held object faces its reader unless the beat is "showing" |
 | a hit, a fall, a spell, a crash (the strongest beats) | `kit.impact({ t, at, power, beat: 'minor' \| 'hit' \| 'climax' })`, `kit.spell({ …, beat })`, `kit.impactOn(track)` for keyed landings; `beat: 'climax'` goes on the scene you marked as the peak and gets the longest hit-stop and the biggest sound. An impact frame is your decision, not the kit's, and so is its kind: `frame: 'light'` (the contact lights the scene) or `frame: 'ink'` (drawn black and white) on the one hit that earns it, chosen by `references/cause-and-effect.md` "The energy of each scene"; no other hit gets one. The pose change, the VFX and the sound share one `t` |
 | event chains (what follows from an event) and the lead of a big moment | one contact time in a constant, each link at its own offset: `references/cause-and-effect.md` "Asking the kit for it". Build the rows in the plan and add no others |
@@ -130,14 +130,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 - A slow establishing wide or a fade from black at 0 s is where most clips lose the viewer. Establish later, or never.
 - Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
 - Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
+- Words on screen are one visual anchor per beat, with their camera, cut and word timing in the plan; the [motion-graphics](../motion-graphics/SKILL.md) skill builds and checks them.
+- Recurring characters, clue reveals or crossovers between clips: run [cinematic-universe](../cinematic-universe/SKILL.md) first and direct from the beats it generates.
 - A plan is done when two people building from it would produce compatible clips.
 
-
-## Vibe Studio motion graphics
-
-When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.
-
-
-## Connected episodes
-
-For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

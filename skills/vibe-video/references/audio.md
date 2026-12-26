@@ -6,7 +6,7 @@
 
 | layer | source | trigger |
 |---|---|---|
-| music | `--music` file (Openverse) or procedural lo-fi loop, chords/tempo by `kit.run({mood})`: light · tense · sad | whole clip, follows fades |
+| music | `--music` file (Openverse), your mood folders (`--music-lib`), or the built-in loops: calm · light · fun · tense · action · sad · epic | `kit.run({mood})` for the clip; a `mood` on a shot changes it on that cut, a shot without one goes back to the clip's; follows fades. A mood with no music is named in the log and plays `light` |
 | ambience | by set: soi/city traffic, forest birds, office air-con, canyon/site wind; quieter at night | whole clip |
 | swish | earshot `swish/soft` | every plain cut, peak on the cut frame |
 | whoosh | earshot `whoosh_fast/whip` (apex 0.3 s) | shots with `whip`, apex on the cut |
@@ -23,7 +23,7 @@ Measured: cut swishes and whip whooshes land within 10 ms of the cut; footsteps 
 
 ## Engines
 - **earshot** (code-made SFX bank, 252 sounds, offline): `scripts/setup_audio.sh` or `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`. Browse: `earshot sfx list`. Change a role in `EAR` inside soundtrack.py.
-- **sfxwright** (procedural footsteps, sync check): clone to `~/sfxwright` or set `SFXWRIGHT=/path/to/sfx.py`. Check a finished video: `python3 ~/sfxwright/skills/sfxwright/scripts/sfx.py avsync --video out.mp4` (heuristic: a music bed hides onsets; trust the measured offsets above).
+- **sfxwright** (procedural footsteps, sync check): comes with the plugin (`../sfxwright`), nothing to install; `SFXWRIGHT=/path/to/sfx.py` points to another copy. Check a finished video: `python3 ../sfxwright/scripts/sfx.py avsync --video out.mp4` (heuristic: a music bed hides onsets; trust the measured offsets above).
 - **builtin**: numpy synthesis inside soundtrack.py, always available. `--engine builtin` forces it.
 Without earshot/sfxwright the clip still gets every layer, just simpler sounds. `<out>.credits.txt` lists what was used.
 

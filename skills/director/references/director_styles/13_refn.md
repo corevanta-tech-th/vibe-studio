@@ -16,7 +16,7 @@ Lock the camera, centre the body, move nothing, and let the colour perform the r
 
 ## 适用场景
 
-风格化犯罪、寓言式短片、时尚惊悚、缓慢恐怖、宗教或仪式感空间、沉默角色与极端美学并存的段落。这套语言对生成模型格外友好：无位移、无复杂调度、单一光源、单一平面，能出错的地方比其他风格少一个数量级——你几乎只需要守住构图不塌。
+风格化犯罪、寓言式短片、时尚惊悚、缓慢恐怖、宗教或仪式感空间、沉默角色与极端美学并存的段落。这套语言在三维场景里格外好做：无位移、无复杂调度、单一光源、单一平面，只需要守住构图。
 
 不适合：需要交代因果的叙事段落、群戏对白、任何依赖观众共情的情节。
 
@@ -116,11 +116,7 @@ performance:
   register: "雕塑式克制，姿态优先于表情；直视镜头每段只用一次"
   blocking: "人物走到画面正中并停住；走位是直线，方向只有前后"
 aspect_bias: "2.39:1"
-ai_video:
-  clip_duration_s: "8-15"
-  prompt_bias: "先写颜色分界线在画面的哪个位置，再写人物姿势，最后只给一个微动作；运动预算给光，不给摄影机也不给人。"
-  risk: "锁死构图加静止人物容易被模型渲染成一张死图；'霓虹'又常被理解成拥挤的赛博街景加招牌文字。缓解：明确写 the camera does not move and the subject does not walk，把唯一的运动交给光（例如 the magenta wash slowly shifts to cyan over six seconds），并在负面词里点名 signage 与 text。"
-negative_prompt_adds: [street signage, on-screen text, cyberpunk crowd, rain-slick busy street, handheld shake, soft diffused fill, pastel desaturation, foreground obstruction]
+avoid: [street signage, on-screen text, cyberpunk crowd, rain-slick busy street, handheld shake, soft diffused fill, pastel desaturation, foreground obstruction]
 ```
 
 ## 可迁移拍摄清单
@@ -144,13 +140,4 @@ negative_prompt_adds: [street signage, on-screen text, cyberpunk crowd, rain-sli
 
 单镜规格：中景正面 / 40mm / 机位胸高、与门成 90 度、绝对居中 / 零运动 / 全镜 14 秒 / 光：门左侧一盏硬光品红、右侧一盏硬光电光蓝，分界线落在门框的左侧竖边上（一条画面里本来就有的竖直边），光比 10:1，走廊其余部分压死黑。
 
-- 弱写法：`neon symmetrical shot, he hesitates at the door, moody synth atmosphere`——模型给一条带招牌和路人的赛博街景，还会自己加手持。
-- 强写法：先写死颜色分界线的位置，再声明摄影机与人物都不移动，把唯一的运动交给一次可计时的换色。
-
-Image-to-video prompt：
-
-```text
-The camera does not move at all — locked, frontal, perfectly symmetric, 40mm equivalent at chest height, perpendicular to a closed apartment door, the door's centre line exactly on the frame's centre line. A person stands dead centre in front of the door holding a flat square object with both hands at chest height, level with the door handle. For the first part of the clip they do not move at all and blink exactly once. Then, over about three seconds, the hard magenta wash on the left half of the frame shifts to cyan while the electric blue on the right half stays; the boundary between the two colours remains fixed on the left edge of the door frame. After the colour change completes, the person crouches, places the object on the floor exactly on the centre line, stands, and walks straight toward the camera in three steps until their body fills the frame and it goes black. They never turn around. Stage-hard sources, key ratio 10:1, the rest of the corridor is pure black, high saturation, high contrast, no diffusion, no depth cues. Maintain the same face, costume, and the hard colour boundary. No text, no signage, no other people, no rain, no handheld shake, no soft fill, no foreground obstruction.
-```
-
-配套参考：对称构图与静止的心理功能见 [`../cinematic-language.md`](../cinematic-language.md)，硬边色块与舞台化光比的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)，"锁死构图被渲染成静止照片"的修复见 (not in vibe-studio)。
+配套参考：对称构图与静止的心理功能见 [`../cinematic-language.md`](../cinematic-language.md)，硬边色块与舞台化光比的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)。

@@ -115,11 +115,7 @@ performance:
   register: 高度身体化，允许大幅度戏剧能量；疲惫（湿透、发抖、喘）是主要表演材料
   blocking: 阵型有顶点且顶点指向冲突方向；高地与泥地的分配就是阶级分配
 aspect_bias: "2.35:1（横向运动与群像）；单人段落可用 1.37:1"   # 9:16 交付时的构图改写见「镜头语言」末条
-ai_video:
-  clip_duration_s: "3-6 战斗；6-10 等待"
-  prompt_bias: 先写天气对身体的作用（湿透的布、被吹动的头发、泥中的脚），再写动作；镜头运动只写"横移"或"锁定"，不要写复合运动。
-  risk: 模型会把雨做成一层不影响人物的粒子，人物依然干燥挺拔，史诗感立刻塌成壁纸。对策是在提示词里点名织物状态（soaked cloth clinging to the back）与步态改变（feet sinking, gait heavy），并把湿度写进关键帧而不是只写进视频提示词。
-negative_prompt_adds: ["dry clothing in rain", "clean faces", "slow motion", "camera orbit", "shallow depth of field", "zippers or nylon", "text or watermark", "flat frontal fill light"]
+avoid: ["dry clothing in rain", "clean faces", "slow motion", "camera orbit", "shallow depth of field", "zippers or nylon", "text or watermark", "flat frontal fill light"]
 ```
 
 ## 可迁移拍摄清单
@@ -142,14 +138,3 @@ negative_prompt_adds: ["dry clothing in rain", "clean faces", "slow motion", "ca
 调度：把走廊改成开放式外廊（一侧是栏杆和雨）。他侧身站在门前，与门保持 0.8 米，身体朝画左（来路）而不是朝门——这个朝向从第一帧就泄露了结局。风从画右灌进来，把包裹外面的布吹得抽动，把他的衣服贴在背上。他站了很久，只有重心从右脚换到左脚这一个动作。然后他抬手，风正好把一股雨打在他脸上，他闭眼，手落下，横向走出画左。
 
 关键镜头 SH2 完整规格：长焦压缩全景，250mm，机位在外廊另一端 40 米处，高 0.8 米，锁定 12 秒。这个距离是算出来的：250mm 在 40 米上给到约 5.8 米宽的画幅，2.35:1 下高约 2.5 米，刚好装下站着的人、栏杆和一段积水；退到 20 米就只剩半身，前景的水和倒影全掉出画外。栏杆、雨帘、他的身体、远处的门被压成四条平行的横带。侧逆光从画右打来，比 8:1，把雨丝变成亮线，脸的暗部不补光。地面积水占前景下缘 1/5，他的倒影随风纹碎裂。没有音乐，只有雨打铁栏的高频与风的低频。
-
-```text
-250mm long lens, compressed lateral view down an open-air apartment walkway, camera locked at 0.8m height, 40m away.
-Driving rain fills the air as a visible backlit layer; hard sidelight from the right at 8:1, no fill on the shadow side.
-The man stands in profile 0.8m from a closed door, body already angled toward the way he came, holding a cloth-wrapped parcel.
-Wind snaps the parcel cloth and presses his soaked jacket flat against his back; his hair is wet and flattened to his skull.
-He shifts his weight from one foot to the other, raises his hand toward the door, takes a gust of rain in the face,
-closes his eyes, lowers the hand, and walks laterally out of frame left. Standing water in the foreground breaks his reflection.
-Maintain his face, soaked dark fabric, the parcel, the rail, the rain layer.
-Avoid: dry clothing, clean face, slow motion, camera orbit, shallow depth of field, text, watermark.
-```

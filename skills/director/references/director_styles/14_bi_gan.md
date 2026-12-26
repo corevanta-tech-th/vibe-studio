@@ -116,11 +116,7 @@ performance:
   register: "内敛，情绪靠沉默、抽烟、走路速度传达；同一张脸可以是两个人"
   blocking: "沿一条可绘制的路径行走，途经 3-5 个点；允许走出画面再走回"
 aspect_bias: "2.39:1"
-ai_video:
-  clip_duration_s: "10-20"    # 取所用工具允许的最长单条时长；长镜头靠首尾帧串联，不指望单条 clip 完成
-  prompt_bias: "先写路径（起点、途经点、终点）和每个点的光源类型，再写摄影机的漂移速度与滞后量，人物动作只写走路与一次停顿。"
-  risk: "单条 clip 的时长上限远短于一个数分钟的长镜头（以当前主流工具而言，用前请查其当前文档），逐条生成又会在中途丢失人物身份和光源逻辑。缓解：在提供首帧输入的工具上把长镜头切成链条，用上一段的末帧做下一段的首帧，并把每个接缝安排在一次穿越（过门／钻桥洞／穿雨帘）上，这样接缝读起来像设计过的通过而不是剪辑；链条的具体做法由 (not in vibe-studio) 负责。"
-negative_prompt_adds: [hard cut, dry clean surfaces, hard-edged shadows, drone-smooth flight, saturated stage color, symmetric composition, corrected white balance, empty sterile space]
+avoid: [hard cut, dry clean surfaces, hard-edged shadows, drone-smooth flight, saturated stage color, symmetric composition, corrected white balance, empty sterile space]
 ```
 
 ## 可迁移拍摄清单
@@ -144,13 +140,4 @@ negative_prompt_adds: [hard cut, dry clean surfaces, hard-edged shadows, drone-s
 
 单镜规格：中景跟拍 / 25mm f/3.5 / 机位肩高、带呼吸起伏 / 稳定器持续漂移 0.9m/s，落后 1.5 秒 / 光：楼梯口一盏白炽灯泡、走廊中段一支荧光管、窗外街对面的粉色招牌，三个色温同框不校正，地面有雨水脚印形成的反光。
 
-- 弱写法：`long take, dreamy poetic wandering, misty town, nostalgic`——模型给一段无路径的漂移，人物身份中途就变了。
-- 强写法：写出起点、途经点、终点和每个点的光源类型，写死摄影机速度与滞后秒数，并把段落接缝放在一次转弯或穿门上。
-
-生成方式：48 秒远超单条 clip 的常见上限，拆成三节链条，每节 15 秒上下，接缝都放在画面本来就要换掉大半内容的地方——CH1（楼梯口起，跟他上楼到走廊口，接缝在拐角）、CH2（走廊里跟他走过那扇门，到尽头窗边站定，接缝在他站定不动的那一拍）、CH3（他折返挂袋、下楼，镜头放弃他漂向雨）。下面是 CH3 的成品提示词；CH1、CH2 复用同一句摄影机参数与同一句人物锁定，只换路径与光源。
-
-```text
-One continuous gimbal shot, no cuts. 25mm equivalent at f/3.5, shoulder height with a slight breathing rise and fall, drifting forward at about 0.9 metres per second and following the subject from roughly one and a half seconds behind, never catching up. The subject, carrying a plastic bag, turns away from a window at the end of a damp apartment corridor and walks back to a closed door he already passed once; he hangs the bag on the handle so lightly that it swings twice, then turns and goes down the stairs. The camera does not follow him — it keeps drifting forward past the door toward the window and ends holding on the rain running down the glass. Three uncorrected colour temperatures coexist in frame: a bare incandescent bulb behind, one fluorescent tube mid-corridor, pink sign light from across the street through the window. Wet footprints on the floor reflect all of them. Key ratio 3:1, soft misty diffusion, no hard shadow edges. Maintain the humid teal-green and dim-purple low-saturation palette, the same face, jacket and plastic bag. No cut, no text, no watermark, no other people, no dry clean surfaces, no hard shadows, no drone-smooth flight, no corrected white balance.
-```
-
-配套参考：穿越式转场与长镜头的段落设计见 [`../editing-and-assembly.md`](../editing-and-assembly.md)，混合色温与湿反光的布光执行见 [`../lighting-and-color.md`](../lighting-and-color.md)，把超长镜头切成首尾帧链条的具体做法见 (not in vibe-studio) 与 [`../continuity-bible.md`](../continuity-bible.md)。
+配套参考：穿越式转场与长镜头的段落设计见 [`../editing-and-assembly.md`](../editing-and-assembly.md)，混合色温与湿反光的布光执行见 [`../lighting-and-color.md`](../lighting-and-color.md)。

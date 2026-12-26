@@ -55,12 +55,12 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 ## Palette tips
 
 - Fog colour = sky colour = scene `background`; that single colour sets the mood (peach desert noon, `#1b2440` night, `#cfd8e3` snow, `#a8d0a0` forest haze).
-- Keep textures 16–64 px with 4–8 colours; PS1 look dies with high-res textures.
+- Retro styles only (`ps1`, `n64`, `gameboy`): textures of 16–64 px with 4–8 colours; high-res textures kill that look. Every other style gets full-size PBR materials (`kit.pbrProc`, `parts.M`, `kit.pbr`).
 - Night: `buildScene(name, 'night')` dims light and fog; lamps/screens use `mat(c, map, {unlit:true})`, windows `{glow:true}`.
 
 ## Light and shadow (all styles)
 
-- One sun (directional, casts a 2048² shadow map with PCF) + hemisphere ambient (sky colour from above, ground bounce from below) + optional specular.
+- One sun (directional, casts a 4096² shadow map with PCF) + hemisphere ambient (sky colour from above, ground bounce from below) + optional specular.
 - Time of day = scene variant: `day`, `golden` (low warm sun from behind-left of a camera looking down −z, blue-ish shadow fill, warm haze, clouds lit gold — the look of popular Thai 3D story Shorts), `night` (moon + lit windows), `snow`.
 - Outdoor sets get a sky dome (gradient + clouds, stars at night) that follows the camera.
 - Output is sRGB-encoded in the post pass, so hex colours in `mat()` / textures appear as authored.
@@ -68,7 +68,7 @@ Post treatments are branches on `uMode` in the post fragment shader (1 Game Boy,
 - Change it live: `kit.U.uLight.value.set(x,y,z).normalize()`, `kit.U.uSunColor/uSky/uGround.value.set('#hex')`, `kit.U.uDiff/uAmb.value` (lamps against moonlight during a power cut, for example).
 - Drama: low sun (y ≈ .4) = long shadows; sun from behind the subject (z < 0 when the camera is at +z) = rim light and shadows towards camera.
 - Objects that must not cast (ceilings, glass, light panels): `kit.noCast(mesh)`.
-- Shadows cover ~32×32 units centred 9 units in front of the camera; very wide shots lose distant shadows (fine — fog hides them).
+- Shadows cover 60 m ahead of the camera and fade out at the edge; things further off get none (fog hides it).
 
 **Real skies.** `kit.environment(ASSETS.sky)` lights the set from a Poly Haven HDRI: the sun's direction, colour and strength come from the photo, the sky light is the photo's own colours (blue from above, warm bounce from the ground), and the backdrop is the photo. Pick the HDRI for the beat (clear noon, overcast, sunset) instead of hand-tuning `kit.U`; `rotate` turns it to put the sun where the shot needs it. The style still applies on top (toon bands, grain, palette).
 

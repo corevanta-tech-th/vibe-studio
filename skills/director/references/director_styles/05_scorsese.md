@@ -45,8 +45,8 @@ Let desire drag the camera, sell the rise on a pop track, then cut the music so 
 ## 镜头语言
 
 - 主力 18–27mm 用于稳定器长镜头（跟随人物穿过空间，与背景保持接触感）；40–75mm 用于人物在自辩时的中近景。
-- 长镜头的功能是"入场仪式"：从公共空间连续走到私密空间，路上经过至少 3 个需要被许可的关卡。生成端把它拆成 2–3 段，接点放在有人或有物完全挡住画面的那 4–6 帧（一个横过的背影、一扇被推开的门），观众读不出接缝；工具若提供续写/延长入口，直接用它接。
-- 急推变焦（snap zoom）用一支约 27–75mm 的变焦头完成：0.5–1 秒内从 27 推到 75，机位不动。这是焦段变化不是位移，透视不变，所以它读起来像"被抓住"而不是"被接近"——生成端必须写成 focal length change, camera does not move，否则模型会做成推轨，透视一变这层意思就没了。一个段落最多 2 次，只用在信息突然对人物不利的那一帧。
+- 长镜头的功能是"入场仪式"：从公共空间连续走到私密空间，路上经过至少 3 个需要被许可的关卡。整段用一条连续的机位轨道走完。
+- 急推变焦（snap zoom）用一支约 27–75mm 的变焦头完成：0.5–1 秒内从 27 推到 75，机位不动。这是焦段变化不是位移，透视不变，所以它读起来像"被抓住"而不是"被接近"——只改焦段，机位不动（`lens: [27, 75]`），一旦变成推轨，这层意思就没了。一个段落最多 2 次，只用在信息突然对人物不利的那一帧。
 - 特写用于兴奋、偏执、羞耻与暴力前的瞬间，通常伴随呼吸声抬高。
 - 允许人物直视镜头或对镜头说话；此时摄影机停止运动，构图正面居中。
 - 运动词表与覆盖几何见 [cinematic-language.md](../cinematic-language.md)，此处只做取舍。
@@ -63,7 +63,7 @@ Let desire drag the camera, sell the rise on a pop track, then cut the music so 
 - 音乐蒙太奇 ASL 1.5–3 秒，切点严格落在鼓点或人声起句上；崩塌段 ASL 8–15 秒且无音乐。
 - 可用定格 + 旁白解释一个人物（一次段落不超过 3 次），也可用跳切压缩重复行为。
 - 暴力打断节奏：在最快的音乐段落里插入一个 0.5–2 秒的暴力镜头，然后让音乐继续，观众带着不适继续跳舞。
-- 慢动作只在一个地方用：人物第一次意识到自己被排除在外的那一刻。只有这一条 clip 要把 slow motion 从 negative 列表里拿掉，其余全段保留禁用。
+- 慢动作只在一个地方用：人物第一次意识到自己被排除在外的那一刻。其余全段都用正常速度。
 - 切点与节奏的通用算法见 [editing-and-assembly.md](../editing-and-assembly.md)，音乐落点的写法见 [sound-and-dialogue.md](../sound-and-dialogue.md)。
 
 ## 声音与音乐
@@ -115,11 +115,7 @@ performance:
   register: 魅力与危险并存；演"我在解释"，不许演"我知道我错了"
   blocking: 人物不断向房间更深处移动；被排除时用一道门或一群背影挡住他
 aspect_bias: "1.85:1 / 16:9"
-ai_video:
-  clip_duration_s: "2-4 蒙太奇碎片；8-12 入场长镜头"
-  prompt_bias: 把摄影机运动写成有终点的句子（"tracks with him until he stops at the bar, then holds"），不要写"camera moves through the scene"。速度曲线必须显式：slow start, faster middle, hard stop。
-  risk: 模型把"跟拍"做成无止境的漂移，人物与背景脱节，能量变成眩晕。对策是每条 clip 指定一个停止点与停止时的构图，并把背景人物写成"各自有事在做"而不是"人群"。
-negative_prompt_adds: ["handheld jitter", "aimless floating camera", "slow motion", "empty background", "clean even lighting", "modern smartphone screens", "text or watermark", "symmetrical composition"]
+avoid: ["handheld jitter", "aimless floating camera", "slow motion", "empty background", "clean even lighting", "modern smartphone screens", "text or watermark", "symmetrical composition"]
 ```
 
 ## 可迁移拍摄清单
@@ -142,13 +138,3 @@ negative_prompt_adds: ["handheld jitter", "aimless floating camera", "slow motio
 调度：稳定器从楼下的门厅开始，跟着他上两层楼梯。路上经过三个关卡：一个把门开条缝又关上的邻居、一段熄了灯的声控走廊（他跺脚灯才亮）、一台还在响的公用洗衣机。旁白全程在讲"我只是来放个东西，不打扰"。他到门前停住，摄影机在他身后 1.2 米硬停。他抬手——楼上有人放的歌在这一秒被关掉。他把包裹换到左手，转身，摄影机跟他往回走两步后停下，让他走出画面，只剩那扇门。
 
 关键镜头 SH4 完整规格：中景跟拍转锁定，27mm，眼平 1.55 米，硬停在他身后 1.2 米——27mm 在这个距离给到约 1.6 米宽的画幅，他的背、两侧墙面和整扇门都在里面，谁都躲不掉。稳定器慢起—中段快—硬停。走廊唯一光源是刚被跺亮的声控顶灯，色温偏绿，比 5:1，方向从头顶正上方压下来，眼窝全黑。楼道有薄烟（做饭的油烟），顶灯有可见光锥。声音：楼上歌声 → 硬切静音 → 只剩洗衣机的滚筒声与声控灯的电流嗡鸣。
-
-```text
-27mm, eye level at 1.55m, steadicam following a man from behind up a stairwell landing — slow start, faster through the corridor, hard stop 1.2m behind him at a closed apartment door.
-A motion-sensor ceiling light snaps on overhead: single green-tinted source straight down, 5:1, eye sockets in shadow; thin cooking haze makes a visible cone.
-He arrives holding a wrapped parcel, raises his hand toward the door, and stops. Music playing from an upstairs flat cuts off on that exact beat.
-He moves the parcel to his left hand, turns, and walks back past camera out of frame. The camera stays, locked on the closed door.
-Ambient after the cut-off: a washing machine drum and the electrical hum of the light.
-Maintain his face, jacket, the parcel, the corridor's green light and haze.
-Avoid: handheld jitter, floating camera, slow motion, symmetrical composition, even lighting, text, watermark.
-```

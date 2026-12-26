@@ -76,6 +76,38 @@ class AnimationDirectorSkill(unittest.TestCase):
 
 class UploadLimits(unittest.TestCase):
     """Claude's "Upload a plugin" page refuses longer texts, and `claude plugin validate` does not warn about it."""
+    def test_director_guides_are_about_clips_built_in_code(self):
+        for doc in [DIRECTOR / 'SKILL.md', *sorted((DIRECTOR / 'references').rglob('*.md')), *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+            text = doc.read_text(encoding='utf-8')
+            if doc.name == 'SKILL.md':
+                text = text.replace('Not for AI video or image generation prompts', '').replace('No AI image or video generation', '').replace('The parts about AI image and video generation', '')
+            with self.subTest(file=doc.relative_to(DIRECTOR).as_posix()):
+                self.assertNotRegex(text, r'not in vibe-studio|Image-to-video|image-to-video|negative.prompt|prompt_bias|\bAI\b(?! voice)|提示词|text-to-video|\b[IT]2V\b')
+
+    def test_one_shot_length_for_vertical_clips(self):
+        files = ['clip/SKILL.md', 'director/SKILL.md', 'vibe-video/SKILL.md', 'vibe-video/references/camera.md', 'director/references/editing-and-assembly.md',
+                 'director/references/genre-playbooks.md', 'director/assets/shot-plan-template.md']
+        for name in files:
+            text = (SKILLS / name).read_text(encoding='utf-8').replace('–', '-')
+            with self.subTest(file=name):
+                self.assertIn('1.5-3 s', text); self.assertRegex(text, r'6-10(?: shots)?(?: shots)? in 15-20 s')
+                self.assertNotRegex(text, r'2-4 s each|every 1\.5-4 s|4-8 shots')
+
+    def test_nothing_stops_clip_or_calls_a_missing_skill(self):
+        clip, animation, sfx = ((SKILLS / n / 'SKILL.md').read_text(encoding='utf-8') for n in ('clip', 'animation-director', 'sfxwright'))
+        self.assertIn('## When /clip calls this', animation); self.assertNotIn('/clip already calls this', animation)
+        self.assertLess(clip.index('**Review the draft'), clip.index('**Render the final**'))
+        self.assertNotRegex(re.sub('sfxwright', '', sfx), r'evergreen-refresh|\w+wright\b')
+        self.assertIn('evergreen-refresh', (SKILLS / 'sfxwright/LOCAL-CHANGES.md').read_text(encoding='utf-8'))
+        readme = (SKILLS.parent / 'README.md').read_text(encoding='utf-8')
+        for skill in SKILLS.glob('*/SKILL.md'):
+            self.assertRegex(readme, rf'(?m)^\| `/?{skill.parent.name}` \|', 'missing from the README table')
+
+    def test_shared_scripts_have_one_copy(self):
+        for name in ('envelope.py', 'thai_tts.py', 'openverse.py'):
+            text = (SKILLS / 'vibe-video/scripts' / name).read_text(encoding='utf-8')
+            self.assertIn('runpy', text); self.assertLess(len(text), 1500, name)
+
     def test_plugin_descriptions(self):
         root = SKILLS.parent
         texts = {f: json.loads((root / f).read_text(encoding='utf-8'))['description'] for f in ('.claude-plugin/plugin.json', '.codex-plugin/plugin.json')}

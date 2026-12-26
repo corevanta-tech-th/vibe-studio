@@ -89,7 +89,7 @@ lens_kit_mm: [18, 25, 85]   # 广角贴身拍变形的亲密，85mm 隔街压缩
 camera:
   prefer: [small-amplitude handheld, step-print slow motion, reframe-in-shot, shoot through foreground obstruction, low-angle from a corner]
   avoid: [locked tripod, symmetric center framing, smooth gimbal glide, drone, full clean wide]
-  motion_budget: medium       # 频率高、幅度小：几乎每秒都在微调，但整镜位移 < 1 米。写提示词时给的是"重新构图"，不是"运动"
+  motion_budget: medium       # 频率高、幅度小：几乎每秒都在微调，但整镜位移 < 1 米。写分镜时给的是"重新构图"，不是"运动"
   height: "chest to shoulder, often from a corner or across an obstruction, rarely level with the eyes"
 shot_size_bias: [medium close-up, close-up of hands and objects, obstructed medium, over-shoulder, extreme close-up]
 composition: [foreground obstruction in every frame, subject pushed to frame edge, frame within frame via door or window, mirror or glass reflection, head cropped at top]
@@ -116,11 +116,7 @@ performance:
   register: "克制迷人，台词与意图错开一层，不说真正的需求"
   blocking: "两人同框不得正对；一个背对或隔玻璃，距离以厘米计量"
 aspect_bias: "1.85:1"        # 窄边框加强前景遮挡的压迫；9:16 竖幅同样成立
-ai_video:
-  clip_duration_s: "4-8"      # 短，靠碎片累积；慢动作段落单独出一条
-  prompt_bias: "先写前景挡什么，再写霓虹的两种颜色，最后才写人做什么；动作只留一个，且必须是'收回'而不是'伸出'。"
-  risk: "模型把手持理解成整体抖动，把慢动作理解成平滑插帧的升格。缓解：写 'small handheld reframing, not shake'；步进印片要同时点名两件事——'long-shutter trails behind the moving hand' 和 'repeated-frame stutter, not smooth slow motion'，只写其一都拿不到；再锁死一个静止的前景遮挡物做位移参照。"
-negative_prompt_adds: [locked tripod stillness, symmetric center framing, even soft fill, desaturated palette, clean empty space, smooth gimbal glide, full frontal face, clear unobstructed view]
+avoid: [locked tripod stillness, symmetric center framing, even soft fill, desaturated palette, clean empty space, smooth gimbal glide, full frontal face, clear unobstructed view]
 ```
 
 ## 可迁移拍摄清单
@@ -145,14 +141,5 @@ negative_prompt_adds: [locked tripod stillness, symmetric center framing, even s
 这是 4 个镜头，不是 1 个——本风格的单镜均长是 1.5–4 秒，把它写成一镜就等于换了个导演。SH1（2.5 秒）隔栏杆中近景，他停在错的那扇门前；SH2（5 秒）唯一的慢动作长挂，第三次换手；SH3（3 秒）他蹲下把盒子塞进消防栓箱后的缝里；SH4（1.5 秒）他从镜头前擦身而过，肩膀糊掉整个画面。全段 12 秒，均长 3 秒。
 
 SH2 单镜规格：中近景 / 25mm / 机位胸高、隔栏杆、偏左 30 度 / 小幅手持微调 / 光：楼道声控灯的钨丝黄打右脸，窗外招牌的绿霓虹打墙和他的后颈，光比 8:1，楼道里有做饭的油烟让光柱可见。
-
-- 弱写法：`handheld emotional neon night, he hesitates at the door, slow motion, nostalgic`——模型给一个居中的、无遮挡的、全程晃动的正脸。
-- 强写法：先固定遮挡物在画面里的位置，再指定慢动作只包住"换手"那一下，背景保持正常速度。
-
-下面是 SH2 的成品提示词（1.4 秒的动作拉成 5 秒）；SH1、SH3、SH4 复用同一句遮挡物描述与同一句人物锁定，但都不带慢动作。
-
-```text
-Small handheld reframing, not shake. 25mm equivalent, chest height, shot from a stairwell corner through a metal railing whose two vertical bars stay fixed in the left third and crop the man's face and the box he is holding. He stands in front of the wrong door, 1.2 metres short of the one he came for, and moves a small wrapped box from his right hand to his left; on this exchange he stops halfway and holds. The exchange is step-printed: long-shutter trails behind his hands and a repeated-frame stutter, not smooth slow motion, while the background — a neighbour's television flickering through a doorway behind him — stays at normal speed. Warm tungsten from a stairwell bulb keys his right cheek; green neon from a sign outside the window falls on the wall and the back of his neck; key ratio 8:1, cooking smoke makes the beams visible. His face is never fully frontal and the railing never leaves the left third. Maintain the same face, coat, box, the green-and-amber palette, the wet corridor floor. No text, no watermark, no other people, no symmetric framing, no even fill light, no clean wide shot.
-```
 
 配套参考：焦段心理学与运动术语见 [`../cinematic-language.md`](../cinematic-language.md)，实用光光比与霓虹调色见 [`../lighting-and-color.md`](../lighting-and-color.md)，慢动作与音乐段落的剪辑处理见 [`../editing-and-assembly.md`](../editing-and-assembly.md)。

@@ -54,7 +54,7 @@ Cut the subject out with a long lens, then watch from a position they do not kno
 
 - 青绿阴影与琥珀实用光的两级对位；不是整体偏色，是阴影偏青、光源偏黄。
 - 光比 4:1–6:1，但对比度整体压低：黑位抬起，阴影里始终保留可读纹理，绝不压死黑。
-- 实用光源常是唯一光源：台灯、显示器、街灯、走廊应急灯、车灯；写提示词时点名光源实体，不写氛围。
+- 实用光源常是唯一光源：台灯、显示器、街灯、走廊应急灯、车灯；写分镜时点名光源实体，不写氛围。
 - 饱和度低但不去色：皮肤保留一点血色，其余颜色被抽走。
 - 空气必须干净：无雾、无烟、无光柱、无镜头光晕；通透是这套语言的道德立场。
 
@@ -115,11 +115,7 @@ performance:
   register: "收敛精算，魅力来自能力；加害者造型平庸不加设计"
   blocking: "走位由工作流程决定；人物很少正对镜头，常被摄影机从其不知情的位置观察"
 aspect_bias: "2.39:1"
-ai_video:
-  clip_duration_s: "4-8"
-  prompt_bias: "点名唯一实用光源实体，把推进写成百分比，把景深写成光圈值；主体动作限定为一个职业性小动作（对齐、擦拭、翻页、点击）。"
-  risk: "模型给出手持漂移、镜头光晕和压死的纯黑，或把'干净'渲染成塑料感 CG。缓解：负面词写 handheld drift / lens flare / crushed black；正面写 fine film grain、dust-free air、locked frame with zero breathing。"
-negative_prompt_adds: [handheld drift, camera shake, lens flare, crushed pure black, warm romantic glow, atmospheric haze, visible bokeh balls, wide-angle distortion]
+avoid: [handheld drift, camera shake, lens flare, crushed pure black, warm romantic glow, atmospheric haze, visible bokeh balls, wide-angle distortion]
 ```
 
 ## 可迁移拍摄清单
@@ -143,13 +139,4 @@ negative_prompt_adds: [handheld drift, camera shake, lens flare, crushed pure bl
 
 单镜规格：中全景 / 135mm f/2.2 / 机位眼高、走廊正后方 14 米、无角度偏移 / 全长约 16 秒，每 8 秒推进画幅宽度的 4%——注意这个推进不改变景别，它只是把构图收紧到观众说不出哪里变了 / 光：走廊壁灯是唯一光源，光比 5:1，门缝下透出的琥珀色是画面里唯一暖点，阴影青绿且有纹理。
 
-- 弱写法：`tense thriller hallway, cold color grading, he leaves a package and walks away`——模型给一个带光晕、有雾、轻微手持的通用惊悚镜头。
-- 强写法：写死焦段与光圈、把推进写成 4%、点名唯一光源实体、并把"犹豫"替换成两个可观察的职业性动作。
-
-生成方式：整场约 16 秒，是两条 8 秒 clip，机位、焦段、光完全相同——锁死画框里只有他在动，所以末帧接首帧看不出接缝。第一条：空门框先在画面里存在 2 秒，他从画左的楼梯口侧身进来，停在门前，蹲下，末帧是他蹲着、盒子刚要落地。下面是第二条的成品提示词，它承载那两个把"送礼"改写成"清理现场"的动作。
-
-```text
-Locked frame with zero breathing, then an imperceptible push-in of four percent of frame width across the whole clip on a mechanical dolly. 135mm equivalent at f/2.2, exact eye level, camera positioned fourteen metres away at the far end of an apartment corridor; the corridor behind the subject compresses into unreadable soft colour blocks. A man is already crouched at a closed apartment door, setting a small flat box down on the mat. He pushes the box's edge until it is parallel with the door frame, then wipes one fingerprint off the lid with his sleeve. He stands, steps back, turns, and walks away down the corridor; the depth of field is only about a metre and a half deep at this distance, so his face goes unreadable within two steps. The camera does not follow; it ends holding on the aligned box. One practical wall sconce is the only source, key ratio 5:1; a thin amber line of light under the door is the only warm accent; shadows are teal-green with readable texture, blacks lifted, air completely clean. Maintain the low-saturation teal-and-amber palette, fine film grain, the same face, coat, and box. No text, no watermark, no other people, no handheld drift, no lens flare, no haze, no crushed black.
-```
-
-配套参考：长焦压缩与监视机位的构图逻辑见 [`../cinematic-language.md`](../cinematic-language.md)，青绿-琥珀两级调色与黑位抬起的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)，"生成结果自带手持漂移或光晕"的修复见 (not in vibe-studio)，把一个长的锁死镜头拆成首尾帧链条的做法见 (not in vibe-studio)。
+配套参考：长焦压缩与监视机位的构图逻辑见 [`../cinematic-language.md`](../cinematic-language.md)，青绿-琥珀两级调色与黑位抬起的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)。

@@ -113,11 +113,7 @@ performance:
   register: 隐藏与泄露同时进行——手先泄露，脸后泄露
   blocking: 角色走向他不该走向的地方；观众已知的危险停在画外或前景遮挡后
 aspect_bias: "1.85:1；单人主观段落可收到 1.66:1 以压缩两侧逃逸空间"
-ai_video:
-  clip_duration_s: "3-6 用于延迟节拍；1-2 用于碎片化插入"
-  prompt_bias: 一条 clip 只做一件事——要么是"角色靠近"，要么是"危险移动"，绝不同时。把观众已知的危险放在前景遮挡或画面边缘，让它几乎不动。
-  risk: 模型倾向于把静止的威胁"补上动作"，等待感立刻变成动作戏。对策是在提示词里显式写 the threat does not move，并把 clip 缩到 4 秒以内。
-negative_prompt_adds: ["handheld shake", "camera orbit", "jump scare motion", "blood or gore", "sudden lighting change", "extra people entering frame", "text or watermark", "lens flare"]
+avoid: ["handheld shake", "camera orbit", "jump scare motion", "blood or gore", "sudden lighting change", "extra people entering frame", "text or watermark", "lens flare"]
 ```
 
 ## 可迁移拍摄清单
@@ -140,14 +136,3 @@ negative_prompt_adds: ["handheld shake", "camera orbit", "jump scare motion", "b
 调度：摄影机全程在走廊一侧贴地、轻微下俯对着门的下缘，一次都不切。门内是白天的房间，比这条无窗走廊亮三档以上，光从门缝下溢到走廊地板上，压出一条约 3 厘米宽的亮带——亮带被门内两只静止的鞋切成三段。观众在第一秒就读到：门里有人，站着，没动。他从画右进入，画面里只有鞋和小腿，停到鞋尖压住亮带的近侧边缘（离门约 0.2 米），把包裹换手（手在画上缘外）。现在两个人的脚共用同一条 3 厘米宽的光，中间隔着一道门。他停 4 秒，转身走出画右。摄影机不动，再等 3 秒——门内那两只鞋这时才挪了一步。
 
 关键镜头 SH1 完整规格：特写门下缘，100mm，镜头中心离地 0.1 米、距门约 1.1 米并轻微下俯（这个高度加俯角才能把地板上的亮带和门的下缘同时收进来；镜头放平在 0.3 米，画面下缘就已经切在门上，地板全丢）。这个距离下 100mm 给到约 0.4 米宽的画幅，刚好装下门缝与两双鞋。全镜锁定。走廊顶灯是硬单侧主光，比 4:1，走廊本身维持日常照度——画面里没有一块能藏东西的黑，唯一的暗部就是亮带上被鞋切出来的那两段。声音只有一个滴水的"时钟"，没有音乐。
-
-```text
-Close-up on the base of a closed apartment door, 100mm, camera locked on the corridor floor at 0.1m height, 1.1m from the door, tilted slightly down so both the floor and the bottom of the door are in frame.
-The room inside is daylit and three stops brighter than the windowless corridor, so a 3cm bright band spills through the gap onto the corridor floor.
-Two motionless shoes standing just inside interrupt the band, cutting it into three segments. They do not move at any point.
-A second pair of shoes enters from the corridor side and stops with the toes on the near edge of the same band.
-Corridor key: hard overhead source, 4:1, everyday illumination — no black area anywhere in frame.
-After a long hold the outside shoes turn and walk out of frame right. The shoes inside stay exactly still.
-Ambient: a slow dripping tap. No music. Maintain the floor texture, the light band, both pairs of shoes.
-Avoid: handheld shake, camera move, sudden lighting change, extra people, text, watermark.
-```

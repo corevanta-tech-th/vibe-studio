@@ -1,6 +1,6 @@
 ---
 name: animation-director
-description: Adds the six-cue direction layer (LIGHT, TEXTURE, DEPTH, MOTION, EFFECTS, SOUND) to any animation so it comes out deep and cinematic instead of flat. Asks for an inspiration and studies it, writes a one-page score, shows stills before animating, applies the twelve principles of animation, then hands the build to vibe-video (3D clips), Blender, or a 2D canvas page, and the sound to the audio skill. Use when the user wants to make, improve or fix an animation, motion graphic, logo animation, Blender scene or 2D explainer, or says an animation looks flat, cheap, stiff or "like AI"; also when they mention the score, the six cues or a reference animation to match. For a story clip with characters in the vibe-studio kit, /clip already calls this at its direction step.
+description: Adds the six-cue direction layer (LIGHT, TEXTURE, DEPTH, MOTION, EFFECTS, SOUND) to any animation so it comes out deep and cinematic instead of flat. Asks for an inspiration and studies it, writes a one-page score, shows stills before animating, applies the twelve principles of animation, then hands the build to vibe-video (3D clips), Blender, or a 2D canvas page, and the sound to the audio skill. Use when the user wants to make, improve or fix an animation, logo animation, Blender scene or 2D explainer, or says an animation looks flat, cheap, stiff or "like AI"; also when they mention the score, the six cues or a reference animation to match. A story clip starts with /clip, which calls this only when there is a reference to study or a look to hit. For moving type, Thai kinetic captions or a match cut in a vibe-video page, use motion-graphics.
 ---
 
 # Animation Director
@@ -31,7 +31,13 @@ This skill is the direction layer; it does not duplicate the builders.
 | checking the page and MP4 | `vibe-video/scripts/check.py`, `audio/scripts/check_audio.py`, `clip-reviewer` agent |
 | **inspiration, score, stills approval, principles, Blender, 2D canvas, matching music hits** | **this skill** |
 
+## When /clip calls this
+
+`/clip` runs from the idea to the MP4 without stopping, so don't stop it here. Do steps 2 and 4 only: study the reference and write the score into the director's plan. Don't ask for an inspiration that wasn't offered, don't wait for approval of the score or the stills (say in one line what you chose), and leave the building, the checks and the delivery to `/clip`. Its checks replace the still check and the delivery check below. Wait for approval only when the person asked to see it first.
+
 ## Workflow
+
+On its own, this skill asks and shows before it builds:
 
 Work in a project folder the user can open, never inside a skill folder: `score.md`, `reference/` (`inspiration/`, `brand/`, `fonts/`, `study/`), `src/`, `stills/`, `renders/`, `sound/` (`music/`).
 
@@ -89,7 +95,3 @@ Clear before beautiful. Calm: one light idea, one camera move, one main action p
 
 Scripts need Python 3 with numpy and Pillow, and ffmpeg. If one is missing, say in one line what is missing and what you can still do.
 
-
-## Vibe Studio motion graphics
-
-When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.

@@ -134,7 +134,7 @@ def main(argv=None):
         print(__doc__); return 2
     shots = caps = None
     if clip:
-        src = cr.load_page(clip)
+        src = cr.load_page(clip); cr.say_unread(src)
         shots = cr.shots(src)
         tl = cr.timeline(tl_path) if tl_path else None
         caps = tl['captions'] if tl and tl['captions'] else cr.plain_caption_times(shots)

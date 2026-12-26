@@ -115,11 +115,7 @@ performance:
   register: "理性克制，情绪藏在选择里；崩溃上限是一次呼吸失控"
   blocking: "人物永远在执行一件有时限的任务，走位由机制而非情绪决定"
 aspect_bias: "1.90:1 / 2.20:1"   # 比 2.39:1 高的画幅：同样的画面宽度下多出的纵向余量留给天空和头顶，尺度靠竖向撑起来
-ai_video:
-  clip_duration_s: "3-6"       # 每条线单独生成，交叉在剪辑台完成，不要求模型在一条 clip 里切线
-  prompt_bias: "一条 clip 只讲一个机制事实：一个动作、一个镜头运动、一个可见的计时器变化。把'尺度'翻译成具体材料与尺寸，不要写'宏大'。"
-  risk: "模型把'高概念'渲染成发光全息与赛博界面，并把交叉剪辑压成一镜。缓解：负面词里点名 holographic UI 与 neon；三条线各出一条 clip，用同一组材料词、同一色温、同一颗粒描述锁一致性。"
-negative_prompt_adds: [glowing holographic interface, floating blue data, neon signage, obvious CGI sheen, slow motion, dreamy diffusion, saturated color grade, lens flare]
+avoid: [glowing holographic interface, floating blue data, neon signage, obvious CGI sheen, slow motion, dreamy diffusion, saturated color grade, lens flare]
 ```
 
 ## 可迁移拍摄清单
@@ -143,13 +139,4 @@ negative_prompt_adds: [glowing holographic interface, floating blue data, neon s
 
 单镜规格（A 线第 3 镜，4 秒）：中近景 / 21mm / 机位与他成 30 度、眼高、距离 80cm / 受控手持跟随他后退两步 / 光：楼道灯为唯一主光，光比 3.5:1，随定时器衰减亮度下降约两档，窗外钠灯橙是唯一暖点。
 
-- 弱写法：`he hesitates at the door, tense countdown, high concept thriller`——模型给一个没有计时物的普通犹豫镜头。
-- 强写法：把倒计时变成画面里可见的物理量（灯在变暗、表在走），一条 clip 只承载一个机制事实。
-
-生成方式：7 个镜头出 7 条 clip，交叉在剪辑台完成，不要求模型在一条 clip 里切线。下面是 A 线第 3 镜的成品提示词；其余 6 条复用同一段材料词、同一色温描述和同一句人物锁定。
-
-```text
-Controlled handheld, 21mm equivalent, eye level, camera about 80cm from the subject and 30 degrees off his shoulder, following him as he takes two steps backward from a closed apartment door toward the edge of a concrete stair landing; the camera stops when he stops. One mechanism fact only: the ceiling timer lamp above him visibly dims by about two stops across the four seconds as it runs out. He is still holding a plain paper bag in his left hand and does not look at the door. Naturalistic light, key ratio 3.5:1, the timer lamp is the only key; a sodium street lamp outside the stairwell window is the only warm note. Real materials: poured concrete, steel handrail, painted metal door. End on him stopped at the edge of the landing with the light down two stops. Maintain the concrete-grey and steel-blue low-saturation palette, fine grain, the same face, coat, watch, and bag. No text, no watermark, no other people, no holographic interface, no neon, no slow motion, no lens flare.
-```
-
-配套参考：交叉剪辑的节拍数学与轮转设计见 [`../editing-and-assembly.md`](../editing-and-assembly.md)，低频报时音乐与规则台词的混音策略见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)，多条线分开生成后的一致性锁定见 [`../continuity-bible.md`](../continuity-bible.md)。
+配套参考：交叉剪辑的节拍数学与轮转设计见 [`../editing-and-assembly.md`](../editing-and-assembly.md)，低频报时音乐与规则台词的混音策略见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)，多条线之间的一致性见 [`../continuity-bible.md`](../continuity-bible.md)。

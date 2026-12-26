@@ -1,8 +1,8 @@
 # Editing and Assembly
 
-Load this file when the deliverable is a cut plan, a shot count derived from a target duration, a transition design between separately generated clips, or a timeline/assembly spec (Step 12, Mode I). Fillable template: [edit-timeline-template.md](../assets/edit-timeline-template.md). Audio layers, pre-laps and music tempo live in [sound-and-dialogue.md](sound-and-dialogue.md); shot sizes, angles and screen-direction geometry live in [cinematic-language.md](cinematic-language.md).
+Load this file when the deliverable is a cut plan, a shot count for a target duration, a transition choice, or the pacing of a clip (Step 9, Mode I). Fillable template: [edit-timeline-template.md](../assets/edit-timeline-template.md). Audio layers, pre-laps and music tempo live in [sound-and-dialogue.md](sound-and-dialogue.md); shot sizes, angles and screen-direction geometry live in [cinematic-language.md](cinematic-language.md).
 
-Frame-rate assumption throughout: 24 fps. Timecodes written `m:ss.d`; frame counts written `f`.
+Times are seconds. The edit is the `t: [in, out]` of each entry in `SHOTS`: every shot looks at the same world on the same clock, so re-cutting is changing numbers, and a movement that runs across a cut carries on by itself.
 
 ## Pacing math
 
@@ -10,7 +10,9 @@ Frame-rate assumption throughout: 24 fps. Timecodes written `m:ss.d`; frame coun
 
 ASL is the mean, not the metronome. Use it to size the job, then distribute unevenly.
 
-Per-genre ASL defaults are owned by [genre-playbooks.md](genre-playbooks.md), which gives a number for each of nineteen genres. **Where a genre lens is loaded, its number wins.** The table below is for when no lens is loaded, or when a sequence inside a scene runs at its own tempo — a chase inside a drama, a montage inside a documentary.
+**Vertical social clips: 1.5–3 s a shot, about 6–10 shots in 15–20 s.** A quiet scene or a held peak may run to 4 s. Other formats use the bands below.
+
+This is the plugin's one shot-length rule. In a vertical social clip it wins over a genre's number and over every band in the table. Elsewhere, [genre-playbooks.md](genre-playbooks.md) gives an ASL per genre and **a loaded genre's number wins**; the table is for when none is loaded, or when a sequence runs at its own tempo, such as a chase inside a drama.
 
 | Register | ASL | Shots per 30 s | Longest hold |
 |---|---|---|---|
@@ -23,7 +25,7 @@ Per-genre ASL defaults are owned by [genre-playbooks.md](genre-playbooks.md), wh
 | Sell / product | 0.8–2.0 s | 15–38 | 6 s (the product hold) |
 | Montage, mid-intensity | 1.2–2.5 s | 12–25 | 4 s |
 | Montage, terminal | 0.4–1.0 s | 30–75 | 1.5 s |
-| Feed / vertical | 0.7–2.0 s | 15–43 | 3 s |
+| Vertical social | 1.5–3 s | 10–20 | 4 s |
 | Tempo-locked | 1–2 bars per shot | set by the BPM table in [sound-and-dialogue.md](sound-and-dialogue.md) | 1 bar past the ASL |
 
 ### Procedure: target duration to shot count
@@ -31,45 +33,49 @@ Per-genre ASL defaults are owned by [genre-playbooks.md](genre-playbooks.md), wh
 1. `N = duration / ASL`, rounded to a whole number.
 2. Reserve one anchor shot at 2–3× ASL. Every sequence needs one place the audience can rest or dread. Take the low end when N is small and the target is tight.
 3. Reserve one shortest shot at 0.25–0.5× ASL. Contrast is what makes the anchor read as long.
-4. Distribute the rest so the **median lands below the ASL**. Real shot-length distributions are right-skewed: a few long shots pull the mean up, and most shots sit under it. About 15% long (1.5–3× ASL), 40% near ASL (0.9–1.2×), 45% short (0.4–0.8×). That mix averages back to roughly 1.0× ASL; an even spread around ASL does not, because the anchor drags the mean above target and you end up trimming the wrong shots.
-5. Sum, reconcile to target ±1 s by trimming the shots near ASL, never the anchor.
+4. Distribute the rest so the **median lands below the ASL**. Real shot-length distributions are right-skewed: a few long shots pull the mean up, and most shots sit under it. About 15% long (1.5–3× ASL), 40% near ASL (0.9–1.2×), 45% short (0.4–0.8×). That mix averages back to roughly 1.0× ASL; an even spread around ASL does not, because the anchor drags the mean above target.
+5. Sum, reconcile to target ±1 s by shortening the shots near ASL, never the anchor.
 
 Worked: 30 seconds, tightening register, ASL 3.5 s. `N = 30 / 3.5 = 8.6 → 9 shots`. Anchor 9.0 s (2.6× ASL), shortest 1.2 s (0.34× ASL), remaining seven sum to 19.8 s — 4.6 / 3.5 / 3.4 / 3.0 / 2.2 / 1.7 / 1.4.
 
 Total 30.0 s across 9 shots. Mean 3.33 s, median 3.0 s — the median sits below the mean, which is the check that step 4 was applied. The plan now has a shape rather than an average.
 
+Worked, vertical: 18 seconds, ASL 2.25 s, 8 shots. Here the anchor stops at 4 s and the shortest at 1.5 s, whatever the multiples in steps 2 and 3 say: 1.5 / 1.8 / 2.0 / 2.5 / 1.6 / 2.2 / **4.0** / 2.4. Mean 2.25 s, median 2.1 s, and the peak sits past 60 % of the clip.
+
 ## Cut motivation taxonomy
 
 If you cannot name the motivation, the cut is arbitrary and the audience feels it as a slideshow.
 
-| Motivation | Trigger frame | Correct when | Cliché it invites | AI-specific note |
+| Motivation | Where to cut | Correct when | Cliché it invites | Note |
 |---|---|---|---|---|
-| Cut on action | Roughly one third into a movement in A; resume in B one sixth of the movement later, clamped to 2–8 f — see the overlap trim rule below | Continuous physical business; the default for invisible cutting | Cutting on every door, every sit, every handshake | Hides drift best. Motion masks difference between two generations — use it wherever the two clips disagree |
-| Cut on look | The frame after the eyeline settles off-screen | Establishing what a character knows or wants | The mechanical look / POV / look-back triplet on every beat | Cheapest coverage in the pipeline: the POV clip needs no character in it, so no identity risk |
-| Cut on sound | The picture cuts 4–12 f after the sound arrives | Redirecting attention; motivating a location change | A whoosh on every transition | Lets you cut between clips that share nothing visually. See pre-lap in [sound-and-dialogue.md](sound-and-dialogue.md) |
-| Cut on idea | Wherever the thought completes, regardless of motion | Essayistic, montage, irony, thematic rhyme | Hourglass-to-crowd "time passes" matches | The only motivation that survives a total visual mismatch, so it rescues incompatible generations |
-| Cut on emptiness | When the frame has nothing left to give | The shot has been exhausted and holding longer would be about the director, not the scene | The meaningful stare held 4 s past its meaning | Watch for it in reverse: AI clips run out of content early because the model stops inventing. Cut there |
-| Cut on impact | Exactly on the hit, land, or slam — or 1–2 f before it | Violence, comedy falls, doors, decisions | Cutting on every punch to conceal that nothing connects | In AI film, concealing that nothing connects is a legitimate primary use, not a cheat |
-| Cut on juxtaposition of two lines | Leave line A on its question, before its outcome; land in line B on its own live moment | Two lines of action running at once in story time — cross-cutting, a threat against its target | The intercut ticking clock on a metronome; the rescuer who is always exactly halfway there | The cheapest cut available here: the two clips share no space, no axis and no cast, so nothing has to match. See Cross-cutting two lines below |
+| Cut on action | About one third into a movement in A; B picks it up in progress | Continuous physical business; the default for invisible cutting | Cutting on every door, every sit, every handshake | See Cutting on movement below |
+| Cut on look | Just after the eyeline settles off-screen | Establishing what a character knows or wants | The mechanical look / POV / look-back triplet on every beat | The POV shot needs no character in it |
+| Cut on sound | 0.2–0.5 s after the sound arrives | Redirecting attention; motivating a location change | A whoosh on every transition | Joins shots that share nothing visually. See pre-lap in [sound-and-dialogue.md](sound-and-dialogue.md) |
+| Cut on idea | Wherever the thought completes, regardless of motion | Essayistic, montage, irony, thematic rhyme | Hourglass-to-crowd "time passes" matches | The only motivation that survives a total visual mismatch |
+| Cut on emptiness | When the frame has nothing left to give | Holding longer would be about the director, not the scene | The meaningful stare held 4 s past its meaning | An empty frame held on purpose is a device: see the empty-frame hold in [blocking-and-staging.md](blocking-and-staging.md) |
+| Cut on impact | On the hit, land or slam, or just after it | Violence, comedy falls, doors, decisions | Cutting on every punch to conceal that nothing connects | If the hit has an impact frame, the shot holding it starts at least 0.15 s before contact; change angle after it |
+| Cut on juxtaposition of two lines | Leave line A on its question, before its outcome; land in line B on its own live moment | Two lines of action running at once in story time: cross-cutting, a threat against its target | The intercut ticking clock on a metronome; the rescuer who is always exactly halfway there | See Cross-cutting two lines below |
 
-Five of the seven appear in the worked assembly at the end of this file. The two absent are cut on impact, because nothing in that scene lands, and cut on juxtaposition, because the scene follows one line throughout — both of which are the design.
+Five of the seven appear in the worked example at the end of this file. Cut on impact is absent because nothing in that scene lands, and juxtaposition because the scene follows one line throughout.
 
-## Handles and trimming
+## Cutting on movement
 
-Generate 1.5–2.5 s longer than the cut you need. This is not optional; it is the single most common reason a sequence cannot be assembled.
+Cut mid-motion, not at rest. A cut between two still frames invites the eye to compare them; a cut during movement gives it a direction to follow. Place the cut where the subject is moving fastest.
 
-**One exception, and only one.** A first/last-frame generation has both of its ends pinned by approved stills, so the model is interpolating toward a known frame rather than drifting away from one: that clip may be generated at cut length and used whole. Everything else pays the handle, including every dialogue take — dialogue is character performance, so it pays the 2.5 s rate, not the 1.5 s one. If you find yourself writing a second exception, what you actually have is a shot you have not budgeted.
+Because both shots read the same tracks at the same clip time, the movement is neither repeated nor skipped, and there is nothing to line up. Put the boundary of the two `SHOTS` entries inside the key pair, about a third of the way in, and change the size or the angle.
 
-What is wrong with the ends of a generated clip:
+## Choosing the transition
 
-- **Head (ramp-in)**: the first 4–10 f typically show the model resolving from its conditioning image — motion accelerating from an unnatural zero, a brief morph as texture settles, occasionally a one-frame flash.
-- **Tail (drift-out)**: the last 8–20 f are where identity slides, hands deform, physics decays, and motion either loops or stops dead.
+| Transition | Use it when | In vibe-video |
+|---|---|---|
+| Hard cut | Always, unless you can say why not | Two `SHOTS` entries that meet |
+| Match cut | Two shots share a shape, a movement or a place on screen, and the likeness means something | A hard cut with the shared thing in the same spot; compare the frames either side with `check.py` |
+| Whip | Energy between two places or beats, in a clip that already moves like that. Once or twice, not a habit | `whip: 1` or `-1` |
+| Dip to black or white | A real break: time has passed, or the audience is denied a moment | `fadeOut` on A, `fadeIn` on B, `fadeColor` for white. They sit inside the shots and take their time from them. A `fadeOut` takes the sound down too |
+| Black, sound goes on | The audience should imagine it | A shot with `black: true`, 2 s at most |
+| Fade up at the start | A middle scene of a longer piece only. A clip opens lit and moving | `fadeIn` |
 
-Practical trim rule: **discard the first 8 f and the last 12 f of every generated clip before you even look at it** (0.33 s head, 0.50 s tail at 24 fps). Then trim for content. If the clip becomes unusable after that discard, it was going to be unusable anyway. The one clip you do not blind-trim is the first/last-frame generation above: its first and last frames are the approved stills, so discarding them throws away the thing you paid for. Inspect that clip's ends instead of trimming them, and if either end has drifted off its still, the interpolation failed and the fix is a regeneration, not a trim.
-
-Cut mid-motion, not at rest. A cut on a static frame invites the eye to compare A's last frame with B's first frame in detail, and it will find every mismatch. A cut during movement gives the eye a vector to follow instead of an inventory to audit. Place the cut point where subject velocity is at or near its peak.
-
-Overlap trim rule. When cutting on action, remove **one sixth of the movement's on-screen duration, clamped to a 2 f floor and an 8 f ceiling**. The eye fills the removed slice in and the cut feels tighter; leaving the action complete on both sides makes it feel duplicated. The clamp is what makes one rule work at both ends: a 0.3 s snap gives 1.2 f, which rounds to nothing, so take 2; a 3 s head turn gives 12 f, and an elision that long stops being invisible and reads as a jump, so take 8. Between 0.5 s and 2.0 s the sixth lands inside 2–8 f on its own and no clamp applies — which is most directed gesture, and exactly the band [blocking-and-staging.md](blocking-and-staging.md) grades most reliable for generation, so this is the case you will be in.
+There is no cross-dissolve. Where you would reach for one, use a match cut, or a dip if time passes. A transition never repairs a cut without a motive.
 
 ## Rhythm patterns as reusable devices
 
@@ -82,6 +88,8 @@ Overlap trim rule. When cutting on action, remove **one sixth of the movement's 
 | The breath | One held near-empty shot immediately after a shock | 2.5–4.0 s, ambience only, no music, no cut inside it | Without it the shock is not remembered. This is the shot everyone cuts for time and should not |
 | Rule-of-three escalation | Three shots at the same size, same angle, same length, one element escalating; break on the fourth | 3 × 1.5–2.5 s, then a shot of different size and different length | Works identically for comedy and dread. The break is the payload; the repetition is the setup |
 
+In a vertical social clip, keep the shape and fit the numbers to its rule: an accelerating run of 3.0 / 2.4 / 1.9 / 1.5, then a 4 s release; a long hold of 4 s, then a 1.5 s cut.
+
 ### Cross-cutting two lines
 
 Which line a beat belongs to is decided upstream, in the `thread` column of [beat-sheet-template.md](../assets/beat-sheet-template.md). The cut plan inherits that assignment; it does not invent it.
@@ -92,9 +100,9 @@ Which line a beat belongs to is decided upstream, in the `thread` column of [bea
 4. **The convergence beat is the first shared frame or the first shared sound** — a phone answered in both lines, a door opened from both sides, one siren audible in each. Name it before you write either line, because every duration upstream is timed to it.
 5. If the lines never converge you have not cross-cut, you have interleaved two scenes, and the audience will spend both of them waiting.
 
-Worked, 32.7 s. Line A, a woman driving: WS/MS, six shots, 6.0 / 5.0 / 4.0 / 3.0 / 2.0 / 1.5. Line B, a phone ringing in an empty kitchen: ECU/MCU, six shots, 3.0 / 2.5 / 2.0 / 1.5 / 1.2 / 1.0. Blocks 3/3, then 2/2, then 1/1; both lines land on 1.0–1.5 s at the end. Convergence is sound — her ringtone starts in the car under the last kitchen shot, 8 f before the picture cuts to her. Twelve single-location clips, no frame containing both.
+Worked, 32.7 s. Line A, a woman driving: WS/MS, six shots, 6.0 / 5.0 / 4.0 / 3.0 / 2.0 / 1.5. Line B, a phone ringing in an empty kitchen: ECU/MCU, six shots, 3.0 / 2.5 / 2.0 / 1.5 / 1.2 / 1.0. Blocks 3/3, then 2/2, then 1/1; both lines land on 1.0–1.5 s at the end. Convergence is sound — her ringtone starts in the car under the last kitchen shot, 0.3 s before the picture cuts to her. Twelve shots, no frame containing both.
 
-AI note: this is the cheapest structural device in the pipeline. Two locations are two identity islands that never share a frame — no two-person drift, no shared axis to hold across a cut, no lip-sync collision, and each line can be generated from its own keyframe set and graded on its own. What it costs instead is the convergence: that is the one shot where both lines must appear together, so it is a full character-performance generation with retries budgeted, or you design the convergence as sound and never generate such a frame at all.
+In vibe-video: one page holds one place, so build both corners in it, out of each other's sight, and tell them apart with lamps and props, since they share the sky. Put `scene: true` on a shot that changes line, so the 180° check starts over. The ambience is one bed for both.
 
 ### Montage and time compression
 
@@ -102,49 +110,43 @@ A run of shots reads as time passing rather than as a list only when it is measu
 
 1. **Name one monotonically advancing variable the audience can read** — light from dawn to dusk, a page stack growing, snow accumulating, a bottle emptying, a wound closing. One variable. Three variables cancel out and the audience tracks none of them.
 2. **Hold composition at the head and the tail.** Same size, same angle, same framing on the first and last shot of the run, so the change in the variable is measured against a fixed frame. Everything between those two is free.
-3. **The thing that tells the audience time passed is the sound bed, not the pictures.** One continuous piece of music or one unbroken ambience across the whole run, its own accents landing off the picture cuts — see [sound-and-dialogue.md](sound-and-dialogue.md). Re-trigger the bed at a cut and the run collapses into a list of separate facts.
-4. ASL bands are in the table at the top of this file (montage, mid-intensity and montage, terminal), and the cost warning that goes with them applies hardest here: at terminal ASL, generate one long clip and harvest fragments rather than ordering one clip per cut.
-
+3. **The thing that tells the audience time passed is the sound bed, not the pictures.** One continuous piece of music or one unbroken ambience across the whole run, its own accents landing off the picture cuts — see [sound-and-dialogue.md](sound-and-dialogue.md). Re-trigger the bed at a cut and the run collapses into a list of separate facts. Give every shot of the run the same `mood`.
 This is what separates a montage from the fast slideshow the rules below warn about. A slideshow is a run with no advancing variable and a bed that restarts or is absent, so every shot is a new fact and nothing accumulates. Test: hide the last shot of the run and the audience can still predict roughly what it shows. If they cannot, there is no variable and no compression.
 
 Worked, 10 s, five shots at ASL 2.0 s: a man relearning to walk along a hospital corridor rail. Head and tail are the same WS from the same camera mark; the variable is how far along the rail he has got — 1 m, 3 m, 6 m, 9 m, the full length. Shots 2–4 are free to be MCU hands, ECU feet, MS back. One piano cue runs under all five with no cut in it. Hide the fifth shot and the audience already knows what it shows.
 
-AI note: a monotonic variable is the easiest thing in this pipeline to pin on a keyframe, because it is a still-image property — light level, pile height, liquid line. Build the head and tail frames first as a pair, set the intermediate values between them, and each clip then only has to animate a small movement inside an already-correct frame.
+In vibe-video: give the variable one value per shot, stepped at each cut (`ease: 'hold'` on its key), and add a small movement inside each shot. Check the first and last frame of the run side by side before keying the rest.
 
 ## Anti-slideshow rules at the edit stage
 
-The slideshow feeling is created at the cut, not in the prompt. Enforce all eight:
+The slideshow feeling is created at the cut. Enforce all eight:
 
-1. **Overlap motion across the cut.** Something must be moving in A's last 12 f and something moving in B's first 12 f, in the same general direction.
+1. **Overlap motion across the cut.** Something must be moving in A's last 0.5 s and something moving in B's first 0.5 s, in the same general direction.
 2. **Break the size, the angle, or both — and break them big.** On the same camera axis, change size by at least two rungs (WS to MCU, not WS to MS). If the angle also moves 30° or more around the subject, one rung is enough. Ladder and the 30-degree rule are owned by [cinematic-language.md](cinematic-language.md).
 3. **Never place two same-size, same-angle shots adjacent**, unless the repetition is the device (rule-of-three).
 4. **One continuous audio bed under the whole sequence**, never re-triggered at a cut. See the continuity-glue rule in [sound-and-dialogue.md](sound-and-dialogue.md). This does more for the sequence than any picture fix.
-5. **Let a movement start in A and finish in B.** A hand reaches in A; the object is already held in B. The audience stitches the two clips into one event.
-6. **Vary shot length.** If three consecutive cuts land within 0.3 s of each other, the sequence starts to tick like a metronome and reads as a template.
+5. **Let a movement start in A and finish in B.** A hand reaches in A; the object is already held in B. The audience stitches the two shots into one event.
+6. **Vary shot length.** If three consecutive cuts land within 0.3 s of each other, the sequence starts to tick like a metronome and reads as a template. When cuts are locked to a musical bar, let the lengths jump by whole bars or beats.
 7. **Change the axis or the direction of travel at least once every four shots**, within the geometry rules.
 8. **Never open two consecutive shots on a static frame.** If B has to start still, give A a moving exit.
 
-## The assembly spec
+## The edit plan
 
-The timeline document itself — the exact columns, the transition notation, and the frame arithmetic that makes the totals check — is owned by [edit-timeline-template.md](../assets/edit-timeline-template.md). What this file owns is what goes in the `Note` column: why each cut happens, and what it repairs.
+The blank table is in [edit-timeline-template.md](../assets/edit-timeline-template.md). What matters most in it is the last column: why each cut happens.
 
-The example below uses the template's column names, drops its `Shot` column for width, and displays times as `m:ss.d` rather than the `HH:MM:SS:FF` the template's arithmetic assumes — convert before handing it over.
+Worked example: "Unlocked", 8 shots, 35.0 s, tightening register, ASL 4.4 s. A woman returns to her flat at night and finds the door already open. It is a middle scene of a longer 16:9 piece, so it has no hook and may fade up on a wide.
 
-Worked example — "Unlocked", 8 clips, 35.0 s finished, tightening register, ASL 4.4 s. A woman returns to her flat at night and finds the door already open.
+| Shot | In | Out | Dur | Transition in | Sound | Why |
+|---|---|---|---|---|---|---|
+| 1 | 0.0 | 5.5 | 5.5 | Fade up 1 s | Bed in: street and rain | EWS street, she crosses L→R to the entrance |
+| 2 | 5.5 | 8.5 | 3.0 | Hard cut | Bed crossfades street → interior over 0.7 s; steps | MS stairwell, her back, climbing away from camera. Cut on action, on her passing the doorframe. The ambience carries the change of place, so there is no interior establishing shot |
+| 3 | 8.5 | 10.7 | 2.2 | Hard cut | Keyring at 8.2, 0.3 s ahead of the picture | ECU keyring turning in her hand. Cut on sound |
+| 4 | 10.7 | 17.2 | 6.5 | Hard cut | Cloth; music in at 14.0 | MCU her face at the door, she stops, looks down. Cut on action: her hand rises out of frame in shot 3. 1.5× ASL, the second-longest shot |
+| 5 | 17.2 | 18.4 | 1.2 | Hard cut | 0.25 s of hard silence at the cut, then bed only | ECU door edge, a 2 cm gap, black inside. Cut on look. Shortest shot, 0.27× ASL |
+| 6 | 18.4 | 22.8 | 4.4 | Hard cut | One breath; music rising | MCU her face, one breath, then her eyes go down. Cut on idea. Same size as shot 4, but shot 5 sits between them, so the repeat reads as a return rather than a stutter |
+| 7 | 22.8 | 26.4 | 3.6 | Match on the down-move | Key rattle stops mid-move | ECU keys lowering out of frame, slow. Cut on action, started in shot 6: her eyes go down, the keys go down, and nothing else is matched |
+| 8 | 26.4 | 35.0 | 8.6 | Hard cut | Music cut dead at 33.4; last 1.6 s bed only | WS from behind, static, she stands facing the dark gap. Cut on emptiness. Anchor, 2× ASL |
 
-| Clip | Source asset | Src in | Src out | Dur | Rec in | Transition in | Audio layers | Note |
-|---|---|---|---|---|---|---|---|---|
-| C01 | `UNL_SC01_SH01_v04_clip.mp4` (8.0 s) | 0:00.8 | 0:06.3 | 5.5 | 0:00.0 | Up from black 24f | Bed in — RT street + AMB rain, runs to the end of the scene | EWS street, she crosses L→R to the entrance, rain. Head discard 19 f (ramp-in), tail discard 41 f (drift) |
-| C02 | `UNL_SC01_SH02_v02_clip.mp4` (6.0 s) | 0:00.5 | 0:03.5 | 3.0 | 0:05.5 | Hard cut | Bed crossfades street→interior over 16 f; FOL steps | MS stairwell, her back, climbing away from camera. Cut on action, on her passing the doorframe. The ambience change carries the location cut, so no interior establishing clip was generated at all |
-| C03 | `UNL_SC01_SH03_v01_clip.mp4` (9.0 s) | 0:01.4 | 0:03.6 | 2.2 | 0:08.5 | J-cut 8f | Bed; SFX keyring at 0:08.2, 8 f ahead of the picture | ECU keyring turning in her hand. Cut on sound. Harvest 1 of 2 from this generation |
-| C04 | `UNL_SC01_SH04_v06_clip.mp4` (10.0 s) | 0:01.2 | 0:07.7 | 6.5 | 0:10.7 | Hard cut | Bed; FOL cloth; M1 in at 0:14.0 | MCU her face at the door, she stops, looks down. Cut on action — her hand rises out of frame in C03. 1.5× ASL, the second-longest shot |
-| C05 | `UNL_SC01_SH05_v01_clip.mp4` (5.0 s) | 0:02.0 | 0:03.2 | 1.2 | 0:17.2 | Hard cut | 6 f of hard silence at the cut, then bed only | ECU door edge, a 2 cm gap, black inside. Cut on look. Shortest shot, 0.27× ASL. The silence does the work the picture cannot |
-| C06 | `UNL_SC01_SH06_v03_clip.mp4` (8.0 s) | 0:02.6 | 0:07.0 | 4.4 | 0:18.4 | Hard cut | Bed; one breath; M1 rising | MCU her face, one breath, then her eyes go down. Cut on idea. Same size as C04, but C05 sits between them, so the repeat reads as a return rather than a stutter |
-| C07 | `UNL_SC01_SH03_v01_clip.mp4` (9.0 s) | 0:04.6 | 0:08.2 | 3.6 | 0:22.8 | Match on the down-move | Bed; FOL key rattle stops mid-move | ECU keys lowering out of frame, slow. Cut on action, started in C06. One carrier only — her eyes go down, the keys go down; nothing else is matched. Harvest 2 of 2, so identity and grade match for free |
-| C08 | `UNL_SC01_SH08_v02_clip.mp4` (12.0 s) | 0:01.5 | 0:10.5 | 9.0 | 0:26.0 | Dissolve 10f | Bed; M1 out at 0:33.4, cut dead; last 1.6 s bed only | WS from behind, static, she stands facing the dark gap. Cut on emptiness. Anchor, 2.1× ASL. The dissolve is a repair, not a choice: v02 sits half a stop brighter than C06 and would not hold on a hard cut |
+Check before building: each `In` is the `Out` of the row above, and the last `Out` is the clip's duration. Every adjacent pair here differs by at least two rungs on the size ladder; no three consecutive durations fall within 0.3 s of each other; one bed runs under all eight, crossfading once where the place changes.
 
-Arithmetic, per the template's formula. Σ durations 35.4 s; Σ overlaps 0.4 s (the 10 f dissolve into C08 — the fade-up and the J-cut consume nothing); program 35.4 − 0.4 = **35.0 s**, which agrees with `rec_in(C08) 26.0 + 9.0`.
-
-Totals: 35.0 s of program from **58.0 s across 7 kept takes — 1.66×** — because C03 and C07 are two harvests from one take. Against the handle formula (`35.0 + 1.5 × 7 = 45.5 s`) that is 12.5 s of overshoot, spread across all seven takes at 1.0–2.3 s each — every clip was ordered longer than its handle minimum so the shots carrying the scene could be trimmed to taste. The formula is a floor, not a forecast.
-
-Rule checks: every adjacent pair differs by at least two rungs on the size ladder, so the angle dial was never needed; no three consecutive durations fall within 0.3 s of each other; one bed runs under all eight clips; anchor 9.0 s (2.1× ASL), shortest 1.2 s (0.27× ASL).
+After building, measure the cut with the **shorts** skill's pace check before the final render.

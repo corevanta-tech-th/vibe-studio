@@ -18,7 +18,7 @@ Let the architecture outrank the person: wide lens, one-point perspective, const
 
 - 心理恐怖、科幻寓言、战争讽刺、制度与权力机制、失控的理性、封闭空间。
 - 需要观众保持分析距离而非情感认同的段落；需要荒诞感与庄严感同时成立的仪式场面。
-- 有长走廊、大厅、舱体、机房、营房这类具备强消失点的实景或生成场景。
+- 有长走廊、大厅、舱体、机房、营房这类具备强消失点的场景。
 - 不适用：需要观众共情主角、需要手持临场感、需要柔和情绪转折的题材。
 
 ## 反例：这不是什么 / What this lens is NOT
@@ -114,11 +114,7 @@ performance:
   register: 刻意僵硬、过度精确、内部自洽；允许直视镜头把观众推回分析距离
   blocking: 人物沿中轴前进或后退；侧向移动一律被构图纠正回对称
 aspect_bias: "1.85:1 / 1.66:1；避免 2.39:1，它会削弱建筑的垂直压迫"
-ai_video:
-  clip_duration_s: "8-12（推轨需要行程；短于 6 秒看不出匀速）；12-40 秒的长凝视用同参数分段续接拼出来"
-  prompt_bias: 把"匀速"和"不重新构图"写成硬约束；一条 clip 只有一个直线运动，且运动方向必须与消失点轴线重合。
-  risk: 模型会自动给推轨加缓入缓出，并在人物移动时重新构图，对称立刻塌。对策是显式写 constant speed, no ease-in or ease-out, no reframing，并把对称与消失点写进关键帧而不是只写进运动提示词。
-negative_prompt_adds: ["handheld shake", "camera orbit", "ease-in ease-out camera move", "reframing", "warm fill light", "shallow depth of field", "soft focus or bokeh", "text or watermark"]
+avoid: ["handheld shake", "camera orbit", "ease-in ease-out camera move", "reframing", "warm fill light", "shallow depth of field", "soft focus or bokeh", "text or watermark"]
 ```
 
 ## 可迁移拍摄清单
@@ -141,16 +137,3 @@ negative_prompt_adds: ["handheld shake", "camera orbit", "ease-in ease-out camer
 调度：走廊是一条 14 米长的对称通道，门在正中。他从摄影机前 2 米处出发，背对镜头沿中轴走到门前，全程不偏离中线。抬手到门锁高度，停 4 秒，放下；再抬一次，同样的高度、同样的时长、同样地放下——两次动作完全一致，只有第二次他的肩膀低了一点。然后他 180 度转身，沿同一条中轴走回摄影机，直到走出画面。摄影机全程不动。
 
 关键镜头 SH1 完整规格：对称广角，18mm，走廊层高 3 米、机位取一半的 1.5 米（这样天花与地面的收拢楔形上下对称），消失点落在门缝正中（水平 50%，垂直 50%），全镜锁定 24 秒。顶部两排灯管对称排布并且入画，照度均匀，比 2:1，短硬阴影互相抵消；地面瓷砖的网格线直接指向门。地板中央有一块饱和血红的地垫，是全画面唯一的高饱和色。音乐是一段圆舞曲，从第一帧到最后一帧不变。
-
-生成端注意：24 秒的凝视不必一次做出来。锁定构图是最容易接的素材——用同一组参数分 3 段生成再首尾相接，接点选在他手停住不动的那两秒；工具若提供续写/延长入口，直接用它接。
-
-```text
-Locked camera, 18mm, dead-centre symmetrical one-point perspective down a 14-metre grey apartment corridor.
-Two symmetrical rows of ceiling tubes are visible in frame; even hard illumination, 2:1, short hard shadows in several directions and no large dark area, deep focus.
-A red doormat sits centred at the far door — the only saturated colour. Tile grid lines converge on the door seam.
-The man stands exactly on the centre axis, back to camera, holding a wrapped parcel. He raises his hand to lock height,
-holds, lowers it; raises it again identically, holds, lowers it. He then turns 180 degrees and walks straight back
-along the centre axis toward camera at constant pace. The camera does not move or reframe at any point.
-Maintain the vanishing point at frame centre, the tile pattern, the cold white palette, his face and coat.
-Avoid: handheld shake, camera orbit, ease-in ease-out, reframing, warm fill, shallow depth of field, text, watermark.
-```

@@ -2836,7 +2836,7 @@ function createKit(THREE, renderer) {
     renderer.setRenderTarget(null); renderer.render(mbScene, postCam);
   }
   // ---------------- player ----------------
-  // kit.run({ duration, frame(T), shots?: SHOTS, mood?: 'light'|'tense'|'sad', audio?: url, onTick?(T) }) → { play, pause, toggle, restart, seek(T), get time, get playing }
+  // kit.run({ duration, frame(T), shots?: SHOTS, mood?: 'calm'|'light'|'fun'|'tense'|'action'|'sad'|'epic', audio?: url, onTick?(T) }) → { play, pause, toggle, restart, seek(T), get time, get playing }
   //   ?t=12      freeze at 12 s (used by check.py)        ?render=1  no loop, HUD hidden, window.vibe for render.py
   //   ?nodraw=1  logic only, nothing drawn (render.py collects sound cues this way)
   // composition guides: thirds (white) + platform UI zones (red), picked by the viewport's aspect:

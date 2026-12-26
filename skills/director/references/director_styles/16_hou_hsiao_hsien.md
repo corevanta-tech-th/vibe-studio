@@ -49,7 +49,7 @@ The camera arrives early, sits outside the doorway, never approaches, and lets a
 - 机位高度是坐姿眼高 1.0–1.2 米（板凳、榻榻米、饭桌的高度），不是站姿眼高。整场不变。
 - 三脚架锁死。唯一允许的运动是"补构图"：人物快要出画时，10–20 度的极慢摇，速度慢到观众意识不到，摇完就停。禁止推、拉、升降、跟。
 - 门框、窗框、廊柱、纱门是主要构图工具：从一个房间拍另一个房间，前景的门框吃掉画幅左右各 1/4，观众被明确地放在门外。
-- 三层纵深必须同时有内容：前景（门框、桌角、正在做的事）／中景（这场戏的主体）／远景（另一个房间、庭院、街上走过的人）。深焦的边界要先算：50mm f/8 超焦距约 10 米，焦点放在那里，5 米到无限远全清楚，正好罩住中景的人和远景的门口；换成 85mm f/5.6、焦点 8 米，清晰范围只剩 6.8–9.8 米，远景立刻散掉。2 米处的门框前景在哪一档都是虚的——它本来就该是一块暗剪影，不承担细节，别在提示词里要求它锐。
+- 三层纵深必须同时有内容：前景（门框、桌角、正在做的事）／中景（这场戏的主体）／远景（另一个房间、庭院、街上走过的人）。深焦的边界要先算：50mm f/8 超焦距约 10 米，焦点放在那里，5 米到无限远全清楚，正好罩住中景的人和远景的门口；换成 85mm f/5.6、焦点 8 米，清晰范围只剩 6.8–9.8 米，远景立刻散掉。2 米处的门框前景在哪一档都是虚的——它本来就该是一块暗剪影，不承担细节，不必让它锐。
 - 不拍反打，不拍特写。一场戏 1–3 个镜头。覆盖率概念在这里不成立——你不是在攒素材，你是在确定唯一那个位置。
 - 竖幅（9:16）改写：门框吃掉画幅左右各 1/4 这条几何在 9:16 上没有横向余量可吃。改成上下吃：用门楣与门槛（或屋檐与桌沿、纱门的上下横档）各吃掉画幅上下 1/4，观众照样被明确地放在门外。三层纵深不受影响——它本来就是前中后而不是左中右——但同框并置的三处活动要改成竖向错位：近景低、中景居中、远景高，靠地面而不是靠头顶给距离线索。整体景别按竖幅规则收紧一级，6–12 米的静止全景通常要走到 4–8 米。竖幅通则见 [`../cinematic-language.md`](../cinematic-language.md)。
 
@@ -119,11 +119,7 @@ performance:
   register: "非表演；先做手上的事，情绪从做事的节奏里漏出来"
   blocking: "人物自由进出画面，摄影机不追；离开后房间里剩下的人才是内容"
 aspect_bias: "1.85:1 / 16:9"   # 9:16 交付时的构图改写见「镜头语言」末条
-ai_video:
-  clip_duration_s: "8-12"      # 取所用工具的单条上限（各家不同，以其当前文档为准）；宁可一条完整长镜，不要三个短镜头
-  prompt_bias: "把整个房间写成一张同时进行的小动作清单（前中后各一件），然后明确要求摄影机什么都不做。"
-  risk: "模型把'固定机位'理解成静止照片，或者自作主张加一个缓推。缓解：点名三处持续的小运动（蒸汽、风扇、窗帘、电视闪烁、远处门口有人经过），并显式写 camera does not move, no zoom, no push-in。"
-negative_prompt_adds: ["camera push-in or zoom", "handheld shake", "close-up", "shallow depth of field", "dramatic lighting", "orchestral score", "empty stylized set", "slow motion"]
+avoid: ["camera push-in or zoom", "handheld shake", "close-up", "shallow depth of field", "dramatic lighting", "orchestral score", "empty stylized set", "slow motion"]
 ```
 
 ## 可迁移拍摄清单
@@ -149,13 +145,4 @@ negative_prompt_adds: ["camera push-in or zoom", "handheld shake", "close-up", "
 
 单镜规格：全景 / 50mm / 坐姿眼高 1.1m / 三脚架锁死，全程无运动 / f/8，焦点放在 10 米超焦距上：他（9 米）和楼梯口（14 米）都清楚，2 米处的门框与桌角是虚的暗剪影 / 光：走廊尽头窗户的白天户外光作唯一主光，比 3:1，他的脸低 1.5 档，允许看不清。
 
-- 弱写法：`static long take, contemplative, natural light, slice of life`——模型会给你一张会呼吸的照片，或者偷偷推一个镜。
-- 强写法：写清机位在哪个房间、门框吃掉多少画幅、三层各有什么在动，并显式禁止任何镜头运动。
-
-95 秒长于任何单条生成，这颗长镜要按 8–12 秒一条依次生成再首尾相接（工具若提供首帧/尾帧接口，见 (not in vibe-studio)），每条只装一个主动作——站着不动／蹲下放置并离开／空走廊——背景那些持续的小动作（电视、风扇、楼梯口走过的人）每条都照常保留，否则接起来会像卡顿。所有条共用下面这段描述，只换动作句。下面是"蹲下放置并离开"的那一条：
-
-```text
-Locked tripod camera, absolutely no movement: no push-in, no zoom, no pan, no reframe. 50mm equivalent, camera about nine metres back, at seated eye height, positioned inside an apartment across the landing so that its own doorframe and the corner of a dining table crop the outer quarter of the frame on both sides. Focused deep at the f/8 hyperfocal distance: the standing figure at nine metres and the stairwell at fourteen metres are both sharp, while the doorframe and table edge in the near foreground are a dark, slightly soft mask. In the middle distance a person stands facing a closed apartment door, holding a cloth-wrapped parcel at waist height, small in frame, back three-quarters to camera. He stands without moving for the first few seconds. Then he crouches, sets the parcel on the doorsill, straightens, and walks out of frame to the left without knocking; the camera does not follow and ends holding on the empty landing and the parcel. In the far background a stairwell is visible; a neighbour climbs into view, glances over, and continues up out of sight. Daylight from a window at the end of the corridor is the only key, ratio 3:1, his face one and a half stops under and partly unreadable, nobody relit. Continuous location sound: a television in the foreground apartment, traffic outside, a ceiling fan. Keep the same coat, parcel, doorframe and light. Avoid: camera movement of any kind, zoom, close-up, shallow depth of field, dramatic lighting, music, slow motion, text, watermark.
-```
-
-配套参考：景别、焦段与景深算术见 [`../cinematic-language.md`](../cinematic-language.md)；进出画与门框调度见 [`../blocking-and-staging.md`](../blocking-and-staging.md)；"结果像静止照片"的修复路径见 (not in vibe-studio)。
+配套参考：景别、焦段与景深算术见 [`../cinematic-language.md`](../cinematic-language.md)；进出画与门框调度见 [`../blocking-and-staging.md`](../blocking-and-staging.md)。

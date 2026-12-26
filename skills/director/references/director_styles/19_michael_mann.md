@@ -118,11 +118,7 @@ performance:
   register: "不表演；动作准确、节省、不重复；情绪全片只出现一次且短"
   blocking: "人与人保持 2-4 米不主动接触；视线常越过对方看向远处"
 aspect_bias: "2.39:1 / 1.85:1"   # 9:16 交付时画高百分比与横向距离都要改写，见「镜头语言」末条
-ai_video:
-  clip_duration_s: "3-6"
-  prompt_bias: "点名每一个市政光源及其颜色和方位，给室内也写上窗外的天际线，让主体小而背景亮。"
-  risk: "模型会'美化'夜景：抬阴影、统一白平衡、自动加雨和体积光束。缓解：显式写 mixed color temperature、左右两侧各自的光源颜色、deep black shadows with visible noise、dry pavement、no fog、no light beams。"
-negative_prompt_adds: ["fog", "volumetric light beams", "rain-slick streets", "unified colour grade", "lens flare", "warm cozy lighting", "crowded background people", "slow motion"]
+avoid: ["fog", "volumetric light beams", "rain-slick streets", "unified colour grade", "lens flare", "warm cozy lighting", "crowded background people", "slow motion"]
 ```
 
 ## 可迁移拍摄清单
@@ -148,13 +144,4 @@ negative_prompt_adds: ["fog", "volumetric light beams", "rain-slick streets", "u
 
 单镜规格（A／C 共用同一机位）：全景 / 25mm / 眼平 1.6m 光轴水平 / 锁定，全程无运动 / 距主体 22 米 / 光：敞廊顶灯汞灯青绿（左上）+ 城市钠灯橙（右侧下方）+ 远处写字楼 LED 白，同帧三种色温不做统一；比 8:1，阴影不抬，允许高感噪点。
 
-- 弱写法：`lonely man at night in the city, neon, moody, cinematic`——模型会给你一条下着雨、打满体积光、白平衡统一的赛博走廊。
-- 强写法：逐一命名光源、写清各自的方位与颜色、把人压到画幅高度 8%、并显式禁止雾、雨和统一调色。
-
-三颗镜头分别生成，每条 4–6 秒，落在本风格的单条预算里；段尾那 8 秒空镜再单独生成一条（画面里只剩车流与灯在动），在剪辑里接在 C 后面。A 与 C 是同一机位，所以 C 用 A 的末帧当首帧（工具若提供首帧/尾帧接口，见 (not in vibe-studio)），天际线和光源位置就不会漂。下面是 C：
-
-```text
-Locked wide, 25mm equivalent, camera at eye level with a level lens axis, twenty-two metres down an open-air walkway on the fourteenth floor of a residential tower; the walkway's open side reveals a city skyline at eye height filling the right half of the frame. Night. A person in a dark jacket is crouched at a closed apartment door, his full height occupying only about eight percent of the frame height when he stands. He finishes setting a flat wrapped package squarely on the doorsill, stands, turns, and walks three metres further away from camera to a stairwell opening at the far end of the walkway, and out of frame, without knocking and without looking at the lens. The camera does not move and holds afterwards on the empty walkway, the closed door, the package, and the city. Light comes only from real municipal sources with no unified white balance: blue-green mercury-vapour fixtures overhead on the walkway, warm sodium street light rising from below on the right, white LED office floors several hundred metres out, one red aircraft warning light. His face is about two stops under the city and largely unreadable. Ratio 8:1, shadows true black with visible high-ISO noise, dry concrete. Keep the same jacket, package, walkway geometry and skyline. Avoid: fog, volumetric light beams, rain, unified colour grade, lens flare, warm cozy lighting, other people, slow motion, text, watermark.
-```
-
-配套参考：广角与距离的心理学见 [`../cinematic-language.md`](../cinematic-language.md)；混色温与实用光源的处理见 [`../lighting-and-color.md`](../lighting-and-color.md)；"夜景被模型自动提亮 / 加雨"的修复路径见 (not in vibe-studio)。
+配套参考：广角与距离的心理学见 [`../cinematic-language.md`](../cinematic-language.md)；混色温与实用光源的处理见 [`../lighting-and-color.md`](../lighting-and-color.md)。

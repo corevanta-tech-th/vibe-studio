@@ -114,11 +114,7 @@ performance:
   register: "内敛疲惫，情绪落后事件 2-3 秒，反应幅度小于事实要求"
   blocking: "长时间静止或缓慢走动，常背对镜头或被前景遮挡"
 aspect_bias: "1.66:1 / 4:3"   # 竖向余量留给天花板、树冠和垂落的水
-ai_video:
-  clip_duration_s: "8-15"     # 取所用工具允许的最长单条时长；宁可一个长镜头，不要三个短镜头
-  prompt_bias: "主体动作写到最小（呼吸、转头、放下一件东西），描述预算全部给环境运动和材质：水、火、雾、布料、光的缓慢变化。"
-  risk: "模型把'慢'理解成'静止'，输出一张会呼吸的照片。缓解：显式命名两个持续的环境运动源，并给镜头一个恒速微移。"
-negative_prompt_adds: [saturated colors, hard-edged shadows, lens flare, fast camera move, quick cuts, glossy clean surfaces, stage-symmetric framing, orchestral swell]
+avoid: [saturated colors, hard-edged shadows, lens flare, fast camera move, quick cuts, glossy clean surfaces, stage-symmetric framing, orchestral swell]
 ```
 
 ## 可迁移拍摄清单
@@ -142,13 +138,4 @@ negative_prompt_adds: [saturated colors, hard-edged shadows, lens flare, fast ca
 
 单镜规格：中全景 / 35mm f/8（焦点在超焦距，前景积水在 3 米外）/ 机位胸高、略仰 3 度 / 全镜恒速横移 0.8 米（向左，把门推到画面偏右）/ 光：天窗漏下的阴天柔光作主光 2.5:1，门缝底下一条暖光是唯一的暖色，前景积水反射天窗。
 
-- 弱写法：`slow poetic long take, wet atmosphere, emotional, cinematic`——模型会给一张不动的湿照片。
-- 强写法：把"慢"翻译成两个可数的运动源（滴水频率、纸的变色）加一段确定距离的恒速位移。
-
-生成方式：30 秒超过单条 clip 的常见上限，拆成两条各 15 秒。接缝紧跟在一滴水落下之后——这样第二条从 3 秒空档起步，滴水的节拍不会在接缝上错乱；这是本风格拆条时唯一要盯的东西，因为节拍就是这个镜头的时钟。下面是第二条的成品提示词。
-
-```text
-Extremely slow constant lateral dolly to the left, about 0.4 metres across the clip, no acceleration; chest-height framing, tilted up 3 degrees, 35mm equivalent at f/8, deep focus so the standing water in the foreground and the far door are both sharp. A person stands motionless 1.2 metres short of a closed apartment door at the end of a damp corridor, holding a paper-wrapped bundle at waist height; the paper is already dark where it has soaked through. Water drips from a leaking skylight above, one drop every three seconds throughout. After the second drop he crouches, places the bundle on the doorsill, stands, and steps backward out of frame without turning around; the camera does not follow him and holds for the last third of the clip on the door and the wet bundle, the water still dripping. Overcast skylight as key, 2.5:1, no hard shadows; a thin warm line of light under the door is the only warm note; the pool of standing water in the foreground reflects the skylight. Maintain the mud-brown and wet-stone palette, low saturation, peeling plaster texture, the same coat and bundle. No text, no watermark, no other people, no camera shake, no music cue, no saturated color.
-```
-
-配套参考：镜头功能与运动术语见 [`../cinematic-language.md`](../cinematic-language.md)，光比与调色语言见 [`../lighting-and-color.md`](../lighting-and-color.md)，"生成结果像静止照片"的修复路径见 (not in vibe-studio)，把一个长镜头拆成首尾帧链条的具体做法见 (not in vibe-studio)。
+配套参考：镜头功能与运动术语见 [`../cinematic-language.md`](../cinematic-language.md)，光比与调色语言见 [`../lighting-and-color.md`](../lighting-and-color.md)。
