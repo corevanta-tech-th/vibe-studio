@@ -1,5 +1,6 @@
 """The built-in soundtrack engine: the closing sting is a struck bell and the mix stays inside full scale."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -50,6 +51,18 @@ class Sound(unittest.TestCase):
             said = subprocess.run([sys.executable, SCRIPT, tmp / 'cues.json', tmp / 'out.wav', '--engine', 'builtin'], check=True, capture_output=True, text=True).stdout
             self.assertIn("no built-in music for mood 'dreamy'", said)          # never swapped in silence
             self.assertIn('mood=light > calm > action > light', said)
+
+    def test_both_mixers_find_the_bundled_footsteps(self):
+        env = {k: v for k, v in os.environ.items() if k != 'SFXWRIGHT'}
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            cues = {'duration': 2, 'mood': 'light', 'scene': None, 'cues': [{'t': 0, 'type': 'start'}], 'events': [{'t': .5, 'type': 'step', 'gait': 'walk'}]}
+            (tmp / 'cues.json').write_text(json.dumps(cues), encoding='utf-8')
+            subprocess.run([sys.executable, SCRIPT, tmp / 'cues.json', tmp / 'out.wav', '--engine', 'sfxwright', '--no-music'], check=True, capture_output=True, env=env)
+            self.assertIn('sfxwright footstep recipe', ''.join(f.read_text(encoding='utf-8') for f in tmp.glob('*.credits.txt')))
+        code = 'import engines; print(engines._sfxwright_path())'
+        found = subprocess.run([sys.executable, '-c', code], cwd=ROOT / 'skills/audio/scripts', check=True, capture_output=True, text=True, env=env).stdout.strip()
+        self.assertEqual(Path(found), ROOT / 'skills/audio/sfxwright/scripts/sfx.py')
 
 
 if __name__ == '__main__':

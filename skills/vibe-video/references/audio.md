@@ -23,7 +23,7 @@ Measured: cut swishes and whip whooshes land within 10 ms of the cut; footsteps 
 
 ## Engines
 - **earshot** (code-made SFX bank, 252 sounds, offline): `scripts/setup_audio.sh` or `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`. Browse: `earshot sfx list`. Change a role in `EAR` inside soundtrack.py.
-- **sfxwright** (procedural footsteps, sync check): comes with the plugin (`../sfxwright`), nothing to install; `SFXWRIGHT=/path/to/sfx.py` points to another copy. Check a finished video: `python3 ../sfxwright/scripts/sfx.py avsync --video out.mp4` (heuristic: a music bed hides onsets; trust the measured offsets above).
+- **sfxwright** (procedural footsteps, sync check): comes with the plugin (`../audio/sfxwright`), nothing to install; `SFXWRIGHT=/path/to/sfx.py` points to another copy. Check a finished video: `python3 ../audio/sfxwright/scripts/sfx.py avsync --video out.mp4` (heuristic: a music bed hides onsets; trust the measured offsets above).
 - **builtin**: numpy synthesis inside soundtrack.py, always available. `--engine builtin` forces it.
 Without earshot/sfxwright the clip still gets every layer, just simpler sounds. `<out>.credits.txt` lists what was used.
 

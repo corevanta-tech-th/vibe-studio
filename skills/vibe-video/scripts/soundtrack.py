@@ -19,7 +19,7 @@ role (scripts/sfxlib.py scan <folder> maps file names to roles once); roles with
 
 SFX engines (picked automatically, best first; --engine forces one):
   earshot    code-made SFX bank (pip install "earshot @ git+https://github.com/Leonxlnx/earshot") — whooshes, pops, hits, stings
-  sfxwright  procedural footsteps by surface (the plugin's own skills/sfxwright; SFXWRIGHT=<path to sfx.py> points to another copy)
+  sfxwright  procedural footsteps by surface (the plugin's own skills/audio/sfxwright; SFXWRIGHT=<path to sfx.py> points to another copy)
              — also checks picture/sound sync: sfx.py avsync --video out.mp4
   builtin    numpy synthesis in this file (always available)
 """
@@ -128,7 +128,7 @@ def read_wav(path):
     if sr != SR: x = resample_poly(x, SR, sr).astype(np.float32)
     return x
 have_earshot = a.engine in ('auto', 'earshot') and shutil.which('earshot')
-sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path(__file__).resolve().parents[2] / 'sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
+sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path(__file__).resolve().parents[2] / 'audio/sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
         pathlib.Path('/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py')] if p.exists()), None)
 have_sfxw = a.engine in ('auto', 'sfxwright') and sfxw
 def earshot(sid, extra=()):

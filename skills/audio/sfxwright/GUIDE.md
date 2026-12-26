@@ -1,12 +1,6 @@
----
-name: sfxwright
-description: "Plan, make, edit, check and document sound effects for games, film, video and apps, keeping each file's source and licence on disk. A brief, shot list or game event list becomes a sound list; sounds come from procedural recipes with no model, any reachable ComfyUI, hosted APIs or CC0 libraries; variation sets, loops, layers and footstep sequences are built by script; measured checks catch clipping, clicks, DC, cut ends, padding and bad seams; `ship` answers 'can we ship this?'. Use when a project needs a sound effect or foley made, found or cleared: 'I need a door creak', 'sound list for my game', 'footsteps on gravel', 'six variations of this hit', 'why does this loop click', 'can I use this Freesound file commercially', 'which AI model for SFX'. Also first for any request to recreate a sound from a named film or a famous trademarked sound. Putting sound on a picture, music, voices, mixing and loudness belong to the audio skill."
-license: MIT
-metadata:
-  version: 0.6.2
----
+# Single sound effects (sfxwright v0.6.2)
 
-# sfxwright
+The part of the `audio` skill that makes, varies, loops, checks and clears one sound at a time. Bundled from **sfxwright** by Mark Rogers (MIT, see `LICENSE`; what was changed is in `LOCAL-CHANGES.md`).
 
 Outcome: every sound is a row in a `sounds.json` list with its event, layers, variations, length, route and status, and every file records its source, model, prompt, seed, licence and edits. Numbers catch faults; a person's ear decides. Say which sounds nobody has heard.
 
@@ -69,7 +63,7 @@ Numbers cannot say whether a sound suits its picture or a set reads as one objec
 
 ## Step 8: finish and document
 
-`SFX finish in out --dest game-sfx`: gain only, then encode last. An unknown destination is an error: ask. A whole mix that needs a loudness target goes to the audio skill. Engines and destinations: [references/finish.md](references/finish.md).
+`SFX finish in out --dest game-sfx`: gain only, then encode last. An unknown destination is an error: ask. A whole mix that needs a loudness target goes to [the audio workflow](../SKILL.md). Engines and destinations: [references/finish.md](references/finish.md).
 
 `SFX doc sounds.json --kind cue|impl|credits`, then `SFX ship sounds.json`. Report BLOCKED, CHECK or CLEAR with the reasons, attribution owed and store disclosure. It is a record, not legal advice.
 
@@ -80,7 +74,7 @@ The route, the list path, flags per batch, what was heard and by whom, and the `
 ## Rules
 
 - Never call a generated sound recorded or AI-free. `ship` lists what needs disclosure.
-- Music with notes, key and tempo, dialogue and its room tone go to the audio skill.
+- Music with notes, key and tempo, dialogue and its room tone go to [the audio workflow](../SKILL.md).
 - Samples published with the plugin must have clear rights.
 
 ## Corrections

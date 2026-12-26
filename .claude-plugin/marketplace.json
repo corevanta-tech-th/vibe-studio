@@ -10,7 +10,7 @@
     {
       "name": "vibe-studio",
       "source": "./",
-      "description": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation."
+      "description": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded or code-made SFX, voices, mix), animation-director (logo, 2D and Blender animation) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation."
     }
   ]
 }

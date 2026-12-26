@@ -1,5 +1,19 @@
 # Motion graphics in Vibe Studio
 
+For explainers, launches and short videos built from moving type, Thai kinetic captions, orbit cameras and match cuts. A logo animation, a 2D canvas piece or a Blender scene belongs to the animation-director skill.
+
+## Order of work
+
+1. Pick the subject, outcome and visual style from the brief. For stories keep the character as the focus. For product videos anchor each shot on a real feature or result.
+2. Plan the first readable frame, key actions in seconds, shared object across cuts, sound cues and closing hold. Align words to available voice timing.
+3. Choose one [motion personality](motion-personality.md) from the brief (playful, premium, corporate, energetic) and set it once with `kit.run({motion})`. Keep all motion a function of frame time: no CSS timers, no incremental updates.
+4. Before rendering, run the seven-question check in the motion personality reference on the draft.
+5. Build and render like any other clip. Keep the project's own logo, audio and privacy rules. Look at the exported video and say what was only checked in the preview.
+
+For style exploration and beat planning: [Awesome Claude gallery](https://awesomeclaude.ai/claude-motion-graphics) and [its skill](https://awesomeclaude.ai/claude-motion-graphics-skill.md). Use original scenes and authorized assets.
+
+## Setting up the page
+
 Start with [the vertical example](../assets/example-motion.src.html). Build using the normal vibe-video build script. Use a literal `const DUR = 6.5;` and `kit.run({duration:DUR,frame})` for compatibility with older renderers. All times are absolute seconds. Use one motion cue per beat and leave a hold after each reveal.
 
 ## Motion library

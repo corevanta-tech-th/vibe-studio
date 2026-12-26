@@ -1,6 +1,6 @@
 ---
 name: vibe-video
-description: "Make short 3D story clips in code with Three.js, exported as a playable page and an MP4 with sound — no AI video, no Blender. Use for 'make a 3D clip / cartoon explainer / Shorts story', 'ทำคลิป 3D', 'คลิปการ์ตูนสั้น', 'วิดีโอเล่าเรื่องแนวตั้ง': a realistic place built from scratch for each story, characters with lip-sync and poses, retro (PS1, N64, VHS) or modern (soft, toon, clay, anime, noir) looks on request, rainy nights with real lamps, shadows and wet reflective streets, film-grammar camera shots for 9:16, 4:5, 1:1 or 16:9, VFX (impacts, spells, lightning, weather), Thai captions and voice, keyframed motion with real weight (anticipation, follow-through, squash and stretch) (procedural walking is experimental). Not for editing a video the user supplied, AI-generated footage or slide-style videos; for sound alone use the audio skill."
+description: "Make short 3D story clips and motion graphics in code with Three.js, exported as a playable page and an MP4 with sound — no AI video, no Blender. Use for 'make a 3D clip / cartoon explainer / Shorts story', 'ทำคลิป 3D', 'คลิปการ์ตูนสั้น', 'วิดีโอเล่าเรื่องแนวตั้ง': a realistic place built from scratch for each story, characters with lip-sync and poses, retro (PS1, N64, VHS) or modern (soft, toon, clay, anime, noir) looks on request, rainy nights with real lamps and wet reflections, film-grammar camera shots for 9:16, 4:5, 1:1 or 16:9, VFX (impacts, spells, lightning, weather), Thai captions and voice, keyframed motion with real weight. Also 'ทำโมชั่นกราฟิก', 'ซับไทยตามจังหวะ': moving type, Thai kinetic captions, orbit cameras and match cuts for explainers and launches. Not for editing a video the user supplied, AI-generated footage or slide-style videos. For a logo animation, 2D or Blender use animation-director; for sound alone use audio."
 ---
 
 # Vibe Video
@@ -51,7 +51,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `scripts/voices.py`, `thai_tts.py`, `envelope.py` | recordings, Windows voices, eSpeak NG or a local adapter → lip-sync JSON, `voices.js`, optional word highlights, `timeline.json` and one mix |
 | `scripts/musiclib.py` | With --sfx, VIBE_MUSIC_LIB or --music-lib selects music by shot mood (calm, tense, action, fun/light, sad), falling back to kit.run mood. Adjacent equal moods continue. --music overrides. See .music-files.json for sources. Rebuild older HTML for shot moods. |
 | `scripts/sfxlib.py` | real recorded SFX from a local folder (Sonniss GDC bundle, Freesound CC0, your own): `scan <folder>` maps file names to sound roles in `sfx-library.json`; `render.py --sfx --sfx-lib <folder>` uses them, synthesis fills gaps, credits list each file's licence |
-| `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot engine (sfxwright comes with the plugin) |
+| `scripts/openverse.py`, `setup_audio.sh` | CC music & SFX from Openverse with credits · installs the optional earshot engine (sfxwright comes with the audio skill) |
 
 **References** (read the one the step needs)
 | file | covers |
@@ -62,6 +62,7 @@ Story clips in the "3D cartoon explainer" format (characters in a set, cameras c
 | `references/scenes.md` | the place card, how to write a place from the story, shot-list format |
 | `references/styles.md`, `characters.md` | style menu, "Light and shadow", "Night, lamps, rain and wet streets", rig proportions and pose maths, imported CC0 characters (`kit.actor`) |
 | `references/animation.md` | `kit.keys()` keyframes (characters, props, camera), eases, `mass` / anticipation / follow-through / squash / lean, the 12 principles, physics timings for falls and bounces |
+| `references/motion-graphics.md`, `motion-personality.md` | moving type, Thai kinetic captions, orbit cameras, match cuts; one easing set per video |
 | `references/vfx.md` | impact, spell, lightning, glow, particles, cartoon marks, text pops, screen effects, `?calm=1` reduced motion, budgets |
 | `references/audio.md` | sound layers, triggers, engines, Openverse licensing |
 
@@ -150,5 +151,5 @@ npx remotion studio src/index.ts                                 # timeline prev
 
 ## Motion graphics
 
-For timed type, orbital cameras and object-based transitions, use [kit.motion](references/motion-graphics.md) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot. Pick one [motion personality](references/motion-personality.md) per video (`kit.run({motion:'premium'})`) so every entrance, pop and caption shares one easing set.
+For timed type, Thai kinetic captions, orbital cameras and object-based transitions, follow [the motion guide](references/motion-graphics.md) (`kit.motion`) and [example-motion.src.html](assets/example-motion.src.html). Existing clips opt in per shot. Pick one [motion personality](references/motion-personality.md) per video (`kit.run({motion:'premium'})`) so every entrance, pop and caption shares one easing set.
 

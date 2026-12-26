@@ -1,6 +1,6 @@
 ---
 name: director
-description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "in the style of X", "กำกับ", "วางช็อต", "แตกบท". Not for AI video or image generation prompts.
+description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Also plans connected series with recurring characters and places, clues and payoffs, crossovers and a release order. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "in the style of X", "กำกับ", "วางช็อต", "แตกบท", "วางซีรีส์หลายตอน", "วางจักรวาล", "เบาะแสข้ามตอน". Not for AI video or image generation prompts.
 ---
 
 # Director (vibe-studio)
@@ -29,6 +29,7 @@ The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hook
 | "If this happens, what follows?", "which scene is the peak?", "it has no weight", light, camera, sound or an impact frame for a big moment | D | `references/cause-and-effect.md` |
 | Shot list, storyboard plan | D | `assets/shot-plan-template.md`, `references/cinematic-language.md`, `references/blocking-and-staging.md` |
 | Recurring characters or places across shots | G | `references/continuity-bible.md` |
+| Several connected episodes, clues and payoffs, crossovers, a release order | S, before A | `references/series.md`, `scripts/universe.py` |
 | Sound, music, dialogue, voice-over | H | `assets/sound-plan-template.md`, `references/sound-and-dialogue.md` |
 | Order, cuts, transitions, pacing | I | `assets/edit-timeline-template.md`, `references/editing-and-assembly.md` |
 | "Build it" / "make the clip" / plan → vibe-video | V | this file's **Translate to vibe-video**, then the vibe-video skill |
@@ -130,7 +131,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 - A slow establishing wide or a fade from black at 0 s is where most clips lose the viewer. Establish later, or never.
 - Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
 - Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
-- Words on screen are one visual anchor per beat, with their camera, cut and word timing in the plan; the [motion-graphics](../motion-graphics/SKILL.md) skill builds and checks them.
-- Recurring characters, clue reveals or crossovers between clips: run [cinematic-universe](../cinematic-universe/SKILL.md) first and direct from the beats it generates.
+- Words on screen are one visual anchor per beat, with their camera, cut and word timing in the plan; vibe-video's [motion guide](../vibe-video/references/motion-graphics.md) builds and checks them.
+- Recurring characters, clue reveals or crossovers between clips: plan [the series](references/series.md) first and direct from the beats its script generates.
 - A plan is done when two people building from it would produce compatible clips.
 

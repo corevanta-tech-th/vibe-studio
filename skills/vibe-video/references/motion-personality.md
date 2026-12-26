@@ -1,6 +1,6 @@
 # Motion personality
 
-Adapted from **motion-design-skill** by LottieFiles (MIT, see `../../motion-graphics/LICENSE-motion-design-skill`): the archetypes, duration palette, overshoot budget and checks below. Its UI-only rules (hover latency, a 500 ms stagger cap) are left out: in a video, the beat decides when things land.
+Adapted from **motion-design-skill** by LottieFiles (MIT, see `../LICENSE-motion-design-skill`): the archetypes, duration palette, overshoot budget and checks below. Its UI-only rules (hover latency, a 500 ms stagger cap) are left out: in a video, the beat decides when things land.
 
 Pick **one** personality per video and keep it for 90 % of the motion. Most "it looks cheap" and "it looks random" notes come from mixing easings: the same kind of thing should move the same way every time.
 
