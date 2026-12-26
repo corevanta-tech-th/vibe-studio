@@ -32,5 +32,5 @@ Finish with the clip, one line on what it shows, and one concrete next step (for
 
 ## When the clip needs more
 
-- **Words that move, kinetic captions, a match cut on an object:** the [motion-graphics](../motion-graphics/SKILL.md) skill, one visual anchor per beat.
-- **Recurring characters, clues or crossovers:** the [cinematic-universe](../cinematic-universe/SKILL.md) skill before step 2; check the release order and give its beats to the director.
+- **Words that move, kinetic captions, a match cut on an object:** vibe-video's [motion guide](../vibe-video/references/motion-graphics.md), one visual anchor per beat.
+- **Recurring characters, clues or crossovers:** the director's [series plan](../director/references/series.md) before step 2; check the release order and direct from its beats.

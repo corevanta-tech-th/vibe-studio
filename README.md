@@ -43,6 +43,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 
 | Version | What changed |
 |---|---|
+| 0.14.0 | six skills instead of nine, one owner per job: `motion-graphics` is now part of `vibe-video`, `cinematic-universe` part of `director`, `sfxwright` part of `audio`. Nothing they did is gone; only the three names are |
 | 0.12.2 | the place is written before the shots and the director stages from it; the realism checklist says what each style and an indoor place must show; built-in music for calm, action and fun, changed on the cut where a shot asks for it; the pace check reads times kept in constants; the reviewer looks at the draft, so problems are found before the slow render; the director's guides are about clips built in code only, with one shot length (1.5-3 s) everywhere. A page that asked for `calm` and has no music folder now gets calm music instead of the lo-fi beat |
 | 0.12.1 | the narrator gets a real voice in every clip; people are smooth in the realistic style, with drawn faces and cloth, and 1.7 m tall beside real doors; vertical clips open close. Pages that relied on people being 2.5 tall in a `real: true` place look different when built again: pass `height` to keep the old size |
 | 0.12.0 | the drawn impact frame is back beside the light one, small smoke and dust hold together up close, this page has pictures |
@@ -73,7 +74,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.12.2`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.14.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv
@@ -99,14 +100,11 @@ The MP4 comes out at 1080×1920 with sound mastered to −14 LUFS, the level You
 | Skill | What it does |
 |---|---|
 | `/clip` | One command: place → direct (three scored hook options) → build → check → sound → pace check → review of the draft → render → deliver → title/cover/caption package |
-| `director` | Subtext, the energy of each scene and what follows from each event, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots |
+| `director` | Subtext, the energy of each scene and what follows from each event, a required hook for the first 3 seconds (21 hook formulas with Thai examples and a 5-property scorer), beats, director's book, blocking, shot list, continuity, sound and edit plans, optional style of one of 20 directors, then translation into vibe-video shots. Also connected series: recurring characters and places with IDs, clues and payoffs, crossovers and release order, checked by a script |
 | `animation-director` | The six-cue direction layer (light, texture, depth, motion, effects, sound): studies a reference, writes a one-page score, checks stills before animating, applies the twelve principles with starting numbers, scores the finished piece on a 10-point delivery check; also routes to Blender or a 2D canvas page and matches actions to a music track's hits |
-| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, two impact frames, Thai captions and voices |
-| `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC |
-| `sfxwright` | Sound-effect planning with 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance; `audio` uses it as an engine automatically |
+| `vibe-video` | Three.js clips exported as a playable page and an MP4: characters, a realistic place built from scratch for every clip and checked against [15 techniques](skills/vibe-video/references/realism-checklist.md), 12 looks, film-grammar cameras for 9:16 / 4:5 / 1:1 / 16:9, keyframes with weight, rainy nights with lamps, shadows and wet reflections, fire, smoke, dust, sparks and blasts lit by the scene and moved by physics, two impact frames, Thai captions and voices. Also motion graphics: Thai kinetic captions timed to words, orbit cameras and object-based match cuts (`kit.motion`) |
+| `audio` | Music, ambience, SFX, Foley, voices, ducking, loudness-targeted mix and QC. Also single sound effects: planning, 22 code-made recipes (click, rain, beep, footstep, impact…), variation sets, loops, measured checks and per-file provenance, with the bundled sfxwright |
 | `shorts` | Around the render: a pace check from the page before the slow final render, a title + cover + caption + hashtag package linted against the clip (Thai width, the promise the first 3 s must keep), a full Instagram caption check that understands Thai hashtags and closing questions, the retention curve read back to the shot people left at, niche outliers ranked by each channel's own median, and a channel audit that ends in one fix. Never uploads or posts |
-| `motion-graphics` | Code-driven motion graphics: Thai kinetic captions timed to words, orbit cameras and object-based match cuts for explainers, launches and short videos (`kit.motion`) |
-| `cinematic-universe` | Plans connected series: recurring characters and places with IDs, clues and payoffs, crossovers and release order, checked by a script, with beats handed to the director |
 
 | Agent | What it does |
 |---|---|
@@ -133,7 +131,7 @@ Open one yourself: build the page, then add `?tech=caustics` (`refraction`, `cau
 
 ## Motion graphics
 
-See [motion-graphics](skills/motion-graphics/SKILL.md) and the [kit.motion API](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the plugin folder.
+Part of `vibe-video`: see [the motion guide](skills/vibe-video/references/motion-graphics.md). Render the 6.5-second vertical example from the plugin folder.
 
 ```
 .venv/bin/python skills/vibe-video/scripts/build.py skills/vibe-video/assets/example-motion.src.html outputs/motion-lab/demo.html
@@ -159,9 +157,11 @@ each folder's LICENCES.md for the .music-files.json report. No media library is 
 
 ## Connected episodes
 
-For recurring characters, clue reveals or crossovers, use [cinematic-universe](skills/cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.
+For recurring characters, clue reveals or crossovers, use the director's [series plan](skills/director/references/series.md) before storyboarding. Check the release order and hand off the generated beats to the director.
 
 ## After installing
+
+Since 0.14.0 there are six skills instead of nine. `motion-graphics` is part of `vibe-video`, `cinematic-universe` is part of `director`, and `sfxwright` is part of `audio`. Ask for the same things as before; only those three names are gone. If you run their scripts yourself, `sfx.py` is now in `skills/audio/sfxwright/scripts/` and `universe.py` in `skills/director/scripts/`.
 
 If you also have `vibe-video` or `audio` as separate skills in your account, turn those off so the plugin's copies are the only ones used.
 
@@ -180,6 +180,6 @@ vibe-studio is released under the MIT licence (`LICENSE`). Parts adapted from ot
 - The hook formula bank and scorer in `director` and the `shorts` skill (packaging, pace, retention, outlier and audit ideas, channel profile) are adapted from **youtube-agent-skill** by Jake Schincariol (https://github.com/jakeschincariol/youtube-agent-skill), MIT licence, included as `skills/director/LICENSE-youtube-agent-skill` and `skills/shorts/LICENSE-youtube-agent-skill`. Rebuilt for 3D vertical clips and Thai; the comment-reply, upload-planning and chapter skills were left out.
 - The Instagram caption linter in `shorts` (`caption.py`) is adapted from **instagram-agent-skill** by Jake Schincariol (https://github.com/Jakeschincariol/instagram-agent-skill), MIT licence, included as `skills/shorts/LICENSE-instagram-agent-skill`. Rebuilt for Thai; the other parts were left out (see `skills/shorts/references/adaptation.md`).
 - `vibe-video` and `audio` by ManaphatDev.
-- `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/sfxwright/LICENSE`.
+- `sfxwright` is bundled from **sfxwright v0.6.2** by Mark Rogers (https://github.com/m4bwav/sfxwright), MIT licence, included as `skills/audio/sfxwright/LICENSE`.
 - `skills/vibe-video/assets/models/psx-male.glb` and `psx-female.glb`: "[PS1/PSX] Character Basemesh Male / Female" by Firewarden (https://sketchfab.com/Firewarden), CC BY 4.0 (see `skills/vibe-video/assets/models/LICENSE.txt`). Clips that use the `psx` rig must credit them. Kanit font: SIL Open Font License (see `skills/vibe-video/assets/fonts/`).
 - HDRIs, textures and models fetched by `skills/vibe-video/scripts/cc0.py` come from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0. `skills/vibe-video/assets/texture-library.json` is a curated list of 50 of their CC0 textures in 10 categories (ids only, no images). Nothing is stored in this repository; each build writes `<clip>.html.credits.txt` with what it used. Powered by Poly Haven.

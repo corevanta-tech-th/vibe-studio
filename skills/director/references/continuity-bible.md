@@ -55,4 +55,4 @@ Three rules. A state moves forward only, unless a shot shows someone putting it 
 
 ## Series
 
-For recurring casts, clues and crossovers, use the [cinematic-universe](../../cinematic-universe/SKILL.md) skill: it owns IDs, release order and what each audience already knows. Keep the character cards next to its schedule.
+For recurring casts, clues and crossovers, start with [the series plan](series.md): it owns IDs, release order and what each audience already knows. Keep the character cards next to its schedule.

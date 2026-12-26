@@ -2,7 +2,7 @@ import runpy
 import unittest
 from pathlib import Path
 
-plan = runpy.run_path(str(Path(__file__).parents[1]/'skills/cinematic-universe/scripts/universe.py'))['plan']
+plan = runpy.run_path(str(Path(__file__).parents[1]/'skills/director/scripts/universe.py'))['plan']
 
 
 class Continuity(unittest.TestCase):

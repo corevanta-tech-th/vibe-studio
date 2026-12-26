@@ -94,14 +94,34 @@ class UploadLimits(unittest.TestCase):
                 self.assertNotRegex(text, r'2-4 s each|every 1\.5-4 s|4-8 shots')
 
     def test_nothing_stops_clip_or_calls_a_missing_skill(self):
-        clip, animation, sfx = ((SKILLS / n / 'SKILL.md').read_text(encoding='utf-8') for n in ('clip', 'animation-director', 'sfxwright'))
+        clip, animation, sfx = ((SKILLS / n).read_text(encoding='utf-8') for n in ('clip/SKILL.md', 'animation-director/SKILL.md', 'audio/sfxwright/GUIDE.md'))
         self.assertIn('## When /clip calls this', animation); self.assertNotIn('/clip already calls this', animation)
         self.assertLess(clip.index('**Review the draft'), clip.index('**Render the final**'))
         self.assertNotRegex(re.sub('sfxwright', '', sfx), r'evergreen-refresh|\w+wright\b')
-        self.assertIn('evergreen-refresh', (SKILLS / 'sfxwright/LOCAL-CHANGES.md').read_text(encoding='utf-8'))
+        self.assertIn('evergreen-refresh', (SKILLS / 'audio/sfxwright/LOCAL-CHANGES.md').read_text(encoding='utf-8'))
         readme = (SKILLS.parent / 'README.md').read_text(encoding='utf-8')
         for skill in SKILLS.glob('*/SKILL.md'):
             self.assertRegex(readme, rf'(?m)^\| `/?{skill.parent.name}` \|', 'missing from the README table')
+
+    def test_six_skills_with_one_owner_per_job(self):
+        self.assertEqual(sorted(p.parent.name for p in SKILLS.rglob('SKILL.md')), ['animation-director', 'audio', 'clip', 'director', 'shorts', 'vibe-video'])
+        self.assertEqual(sorted(p.name for p in SKILLS.iterdir() if any(f.is_file() and f.suffix != '.pyc' for f in p.rglob('*'))),
+                         ['animation-director', 'audio', 'clip', 'director', 'shorts', 'vibe-video'])
+        for owner, part, words in (('audio', 'sfxwright/GUIDE.md', ('door creak', 'variations of this hit', 'trademarked sound')),
+                                   ('director', 'references/series.md', ('crossovers', 'วางซีรีส์')),
+                                   ('vibe-video', 'references/motion-graphics.md', ('kinetic captions', 'ทำโมชั่นกราฟิก'))):
+            text = (SKILLS / owner / 'SKILL.md').read_text(encoding='utf-8')
+            head = re.search(r'^description: (.*)$', text, re.M).group(1)
+            with self.subTest(owner=owner):
+                self.assertTrue((SKILLS / owner / part).is_file()); self.assertIn(part, text)
+                for word in words: self.assertIn(word, head)
+
+    def test_links_in_every_document_resolve(self):
+        for doc in sorted(p for p in SKILLS.rglob('*.md') if 'node_modules' not in p.parts):
+            for target in set(LINK.findall(doc.read_text(encoding='utf-8'))):
+                if re.match(r'[a-z]+:', target): continue
+                with self.subTest(doc=doc.relative_to(SKILLS).as_posix(), target=target):
+                    self.assertTrue((doc.parent / target).exists())
 
     def test_shared_scripts_have_one_copy(self):
         for name in ('envelope.py', 'thai_tts.py', 'openverse.py'):
@@ -121,7 +141,9 @@ class UploadLimits(unittest.TestCase):
     def test_skill_descriptions(self):
         for doc in sorted(SKILLS.glob('*/SKILL.md')):
             with self.subTest(skill=doc.parent.name):
-                self.assertLessEqual(len(re.search(r'^description: (.*)$', doc.read_text(encoding='utf-8'), re.M).group(1)), 1024)
+                text = re.search(r'^description: (.*)$', doc.read_text(encoding='utf-8'), re.M).group(1)
+                self.assertLessEqual(len(text), 1024)
+                if text[0] not in '"\'': self.assertNotRegex(text, r': | #', 'quote it, or YAML cannot read the frontmatter')
 
 
 if __name__ == '__main__':
