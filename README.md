@@ -43,6 +43,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 
 | Version | What changed |
 |---|---|
+| 0.13.0 | characters' lines are written like real talk: unfinished, cutting in, no feeling named, each voice its own; blank fields in a dialogue brief are filled without asking |
 | 0.12.1 | the narrator gets a real voice in every clip; people are smooth in the realistic style, with drawn faces and cloth, and 1.7 m tall beside real doors; vertical clips open close. Pages that relied on people being 2.5 tall in a `real: true` place look different when built again: pass `height` to keep the old size |
 | 0.12.0 | the drawn impact frame is back beside the light one, small smoke and dust hold together up close, this page has pictures |
 | 0.11.0 | fire, smoke, dust, sparks, explosions, leaves, rain and lightning rebuilt; impact frames only where the director asks. Pages that relied on an automatic impact frame look different when built again |
@@ -72,7 +73,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.12.1`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.13.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv

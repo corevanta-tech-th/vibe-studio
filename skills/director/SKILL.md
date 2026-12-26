@@ -1,6 +1,6 @@
 ---
 name: director
-description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "in the style of X", "กำกับ", "วางช็อต", "แตกบท". Not for AI video or image generation prompts.
+description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "write the dialogue", "in the style of X", "กำกับ", "วางช็อต", "แตกบท", "เขียนบทพูด". Not for AI video or image generation prompts.
 ---
 
 # Director (vibe-studio)
@@ -29,6 +29,7 @@ The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hook
 | "If this happens, what follows?", "which scene is the peak?", "it has no weight", light, camera, sound or an impact frame for a big moment | D | `references/cause-and-effect.md` |
 | Shot list, storyboard plan | D | `assets/shot-plan-template.md`, `references/cinematic-language.md`, `references/blocking-and-staging.md` |
 | Recurring characters or places across shots | G | `references/continuity-bible.md` |
+| Spoken lines for characters, a dialogue script, "เขียนบทพูด" | H | `references/dialogue.md` |
 | Sound, music, dialogue, voice-over | H | `assets/sound-plan-template.md`, `references/sound-and-dialogue.md` |
 | Order, cuts, transitions, pacing | I | `assets/edit-timeline-template.md`, `references/editing-and-assembly.md` |
 | "Build it" / "make the clip" / plan → vibe-video | V | this file's **Translate to vibe-video**, then the vibe-video skill |
@@ -72,7 +73,7 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 5. **Director's book** — tone, lens and framing policy, allowed moves, lighting logic and key direction, palette, performance register, editing rhythm (target ASL), sound direction, invariants. Template `assets/director-book-template.md`.
 6. **Blocking** — per shot with people: start position, movement, props, camera relation, end position, eyeline (`references/blocking-and-staging.md`).
 7. **Shot list** — number, duration, function, energy, size, lens, angle, move, blocking start → end, light, continuity anchors, transition; the event chain rows go under it. Template `assets/shot-plan-template.md`; grammar (axis of action, screen direction, eyeline match, 30° rule) in `references/cinematic-language.md`.
-8. **Sound plan** — room tone, ambience, foley, spot effects, score; who speaks when (`assets/sound-plan-template.md`).
+8. **Sound plan** — room tone, ambience, foley, spot effects, score; who speaks when (`assets/sound-plan-template.md`). Lines for characters follow `references/dialogue.md`: spoken, unfinished, cutting in, no feeling named, each voice its own.
 9. **Edit plan** — order, durations, transitions (cut, whip, fade, match cut), what runs under each cut (`assets/edit-timeline-template.md`).
 10. **V — Translate to vibe-video** (below), then build with the vibe-video skill.
 
@@ -105,7 +106,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 | transitions: cut, whip, fade, flash | shot boundaries, `whip: ±1`, `fadeIn` / `fadeOut`, VFX flash |
 | aspect ratio | `render.py --aspect 9:16 \| 4:5 \| 1:1 \| 16:9`; one page for both 16:9 and 9:16: `?protect=9:16` |
 | sound plan | `render.py --sfx` (ambience, steps, whooshes, sting), the narrator's and any character's voice via `scripts/voices.py`, the audio skill for a full mix |
-| captions / dialogue on screen | `caps` per shot |
+| captions / dialogue on screen | `caps` per shot; characters' lines are written with `references/dialogue.md` |
 
 **Style lens → defaults.** Map the lens module's `lens_kit_mm` → `lens`, `shot_size_bias` → `size`, `camera` → `move` and `angle` (locked-off lenses: `static`), `composition` → `side`, `room`, symmetry by staging on the axis, `lighting` + `palette` → variant, style and lamps, `editing` → shot durations and transitions.
 
