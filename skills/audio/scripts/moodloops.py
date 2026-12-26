@@ -1,7 +1,6 @@
 """Built-in background music by mood, made in code: one looped groove for each mood, changed on the cut where a shot asks for another.
 
-The same file sits in skills/vibe-video/scripts and skills/audio/scripts, because each skill also works on its own; tests/test_sound.py
-fails when the two differ. numpy and scipy only.
+Used by this skill's builtin engine and by vibe-video's soundtrack.py. numpy and scipy only.
 """
 import numpy as np
 from scipy.signal import butter, sosfilt

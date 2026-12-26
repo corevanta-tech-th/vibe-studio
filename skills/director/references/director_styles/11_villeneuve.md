@@ -117,11 +117,7 @@ performance:
   register: "内敛专业疲惫，情绪靠呼吸与姿态的微小塌陷"
   blocking: "人物穿过巨大空间，方向单一，速度恒定；停下来的那一次就是转折"
 aspect_bias: "2.39:1"        # 宽画幅强化水平线与横向丈量；9:16 交付时的构图改写见「镜头语言」末条
-ai_video:
-  clip_duration_s: "8-15"     # 越长越好；给模型时间把雾的层次渲染出来
-  prompt_bias: "先写几何体与材料，再写雾从第几米开始，最后才写人；人的描述不超过一句，且必须给出他占画面高度的比例。"
-  risk: "模型把'宏大'渲染成拥挤的赛博城市，或把雾渲染成整体模糊。缓解：负面词点名 neon 与 holographic；把雾写成 depth gradient（近处清晰、30 米外淡 2-3 档），并给一个已知尺寸的参照物。"
-negative_prompt_adds: [holographic interface, neon signage, cluttered cyberpunk street, hard-edged shadows, handheld shake, split warm-cool grade, busy background detail, visible lens flare]
+avoid: [holographic interface, neon signage, cluttered cyberpunk street, hard-edged shadows, handheld shake, split warm-cool grade, busy background detail, visible lens flare]
 ```
 
 ## 可迁移拍摄清单
@@ -145,13 +141,4 @@ negative_prompt_adds: [holographic interface, neon signage, cluttered cyberpunk 
 
 单镜规格：极远景 / 21mm / 机位眼高、正对灭点、中心对称锁死 / 无运动 / 光：尽头高窗逆光作唯一主光，逆光面对正面补光 6:1，人物全程是半剪影；走廊被一层薄雾填充，20 米外比近景淡 2 档。
 
-- 弱写法：`epic sci-fi corridor, mysterious atmosphere, monumental scale`——模型给一条拥挤的赛博走廊加霓虹灯带。
-- 强写法：给几何体、材料、已知尺寸参照物和人物占画面高度的百分比，再把雾写成分米级的纵深梯度。
-
-生成方式：全长约 28 秒，超过单条 clip 的常见时长上限，拆成两条。接缝放在他站定不动的那一拍——画面里没有任何东西在动，末帧接首帧最不可见。第一条约 13 秒：他从尽头窗前进画，沿中线走 18 米，在门前 2 米处停下，站定 3 秒。下面是第二条（约 15 秒）的成品提示词。
-
-```text
-Locked camera, 21mm equivalent, eye level, dead-centre one-point perspective down a forty-metre concrete apartment corridor with identical doors on both sides and one tall backlit window at the far end. A figure about eleven percent of frame height already stands motionless twenty-two metres away, two metres short of one door, holding a cloth-wrapped parcel; he never raises a hand toward the door. He crouches, sets the parcel down on the centre line of the corridor floor rather than at the door, stands, turns, and walks back along the centre line toward the far window, shrinking to about six percent of frame height before he disappears into the lit plane. The camera holds on the empty corridor and the parcel for the final four seconds. Thin fog fills the corridor as a depth gradient, the far end reading two stops lighter than the foreground. Backlight from the far window only, backlight-to-frontfill ratio 6:1, soft, no hard shadow edges; the figure stays a half-silhouette throughout. Single dominant hue, cold teal-grey, low saturation, with one small warm ceiling lamp mid-corridor as the only accent. Maintain the bare concrete texture, the same coat and parcel. No text, no watermark, no other people, no neon, no holographic interface, no handheld shake, no lens flare.
-```
-
-配套参考：尺度与画幅的构图逻辑见 [`../cinematic-language.md`](../cinematic-language.md)，单一主导色相与逆光光比的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)，低频先行与静默配比见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)，把超长单镜拆成首尾帧链条的具体做法见 (not in vibe-studio)。
+配套参考：尺度与画幅的构图逻辑见 [`../cinematic-language.md`](../cinematic-language.md)，单一主导色相与逆光光比的执行见 [`../lighting-and-color.md`](../lighting-and-color.md)，低频先行与静默配比见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)。

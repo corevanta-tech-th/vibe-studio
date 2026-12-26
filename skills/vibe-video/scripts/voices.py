@@ -12,6 +12,7 @@ import tempfile
 from runtime import ROOT
 
 HERE = ROOT / 'scripts'
+AUDIO = HERE.parents[1] / 'audio/scripts'                     # the audio skill, next door in the same plugin, holds the shared voice and music scripts
 MOODS = {'neutral': (0, 1), 'panic': (14, 1.17), 'deadpan': (-10, .93), 'bright': (9, 1.07)}
 
 
@@ -129,7 +130,7 @@ def synthesize(line, output, args, engine, adapter=None):
                     pitch=min(100, max(0, int(line.get('pitch', 50)) + dp)))
     if settings['rate'] <= 0:
         raise ValueError('rate must be positive')
-    provider = args.provider if engine == 'provider' else [sys.executable, '-X', 'utf8', str(HERE / 'thai_tts.py'),
+    provider = args.provider if engine == 'provider' else [sys.executable, '-X', 'utf8', str(AUDIO / 'tts_espeak.py'),
                                  '{text}', '{out}', '--voice', '{voice}', '--rate', '{rate}', '--pitch', '{pitch}']
     windows = engine == 'windows'
     if adapter:
@@ -137,7 +138,7 @@ def synthesize(line, output, args, engine, adapter=None):
         source = Path(sys.modules[adapter.__module__].__file__)
     else:
         identity = [provider, settings]
-        source = HERE / ('windows_voice.ps1' if windows else 'thai_tts.py')
+        source = HERE / 'windows_voice.ps1' if windows else AUDIO / 'tts_espeak.py'
     revision = hashlib.sha256(source.read_bytes()).hexdigest()
     key = hashlib.sha256(encode([engine, revision, identity]).encode()).hexdigest()
     cache = output.parent / '.voice-cache'
@@ -212,7 +213,7 @@ def build(args, adapters=None):
         else:
             synthesize(line, wav, args, engine, adapters.get(engine))
         path = wav.with_suffix('.json')
-        run(sys.executable, '-X', 'utf8', HERE / 'envelope.py', wav, path)
+        run(sys.executable, '-X', 'utf8', AUDIO / 'lipsync_envelope.py', wav, path)
         env = read(path)
         if engine in adapters and not any(env['env']):
             raise ValueError(f'Voice adapter returned silence at line {i}. Retry with --refresh.')

@@ -1,6 +1,6 @@
 ---
 name: sfxwright
-description: "Plan, make, edit, check and document sound effects for games, film, video and apps, keeping each file's source and licence on disk. A brief, shot list or game event list becomes a sound list; sounds come from procedural recipes with no model, any reachable ComfyUI, hosted APIs or CC0 libraries; variation sets, loops, layers and footstep sequences are built by script; measured checks catch clipping, clicks, DC, cut ends, padding and bad seams; `ship` answers 'can we ship this?'. Use whenever a project needs a sound effect or foley: 'I need a door creak', 'sound list for my game', 'footsteps on gravel', 'add sound to this cut', 'six variations of this hit', 'why does this loop click', 'can I use this Freesound file commercially', 'which AI model for SFX'. Also first for any request to recreate a sound from a named film or a famous trademarked sound. Whole music cues and songs are musicwright; voices are voicewright. Also 'refresh sfxwright'."
+description: "Plan, make, edit, check and document sound effects for games, film, video and apps, keeping each file's source and licence on disk. A brief, shot list or game event list becomes a sound list; sounds come from procedural recipes with no model, any reachable ComfyUI, hosted APIs or CC0 libraries; variation sets, loops, layers and footstep sequences are built by script; measured checks catch clipping, clicks, DC, cut ends, padding and bad seams; `ship` answers 'can we ship this?'. Use when a project needs a sound effect or foley made, found or cleared: 'I need a door creak', 'sound list for my game', 'footsteps on gravel', 'six variations of this hit', 'why does this loop click', 'can I use this Freesound file commercially', 'which AI model for SFX'. Also first for any request to recreate a sound from a named film or a famous trademarked sound. Putting sound on a picture, music, voices, mixing and loudness belong to the audio skill."
 license: MIT
 metadata:
   version: 0.6.2
@@ -12,9 +12,9 @@ Outcome: every sound is a row in a `sounds.json` list with its event, layers, va
 
 `SFX` means `python scripts/sfx.py` from this folder (run it, do not read it; `sfx_audio.py` and `sfx_synth.py` are its modules). Read one reference when its step needs it.
 
-## Step 0: freshness
+## Step 0: this is a bundled copy
 
-Read `evergreen.json`. If `contradiction` is set or today is on or after `next_due`, say so in one line, do the task, then run `evergreen-refresh`. If `verify_at_use` is true, re-check model and licence claims before relying on them. The `ai-sfx` everscout beat feeds refreshes when present.
+It ships with Vibe Studio and is updated with the plugin, so there is nothing to refresh here. `evergreen.json` belongs to the original project: ignore its dates. Model ranks, licences and store wording in `references/` were last checked on 2026-11-06: re-check one before relying on it for a release.
 
 ## Step 1: rights first
 
@@ -65,15 +65,13 @@ Any variation set always gets `set`. A flag means listen; it is not a verdict, a
 
 ## Step 7: listen
 
-Numbers cannot say whether a sound suits its picture or a set reads as one object. Put picks on an askwright page when present, level-matched (`SFX review --match`) and blind, with picture for film. Otherwise give a labelled file list and plain questions. Record what was heard in the take's `heard` field and mark the pick `picked: true`.
+Numbers cannot say whether a sound suits its picture or a set reads as one object. Give a labelled file list, level-matched (`SFX review --match`), and plain questions. Record what was heard in the take's `heard` field and mark the pick `picked: true`.
 
 ## Step 8: finish and document
 
-`SFX finish in out --dest game-sfx`: gain only, then encode last. An unknown destination is an error: ask. Use `mw.py master` when musicwright is present and a whole mix needs a loudness target. Engines and destinations: [references/finish.md](references/finish.md).
+`SFX finish in out --dest game-sfx`: gain only, then encode last. An unknown destination is an error: ask. A whole mix that needs a loudness target goes to the audio skill. Engines and destinations: [references/finish.md](references/finish.md).
 
 `SFX doc sounds.json --kind cue|impl|credits`, then `SFX ship sounds.json`. Report BLOCKED, CHECK or CLEAR with the reasons, attribution owed and store disclosure. It is a record, not legal advice.
-
-Demo sounds on a GitHub README or wiki: MP4 over a waveform, uploaded as an attachment, per wikiwright's [audio-players.md](https://github.com/m4bwav/wikiwright/blob/master/skills/wikiwright/references/audio-players.md).
 
 ## Output
 
@@ -82,13 +80,9 @@ The route, the list path, flags per batch, what was heard and by whom, and the `
 ## Rules
 
 - Never call a generated sound recorded or AI-free. `ship` lists what needs disclosure.
-- Music with notes, key and tempo goes to musicwright; dialogue and its room tone go to voicewright or cinewright.
+- Music with notes, key and tempo, dialogue and its room tone go to the audio skill.
 - Samples published with the plugin must have clear rights.
 
-## While working: capture learnings
+## Corrections
 
-If the user corrects you, an error repeats, or a workaround turns up, add it to [LEARNINGS.md](LEARNINGS.md). If it proves a rule wrong, fix the rule, log it in [CHANGELOG.md](CHANGELOG.md) and set `contradiction` in `evergreen.json`.
-
-## Maintenance
-
-Evergreen unit, tier `fast`; state in `evergreen.json`. See [MAINTENANCE.md](MAINTENANCE.md), [RESEARCH.md](RESEARCH.md), [TESTS.md](TESTS.md), `evals/`.
+If the user corrects you or a rule proves wrong, follow the correction for this job and say so. Don't write into this folder: a plugin update replaces it.

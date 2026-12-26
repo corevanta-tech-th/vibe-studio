@@ -78,7 +78,7 @@ For raw `cam`/`look` shots around a 1.7 m person (the default in a `real: true` 
 | macro prop | 0.4 from the prop, fov 35 | detail (thermometer, crack) |
 | whip pan | rotate yaw 70–90° in 4–6 frames between two shots | transition |
 
-Camera lerp 0.08 per frame for smooth follow; hard switch for cuts.
+A camera that follows is a `keys` track, or a point computed from `T` (the rig's position a moment ago), never "a bit closer every frame": each frame is drawn on its own, so a per-frame lerp gives a different picture in every render. Cuts are shot boundaries.
 
 ## Shot list format (write before building)
 

@@ -1,56 +1,60 @@
 # Lighting and Color
 
-Load this file when a scene needs a lighting design, a time-of-day decision, a palette or color script, grading direction, or when generated shots disagree about where the light is coming from.
+Load this file when a scene needs a lighting design, a time-of-day decision, a palette or color script, grading direction, or when shots disagree about where the light is coming from.
 
-Framing, lens, angle and move belong to [cinematic-language.md](cinematic-language.md). Exact word choices and their 中文 equivalents belong to (not in vibe-studio). This file owns the reasoning: which light, why, and how to keep it.
+Framing, lens, angle and move belong to [cinematic-language.md](cinematic-language.md). This file owns the reasoning: which light, why, and how to keep it.
 
 ## The core rule: name the source, not the mood
 
-Mood words are the model's problem to interpret. Source words are physics the model has seen a million examples of. A named source implies direction, quality, color, falloff and era in four words; "moody" implies nothing and gets you the training-set average.
+A mood word leaves the builder to guess. A named source gives position, direction, quality, color and falloff, which are exactly the arguments of a lamp. It also fixes the era. "Moody" gives none of that.
 
 ```text
-BEFORE (mood): Dramatic moody lighting, intense atmosphere, a man at a desk at night, cinematic.
+BEFORE (mood): Dramatic moody lighting, intense atmosphere, a man at a desk at night.
 AFTER (source): A man at a desk at night. Single green-shaded desk lamp camera-left at
 head height, hard, shadow side of his face about two stops under, tungsten warm. The room
 behind him falls to black within a metre. No other light source.
 ```
 
-The AFTER version also survives being repeated in the next eleven prompts of the scene. The BEFORE version does not, because "moody" resolves differently every generation.
+In vibe-video the AFTER line is one call plus a low ambient, and it holds for every shot of the scene because the lamp does not move (vibe-video `references/styles.md`, "Night, lamps, rain and wet streets"):
+
+```js
+kit.lamp({ pos: [-.6, 1.4, .3], dir: [.6, -.5, -.2], cone: 60, color: '#ffb46b', intensity: 3, range: 3, shadow: true });
+```
 
 ## Setup vocabulary
 
-| Role | What it does | Drop it and you get |
-|---|---|---|
-| Key | Sets direction, ratio and the shape of the face. The only light that must be motivated | No scene. Ambient only; subject flattens into the background |
-| Fill | Controls the ratio, i.e. how much detail lives in the shadow | Ratio jumps to the practical maximum. Shadow side goes black. Reads noir whether or not you wanted noir |
-| Back / rim | Separates subject from background; edge on hair and shoulder | Subject merges into a dark background. Models rarely add this unprompted — this is the single most common cause of "muddy" AI frames |
-| Kicker (three-quarter back, opposite the key, hard) | Sculpted edge along jaw and cheek on the shadow side | Shadow side reads soft and unformed; face loses structure |
-| Eye light | Small source near the lens axis; puts a catchlight in the eye | Dead eyes. The most common reason an AI face reads lifeless even when everything else is right |
-| Background / separation | Sets background value relative to subject | Background sits at the same value as the subject; the frame reads flat and depthless |
+| Role | What it does | Drop it and you get | In vibe-video |
+|---|---|---|---|
+| Key | Sets direction, ratio and the shape of the face. The only light that must be motivated | No scene. Ambient only; subject flattens into the background | the sun (`kit.U.uLight`, or the set's variant), or a `kit.lamp` aimed at the actor |
+| Fill | Controls the ratio, i.e. how much detail lives in the shadow | Ratio jumps to the practical maximum. Shadow side goes black. Reads noir whether or not you wanted noir | the ambient: `fill` in the style, `kit.U.uAmb.value` live |
+| Back / rim | Separates subject from background; edge on hair and shoulder | Subject merges into a dark background. The most common cause of a muddy night frame | `rim` in the style (default .35), or a lamp behind the subject |
+| Kicker (three-quarter back, opposite the key, hard) | Sculpted edge along jaw and cheek on the shadow side | Shadow side reads soft and unformed; face loses structure | a narrow-`cone` lamp behind and to the shadow side |
+| Eye light | Small source near the lens axis; puts a catchlight in the eye | Dead eyes. The face reads lifeless even when everything else is right | a weak lamp near the camera, `bulb: false` |
+| Background / separation | Sets background value relative to subject | Background sits at the same value as the subject; the frame reads flat and depthless | a lamp on the wall or street behind; at most 8 lamps in all |
 
-Three working approaches, in order of usefulness for AI generation:
+Three working approaches, in order of usefulness:
 
-- Single-source naturalism — one motivated source plus whatever bounces. Everything else is falloff. Best default for AI: there is exactly one direction to keep constant across a scene, so continuity has one job instead of three.
-- Available light — take what the location gives; control exposure and where the actor stands, not fixtures. Right for documentary, handheld, contemporary realism. Hardest to hold in AI because the "source" is the whole environment and the model reinvents it every clip.
-- Three-point (key + fill + back) — a teaching diagram, not a location plan. Use it for interview, product, and any face that must stay identical across dozens of generations. Reads slightly artificial by design. The back light is the element most often dropped when it is not named, so write it into every prompt rather than assuming it.
+- Single-source naturalism: one motivated source plus whatever bounces. Everything else is falloff. The best default: there is exactly one direction to keep constant across a scene, so continuity has one job instead of three.
+- Available light: take what the location gives; control exposure and where the actor stands, not fixtures. Right for documentary, handheld, contemporary realism. In vibe-video this is the set's own variant (`'day'`, `'golden'`, `'rain'`…) or a real sky with `kit.environment(ASSETS.sky)`.
+- Three-point (key + fill + back): a teaching diagram, not a location plan. Use it for interview and product. Reads slightly artificial by design. The back light is the one most often forgotten, so write it into the plan.
 
 ## Lighting ratios
 
-Ratios below are lit side : shadow side measured on the subject's face — the same convention the `lighting.key_ratio` field in the director style modules uses. Some departments quote key : fill instead, which gives a smaller number for the same face: a 4:1 lit-to-shadow face is 3:1 key-to-fill. The number alone is therefore ambiguous, so always write the ratio in words as well.
+Ratios below are lit side : shadow side measured on the subject's face — the same convention the `lighting.key_ratio` field in the director style modules uses. Some departments quote key : fill instead, which gives a smaller number for the same face: a 4:1 lit-to-shadow face is 3:1 key-to-fill. The number alone is therefore ambiguous, so always write what it looks like as well.
 
-| Ratio | Stop difference | Emotional read | Home genre | Say it in words |
+| Ratio | Stop difference | Emotional read | Home genre | What you see |
 |---|---|---|---|---|
-| 1:1 | 0 | Nothing hidden; also nothing interior. Exposure without revelation | Comedy, sitcom, news, corporate, clinical horror | "Even light on both sides of the face, no shadow side" |
-| 2:1 | 1 | Ordinary, warm, unremarkable. The everyday setting | Daytime drama, romance, most TV | "Shadow side one stop under; the shadow reads as tone, not darkness" |
-| 4:1 | 2 | The character has an interior you are not being shown all of | Feature drama, thriller, period | "Shadow side clearly darker but still holds detail" |
-| 8:1 | 3 | The character is withholding something | Noir, horror, interrogation, crime | "Shadow side nearly black, only the edge of the cheek catches light" |
-| 16:1 | 4 | The character is barely present; the frame is a shape, not a person | Expressionist, horror climax, myth | "Only a sliver of the face is lit; everything else falls to black" |
+| 1:1 | 0 | Nothing hidden; also nothing interior. Exposure without revelation | Comedy, sitcom, news, corporate, clinical horror | Even light on both sides of the face, no shadow side |
+| 2:1 | 1 | Ordinary, warm, unremarkable. The everyday setting | Daytime drama, romance, most TV | Shadow side one stop under; the shadow reads as tone, not darkness |
+| 4:1 | 2 | The character has an interior you are not being shown all of | Feature drama, thriller, period | Shadow side clearly darker but still holds detail |
+| 8:1 | 3 | The character is withholding something | Noir, horror, interrogation, crime | Shadow side nearly black, only the edge of the cheek catches light |
+| 16:1 | 4 | The character is barely present; the frame is a shape, not a person | Expressionist, horror climax, myth | Only a sliver of the face is lit; everything else falls to black |
 
-Ratio is a continuous dial and the interesting work is moving it inside a scene: open a scene at 2:1 and close it at 8:1 as one character stops telling the truth. Generators tend to drift back toward a mild 2:1 as the shot tightens and the source leaves frame, so restate the ratio in words on every close-up.
+Ratio is a continuous dial and the interesting work is moving it inside a scene: open a scene at 2:1 and close it at 8:1 as one character stops telling the truth. In vibe-video the ratio is the key against the ambient: raise the lamp's `intensity` or lower `kit.U.uAmb.value` for a steeper face. Check it on every close-up; a ratio that reads in the wide can look flat, or black, up close.
 
 ## Key direction
 
-Direction is stated relative to camera, never relative to the room — the model has no model of the room. That is the rule for the per-shot direction sentence; the scene invariant that gets pasted into every prompt is world-space instead, for the reason given under the continuity section below. The same rule governs faces: write "the camera-left cheek", never "his left cheek". For a subject facing camera, anatomical left is screen right, and generators split on which one you meant, so naming the camera side removes a coin flip that costs you a re-roll.
+Use two frames of reference and keep them apart. Where the lamp **is** gets written once, in world space, because it does not move between shots. What a shot **shows** gets written relative to camera, per shot. The same goes for faces: write "the camera-left cheek", never "his left cheek"; for a subject facing camera, anatomical left is screen right.
 
 | Direction | What it does to a face | What it does to a lie |
 |---|---|---|
@@ -68,15 +72,15 @@ The under-light rule: for a lifetime, every face a person has looked at has been
 
 Hard versus soft is not a fixture type, it is the apparent size of the source seen from the subject. The sun is enormous and casts hard shadows because from here it is half a degree wide. A one-metre frame at half a metre is soft; the same frame at ten metres is hard. Working rule: apparent source width comparable to or larger than the subject reads soft; much smaller reads hard.
 
-- To get hard, describe the shadow rather than the light: "single small source", "a sharp shadow line across the wall behind him", "direct unfiltered sun", "bare bulb", "hard-edged shadow of the window frame on the floor". Models render shadows more reliably than they render the abstract phrase "hard light".
-- To get soft, remove the shadow: "overcast", "north-facing window", "light bounced off a white wall", "shadow edges indistinct", "no visible shadow line".
+- To get hard: a single small source, a bare bulb, direct unfiltered sun. The proof is a sharp shadow line across the wall or the window frame's edge on the floor. In vibe-video: a low `pcf` and `spread: 1` in the style, one lamp with `shadow: true`.
+- To get soft: overcast, a north-facing window, light bounced off a white wall. The proof is that shadow edges are indistinct or gone. In vibe-video: `spread: 3`, `pcf: 2`, a lower `shadow`, more `fill`.
 
 Falloff follows the inverse-square law for anything small enough to act as a point source, and the practical consequence is about distance *ratios*, not absolute distance. A face half a metre from a candle loses two stops by stepping back to one metre — doubled distance, quarter the light. A face five metres from a window loses about half a stop stepping back to six. Very large sources (a wall of window, an overcast sky) fall off far more slowly than inverse-square at close range. So:
 
 - Near a small source: movement is exposure. A character can hide by taking one step back. The background stays black no matter what.
 - Far from the source, or under a large one (overcast, a wall of window): movement changes nothing. There is no refuge in the frame.
 
-Choose falloff by whether the scene should offer somewhere to hide. Then say so: "one candle on the table; her face is bright and the wall two metres behind her is black" produces steep falloff. "Candlelit room" produces an evenly amber room with no falloff at all, because that is the average of everything labeled candlelit.
+Choose falloff by whether the scene should offer somewhere to hide. Then build it: one candle on the table, her face bright and the wall two metres behind her black, is one weak lamp with a short `range` and almost no ambient. Raise the ambient "so we can see the room" and you get an evenly amber room with no falloff at all.
 
 ## Two faces in one frame
 
@@ -84,21 +88,21 @@ A two-hander is one lighting design, not two. The rule that makes the coverage c
 
 Which face carries which ratio is the dramatic decision. Matched ratios say the scene is between equals; a two-stop spread says one of them is being read and the other is doing the reading. When the balance shifts mid-scene, move the spread, never the direction.
 
-| Setup | Geometry, in world space | Per-face ratio | What it says | Will a model hold it |
+| Setup | Geometry, in world space | Per-face ratio | What it says | In vibe-video |
 |---|---|---|---|---|
-| Cross-key | Two sources upstage of the line between them, one past each shoulder; each is a three-quarter front key on the far face and a kicker on the near one | Matched, usually about 3:1 on both | Two people of equal standing; the negotiation, the interview, the argument nobody is winning yet | Only from a keyframe. Text alone collapses it into one frontal source and flattens both faces |
-| One shared key off the end of the line | A single source beyond one of them — window at her back, doorway past his shoulder | Fixed asymmetry: the one facing the source reads near-frontal at about 2:1; the one with their back to it carries a rim and sits about 6:1 on the camera side | Status, and it does not swap on the cut, so it reads as a fact about them rather than as coverage | Medium. Name which body the source sits behind and it usually survives; it drifts on the tighter singles |
-| Source between them | A practical on the axis itself — candle, table lamp, fire, laptop | Both keyed from the inside of the frame, shadow sides falling outward to the frame edges | Conspiracy, intimacy, a shared secret; the light belongs to the pair and not to the room | High. The practical is visible in frame, so the model has an anchor. The most reliable two-hander light in AI |
-| Split pool | One body inside a pooled source, the other at its edge or outside it | 2:1 against 8:1 or steeper | One of them is available and one is withholding; the frame has already picked a side | Medium-high, if you put the boundary on a visible surface — the edge of the light on the table or the floor between them |
+| Cross-key | Two sources upstage of the line between them, one past each shoulder; each is a three-quarter front key on the far face and a kicker on the near one | Matched, usually about 3:1 on both | Two people of equal standing; the negotiation, the interview, the argument nobody is winning yet | two spots (`dir`, `cone`), one behind each person, each aimed at the other's face |
+| One shared key off the end of the line | A single source beyond one of them — window at her back, doorway past his shoulder | Fixed asymmetry: the one facing the source reads near-frontal at about 2:1; the one with their back to it carries a rim and sits about 6:1 on the camera side | Status, and it does not swap on the cut, so it reads as a fact about them rather than as coverage | one lamp or the sun beyond one of them, `shadow: true` |
+| Source between them | A practical on the axis itself — candle, table lamp, fire, laptop | Both keyed from the inside of the frame, shadow sides falling outward to the frame edges | Conspiracy, intimacy, a shared secret; the light belongs to the pair and not to the room | one lamp on the table with no `dir`, so it lights both; `intensity` 1–3 |
+| Split pool | One body inside a pooled source, the other at its edge or outside it | 2:1 against 8:1 or steeper | One of them is available and one is withholding; the frame has already picked a side | one spot with a tight `cone`; put its edge on the table or the floor between them |
 
-On the reverse, nothing in the room changes and every camera-relative word does: a key that reads camera-left on her single reads camera-right on his, same lamp, opposite half of frame. Write the invariant world-space and derive the phrasing per shot, as in the continuity section below. Then check one thing on every reverse — whichever face was the darker of the two must still be the darker one. The ratio spread is the identity of the setup; if it swaps, the audience reads a scene change nobody wrote.
+On the reverse, nothing in the room changes and every camera-relative word does: a key that reads camera-left on her single reads camera-right on his, same lamp, opposite half of frame. Check one thing on every reverse — whichever face was the darker of the two must still be the darker one. The ratio spread is the identity of the setup; if it swaps, the audience reads a scene change nobody wrote.
 
-The AI reality: generators light the frame, not the faces, and their default two-shot is one soft frontal source with both faces at a mild 2:1. What survives from text alone is a named practical visible in frame, and any big graphic contrast — one face in a pool and one outside it, or one face against a lit partner in silhouette. What must be baked into the keyframe is cross-key, any matched pair of ratios, and any rim separating the far face from a dark background. Generate the two-shot first, approve it, and derive both singles from that file rather than writing each from scratch — see (not in vibe-studio).
+Light the two-shot first, get it right, then check both singles against it instead of relighting each one.
 
 Worked, a kitchen at night, split pool, on the beat where one of them decides to answer:
 
 ```text
-Two-shot, 40 mm. One bulb over the sink, nothing else in the room switched on. She stands
+One bulb over the sink, nothing else in the room switched on. She stands
 in the pool at frame-left, shadow side about one stop under. He is at the table a metre and
 a half deeper into the room, outside the pool: only the spill off her shoulder and off the
 white fridge door reaches him, his shadow side is three stops under, and his lit edge is a
@@ -106,47 +110,55 @@ thin line down the cheekbone facing her. No fill. Nothing lights him from his ow
 the room. The edge of the light falls across the table between them.
 ```
 
-Cut to his single and the bulb becomes camera-right; the source, height, quality and color are pasted unchanged. His ratio is the only field allowed to move, and it moves once — from three stops under to one and a half — on the line where he answers.
+```js
+kit.lamp({ pos: [-1, 2.1, 0], dir: [0, -1, .15], cone: 55, color: '#ffcf8a', intensity: 7, range: 5, shadow: true });   // over the sink, the only light on
+```
+
+Cut to his single and the bulb becomes camera-right; the lamp itself is not touched. His ratio is the only thing allowed to move, and it moves once, from three stops under to one and a half, on the line where he answers: he leans in toward the pool.
 
 ## Motivation: the practicals catalogue
 
 Every entry locks an era. Choosing a practical is a production-design decision disguised as a lighting decision — a sodium lamp puts you between roughly 1960 and 2015 in most Western cities whether you meant to go there or not.
 
-| Practical | Color character | Quality | Falloff | Era / place it locks | Prompt phrasing |
-|---|---|---|---|---|---|
-| Oil lamp | Deep amber, unstable | Small source, steadier and slightly larger than a candle; a frosted globe softens it | Extreme; usable to about a metre | Pre-electric, rural, power-out | "a single oil lamp on the table, warm amber pool falling to black within a metre" |
-| Candle | Orange, flickering | Small source; crisp on skin up close, soft overall | Steepest of all | Pre-electric, ritual, blackout | "one candle at chest height; the light dies just past her face" |
-| Gas lamp | Warm with a green cast, steadier than open flame | Soft globe with a halo | Moderate, pooled | Roughly 1810s–1930s streets and halls | "gas street lamps, pale warm globes with soft halos in the damp air" |
-| Tungsten bulb | Warm orange, steady | Bare bulb hard; shaded soft | Steep when bare | Any electrified interior, 1900s on | "a bare tungsten bulb overhead, warm and slightly orange, hard shadows below the brow" |
-| Fluorescent tube | Green-cyan, faint flicker | Very soft, wraparound, near-shadowless | Almost flat across a room | Institutional, roughly 1940s on | "overhead fluorescent tubes, even green-tinged light, no visible shadow direction" |
-| Sodium street lamp | Low-pressure sodium is genuinely monochrome and kills every other hue; high-pressure sodium is amber but still renders some color | Soft pool, hard-edged on the ground | Strong pools with black gaps between | Roughly 1960–2015 streets; absent in LED-retrofit cities | "low-pressure sodium street lamps, monochrome amber pools with black gaps between them" |
-| Mercury vapor | Cold blue-green | Hard-ish, from height | Even at distance | Mid-century to 1990s yards, lots, industry | "mercury-vapour yard lights on high poles, cold blue-green, hard shadows" |
-| Neon | One saturated hue per tube; magenta, cyan, red | Weak on faces, strong in reflections | Very steep; decorative, not functional | 1920s on; city night | "red and cyan neon signage across wet asphalt; the light is weak on his face and strong in the puddles" |
-| CRT screen | Blue-white, hue and level jumping with picture content; often pushed cyan-green in the grade | Soft, from low-front; a rolling bar if the shutter is not synced | Steep | Roughly 1950–2005 | "a CRT television lighting his face from below, cool blue-white, the level jumping as the picture cuts" |
-| LCD / phone screen | Blue-white, hue shifts with content | Very soft, small, close | Extremely steep | Contemporary only | "phone screen underlighting her face, cool blue-white; only the face is lit" |
-| Headlight | Warm yellow-white for tungsten and sealed-beam lamps; blue-white only for HID and LED | Hard, near-parallel, long shadows | Moderate, but sweeps | Electric headlights 1910s on; the blue-white read only from roughly 2000 on, so it dates a shot instantly | "car headlights sweeping across, hard warm yellow-white beams throwing long moving shadows on the wall" (swap to "blue-white HID beams" for present day) |
-| Firelight | Orange-red, irregular | Soft-ish, from low, flickering | Steep | Any era | "a low fire lighting them from below, warm orange, irregular flicker" |
-| Lightning | Near-daylight blue-white, instantaneous | Hard, through whatever opening exists | None; fills the room | Any era | "lightning flashes through the window, brief hard blue-white from camera-left" |
-| Moonlight (convention) | Cool blue-grey — a convention, not a measurement; real moonlight is neutral and simply too dim to see color by | Hard and single (the moon is about half a degree wide, like the sun); height varies with the hour, so pick one and hold it across the scene | None | Any era | "moonlight convention: cool blue-grey key from high camera-left, hard shadows, shadows still hold detail" |
+| Practical | Color character | Quality | Falloff | Era / place it locks |
+|---|---|---|---|---|
+| Oil lamp | Deep amber, unstable | Small source, steadier and slightly larger than a candle; a frosted globe softens it | Extreme; usable to about a metre | Pre-electric, rural, power-out |
+| Candle | Orange, flickering | Small source; crisp on skin up close, soft overall | Steepest of all | Pre-electric, ritual, blackout |
+| Gas lamp | Warm with a green cast, steadier than open flame | Soft globe with a halo | Moderate, pooled | Roughly 1810s–1930s streets and halls |
+| Tungsten bulb | Warm orange, steady | Bare bulb hard; shaded soft | Steep when bare | Any electrified interior, 1900s on |
+| Fluorescent tube | Green-cyan, faint flicker | Very soft, wraparound, near-shadowless | Almost flat across a room | Institutional, roughly 1940s on |
+| Sodium street lamp | Low-pressure sodium is genuinely monochrome and kills every other hue; high-pressure sodium is amber but still renders some color | Soft pool, hard-edged on the ground | Strong pools with black gaps between | Roughly 1960–2015 streets; absent in LED-retrofit cities |
+| Mercury vapor | Cold blue-green | Hard-ish, from height | Even at distance | Mid-century to 1990s yards, lots, industry |
+| Neon | One saturated hue per tube; magenta, cyan, red | Weak on faces, strong in reflections | Very steep; decorative, not functional | 1920s on; city night |
+| CRT screen | Blue-white, hue and level jumping with picture content; often pushed cyan-green in the grade | Soft, from low-front; a rolling bar if the shutter is not synced | Steep | Roughly 1950–2005 |
+| LCD / phone screen | Blue-white, hue shifts with content | Very soft, small, close | Extremely steep | Contemporary only |
+| Headlight | Warm yellow-white for tungsten and sealed-beam lamps; blue-white only for HID and LED | Hard, near-parallel, long shadows | Moderate, but sweeps | Electric headlights 1910s on; the blue-white read only from roughly 2000 on, so it dates a shot instantly |
+| Firelight | Orange-red, irregular | Soft-ish, from low, flickering | Steep | Any era |
+| Lightning | Near-daylight blue-white, instantaneous | Hard, through whatever opening exists | None; fills the room | Any era |
+| Moonlight (convention) | Cool blue-grey — a convention, not a measurement; real moonlight is neutral and simply too dim to see color by | Hard and single (the moon is about half a degree wide, like the sun); height varies with the hour, so pick one and hold it across the scene | None | Any era |
 
-If a practical is visible in frame, the model has an anchor and the light behaves. If it is off-screen, you must name it anyway plus one visible consequence — see the continuity section.
+If a practical is visible in frame, the light explains itself. If it is off-screen, show at least one consequence of it: a lit edge, a shadow on the wall, a reflection.
+
+In vibe-video a practical is a `kit.lamp`: `color` from the color column, `range` from the falloff column, `dir` + `cone` for anything that points (headlight, street lamp), `beam` for a shaft in fog or rain. Rough intensities: street lamp 20–30 at 7 m up, shop strip light 5–8, window or phone screen 1–3. For a flicker or a sweep, change the lamp's fields over time, then `kit.updateLamps()`. The kit's fire and lightning effects bring their own flickering light; moonlight is the set's `'night'` variant.
 
 ## Time of day
 
-| Window | Direction | Quality | Color | Contrast | Real duration | Register | AI note |
+| Window | Direction | Quality | Color | Contrast | Real duration | Register | Get it right |
 |---|---|---|---|---|---|---|---|
-| Pre-dawn | None; sky dome | Flat, soft | Blue-grey, desaturated | Very low | 30–45 min | Sleeplessness, vigil, aftermath | Say "before sunrise, no sun, sky glow only, no visible source" or you get night-with-blue-filter |
-| Dawn | Very low, from the horizon | Soft with haze | Pale gold into pink; cool shadows | Mid | 20–40 min | Beginning, or exhaustion after a night | State which way the sun is relative to camera; generators default to backlight |
-| Golden hour | 0–10° elevation | Warm, long hard shadows | Amber key, blue sky fill | Mid-high | 30–60 min mid-latitude; ~20 min near the equator; hours near the poles | Romance, memory, endings | The most over-fitted look in current image and video models. Constrain it: "low sun, long hard shadows, warm key and cool sky fill, no orange atmospheric haze" |
+| Pre-dawn | None; sky dome | Flat, soft | Blue-grey, desaturated | Very low | 30–45 min | Sleeplessness, vigil, aftermath | No sun and no visible source, sky glow only; not night with a blue filter |
+| Dawn | Very low, from the horizon | Soft with haze | Pale gold into pink; cool shadows | Mid | 20–40 min | Beginning, or exhaustion after a night | Decide which side the sun is on relative to camera; backlight is not the only choice |
+| Golden hour | 0–10° elevation | Warm, long hard shadows | Amber key, blue sky fill | Mid-high | 30–60 min mid-latitude; ~20 min near the equator; hours near the poles | Romance, memory, endings | The most overused look there is. Low sun, long hard shadows, warm key and cool sky fill, no orange haze over everything |
 | Mid-morning | 30–50° | Moderately hard | Neutral-warm | Mid | 2–3 h | Work, procedure, the ordinary | The most continuity-safe sunlit condition. Still state a direction |
-| Midday | Steepest of the day: 70–90° in the tropics and at mid-latitude summer, but as low as 20–25° at mid-latitude midwinter — check your story's latitude and month before writing "overhead" | Hard, top | Neutral white | High and unflattering | 1–2 h | Heat, exposure, nowhere to hide | Generators drift back toward golden. Say "sun directly overhead, short hard shadows, dark eye sockets" |
+| Midday | Steepest of the day: 70–90° in the tropics and at mid-latitude summer, but as low as 20–25° at mid-latitude midwinter — check your story's latitude and month before writing "overhead" | Hard, top | Neutral white | High and unflattering | 1–2 h | Heat, exposure, nowhere to hide | Short hard shadows, dark eye sockets; if it looks pretty it is no longer midday |
 | Late afternoon | 20–35° | Hard, warm | Warm neutral | Mid-high | 1.5–2 h | Decline, waiting, the day slipping | Good compromise between shape and continuity safety |
-| Dusk (just after sunset) | Warm band low on one horizon, no direct sun | Soft | Orange band, blue everywhere else | Mid | 10–20 min | Parting, curfew, last chance | Name the band's side relative to camera or it lands everywhere |
-| Blue hour (civil twilight) | None; the sky is the source | Very soft, omnidirectional | Deep blue sky; practicals read strong against it | Low in the sky, high between sky and practicals | 15–30 min, immediately after dusk | Threshold, transition, melancholy | Best way to shoot night and keep detail. "After sunset, sky still deep blue, street lights on". Avoid the word "magic hour" in prompts — the trade uses it for both this window and golden hour, so it resolves either way |
-| Night-for-night | Practicals only | Pools with black between | Whatever the practical is | Very high | All night | The real world after dark | Generators tend to lift this into blue daylight. Add "no ambient fill; black between the light pools" |
-| Moonlight | Single, hard; elevation varies with the hour — choose one and hold it | Hard, low level, cool | Blue-grey | High in shape, low in level | All night | Fable, exposure, exteriors without electricity | Always call it a convention in the prompt, or you get daylight with a blue grade laid over it |
-| Overcast | None; the sky is one softbox | Extremely soft, shadowless | Cool neutral blue-grey | Very low, 1:1 to 2:1 | Hours | Grief, realism, procedural bleakness | The safest exterior in AI: direction cannot flip between shots because there is no direction |
-| Storm | Flat base plus hard spikes | Soft base, hard intermittent | Dark blue-grey, white flashes | Momentarily extreme | Variable | Crisis | Write it as two elements: the base condition, and the flash as a discrete event with a direction |
+| Dusk (just after sunset) | Warm band low on one horizon, no direct sun | Soft | Orange band, blue everywhere else | Mid | 10–20 min | Parting, curfew, last chance | Name the side of the orange band relative to camera |
+| Blue hour (civil twilight) | None; the sky is the source | Very soft, omnidirectional | Deep blue sky; practicals read strong against it | Low in the sky, high between sky and practicals | 15–30 min, immediately after dusk | Threshold, transition, melancholy | Best way to shoot night and keep detail: sky still deep blue, street lights on. "Magic hour" means both this and golden hour, so don't write it in a plan |
+| Night-for-night | Practicals only | Pools with black between | Whatever the practical is | Very high | All night | The real world after dark | Keep the ambient very low; black between the light pools |
+| Moonlight | Single, hard; elevation varies with the hour — choose one and hold it | Hard, low level, cool | Blue-grey | High in shape, low in level | All night | Fable, exposure, exteriors without electricity | A convention. Keep the level low, or it is daylight with a blue grade |
+| Overcast | None; the sky is one softbox | Extremely soft, shadowless | Cool neutral blue-grey | Very low, 1:1 to 2:1 | Hours | Grief, realism, procedural bleakness | The safest exterior: direction cannot flip between shots because there is no direction |
+| Storm | Flat base plus hard spikes | Soft base, hard intermittent | Dark blue-grey, white flashes | Momentarily extreme | Variable | Crisis | Two elements: the base condition, and the flash as a separate event with a direction |
+
+In vibe-video: `kit.buildScene(set, 'day' | 'golden' | 'night' | 'rain' | 'snow')` covers the common windows. For the others, start from the nearest and set `kit.U.uLight.value.set(x, y, z).normalize()` (a low y is a low sun), `kit.U.uSunColor`, `kit.U.uSky` and `kit.U.uAmb`, or light the set from a sky photo of that hour with `kit.environment(ASSETS.sky, { rotate })`.
 
 ## Contrast schemes
 
@@ -157,7 +169,7 @@ If a practical is visible in frame, the model has an anchor and the light behave
 | Chiaroscuro | High ratio with a hard-edged pool and shadows that still hold detail | Period, moral weight, painterly interiors | Baroque candle pastiche. Avoid by keeping the source modern or industrial |
 | Flat / uniform | Even ambient across the whole frame, no modeling | Bureaucracy, institutions, surveillance, deadpan comedy | Reads as accidental unless the space itself is designed to be looked at |
 | Silhouette | Subject four or more stops under a bright background | Arrival, anonymity, myth, reveal-by-withholding | Sunset-with-arms-raised. Use an ugly background — a doorway, a screen, a fog bank |
-| Notan | Two-value graphic design, midtones removed | Animation, graphic thrillers, title sequences | Image models tend to collapse it into flat vector art. Anchor it with a real material and real grain |
+| Notan | Two-value graphic design, midtones removed | Animation, graphic thrillers, title sequences | Collapses into flat vector art. Anchor it with a real material and real grain |
 
 Worked, taking the hardest one to do without cliché — a silhouette that is not a sunset:
 
@@ -168,7 +180,7 @@ detail at all, only the outline of her shoulders and the bag hanging at her came
 Foreground floor unlit. No rim, no fill, no sky.
 ```
 
-The scheme is specified by its stop difference and its background material, not by the word "silhouette" — which on its own returns a person on a hill against an orange sky.
+The scheme is specified by its stop difference and its background material, not by the word "silhouette", which on its own gets you a person on a hill against an orange sky. In vibe-video: lamps in the corridor, none on her, low ambient, and a copy of the style with `rim: 0`, because the default rim light would draw her edge.
 
 ## Color
 
@@ -189,6 +201,8 @@ The teal-and-orange trap: it is a complementary scheme where the warm side is ex
 3. Magenta against cyan — the neon split. Reads as contemporary night rather than as "a film".
 4. Monochrome plus a single reserved accent hue that belongs to one story object. The most information-efficient scheme available: the moment the accent appears, the audience knows what the scene is about.
 
+In vibe-video the `real` style already grades toward cool shadows and warm highlights. To take one of the four routes instead, set the split yourself: `kit.grade({ shadows: [r, g, b], highlights: [r, g, b], sat })`, or `shTint` / `hiTint` in a copy of the style.
+
 A color script moves the palette with the emotional arc instead of applying one look to everything. Worked five-beat script for a short about someone losing a place they belong:
 
 | Beat | Palette | Saturation | Contrast | What the shift says |
@@ -199,9 +213,9 @@ A color script moves the palette with the emotional arc instead of applying one 
 | 4. Crisis — a lot, a corridor, an office | Mercury-vapour green; skin desaturated; no warm anywhere in frame | Low on skin, mid on environment | 8:1 | The character's own color has been taken out of the palette |
 | 5. Resolution — dawn, outdoors | Overcast blue-grey; one small warm window far in frame | Low overall, one saturated accent | 2:1 | The warm exists again, but small, and at a distance |
 
-Two techniques that make color scripts survive AI generation:
+Two techniques that hold a color script together:
 
-- Color as character state. Assign each principal one hue and one material (rust-red wool, bottle-green enamel). Track both in the [continuity bible](continuity-bible.md). When the character changes, change what surrounds their hue — do not change the hue itself, because in image and video models a costume color change reads as an identity change and will break face consistency along with it.
+- Color as character state. Assign each principal one hue and one material (rust-red wool, bottle-green enamel). Track both in the [continuity bible](continuity-bible.md). When the character changes, change what surrounds their hue — do not change the hue itself, because at clip length the audience knows a character by that color, and a costume change reads as a different person.
 - Saturation strategy. Pick one of three and hold it: global desaturation with a single saturated object per frame; saturation tracking emotional temperature scene by scene; or saturation as a period marker (older stock reads lower-saturation in the cools and higher in the warms). Mixing two of these looks like a grading accident.
 
 ## Grading language
@@ -213,9 +227,19 @@ Lift, gamma and gain are shadows, midtones and highlights. In plain terms: lift 
 - Rolled-off highlights — bright areas compress instead of clipping. Reads photographic; hard clipping reads video.
 - Split tone — the standard is warm highlights with cool shadows. Reverse it (cool highlights, warm shadows) for a look the audience cannot name but reads as unwell.
 
-Descriptors that generators generally respond to as of writing — verify against your own tool before committing a scene to one: fine grain, heavy grain, halation around highlights (red bloom at bright edges — reads photochemical), milky lifted blacks, crushed blacks, bleach-bypass, cross-process (shifted hues, cyan shadows, yellow highlights), low-contrast flat log look.
+Looks worth naming in the plan, with the kit's switch where there is one:
 
-The stacking warning: use at most two. Three or more grading descriptors get averaged into an undefined haze — the "filter collapse" where every shot in the batch looks like the same beige soup. Grading words also compete with lighting words for the model's attention. If the shot's key decision is light direction, drop the grading words from that prompt entirely and put them in the scene-level style line instead. Never ship "low-contrast flat log look" in a final-render prompt: generators read it as a washed-out finished image rather than as a starting point for a grade you will apply later.
+| Look | In vibe-video |
+|---|---|
+| Fine or heavy grain | `grain` |
+| Halation (red bloom at bright edges, reads photochemical) | nearest is `bloom`, with a lower `threshold` to widen it |
+| Milky lifted blacks / crushed blacks | lower / higher `contrast` |
+| Bleach-bypass | low `sat`, high `contrast` |
+| Cross-process (cyan shadows, yellow highlights) | `shadows`, `highlights` tints |
+
+All of these are fields of `kit.grade({ … })`. A call replaces the automatic grade of a realistic set, so pass every field you care about.
+
+The stacking warning: use at most two. Three or more average into an undefined haze, the "filter collapse" where every shot looks like the same beige soup. If a shot's key decision is light direction, leave the grade out of that shot and set it once for the scene.
 
 ## Worked example: the doorway scene
 
@@ -230,7 +254,7 @@ The control scene the director style modules and [genre-playbooks.md](genre-play
 | Quality and falloff | Small caged source, hard, steep — the stairwell behind her goes black inside two metres | She needs somewhere to disappear to, and the falloff supplies it |
 | Grade | Crushed blacks, fine grain. Nothing else | Two descriptors, per the stacking rule above |
 
-Scene lighting invariant, pasted verbatim into every prompt in the scene. No camera-relative word appears in it, which is why every angle can paste it:
+The scene lighting invariant goes in the director's book once. No camera-relative word appears in it, which is why it is true for every angle:
 
 ```text
 Lighting: single caged bulkhead lamp high on the stairwell wall opposite the door, well above
@@ -239,51 +263,23 @@ plus a thin warm tungsten strip spilling under the door onto the concrete. No fi
 Stairwell falls to black within two metres.
 ```
 
-Shot 2 — MCU, her face at the door — is the invariant plus its per-shot line, which carries the camera-relative direction and one visible consequence, because the lamp is out of frame here:
+As lamps, set once after `kit.buildScene` and never moved (here the door is at z = 0 and the stairwell wall at z = 2), with the ambient (`kit.U.uAmb.value`) kept low:
 
-```text
-Medium close-up. A woman faces a closed apartment door, a brown paper parcel held against her
-chest. Lighting: single caged bulkhead lamp high on the stairwell wall opposite the door, well
-above head height, small and hard, cool green-white, shadow side about two and a half stops
-under, plus a thin warm tungsten strip spilling under the door onto the concrete. No fill.
-Stairwell falls to black within two metres. This shot: the lamp is out of frame behind her
-camera-right shoulder, three-quarter back — a hard edge of light runs down her camera-right
-cheekbone and jaw, the camera-left half of her face holds no detail, the wire cage throws a
-faint grid shadow on the wall beside her, and the warm strip lights only the toes of her
-shoes. She does not knock. Crushed blacks, fine grain.
+```js
+kit.lamp({ pos: [-.5, 2.6, 1.9], dir: [.1, -.5, -.85], cone: 65, color: '#dff2e4', intensity: 7, range: 5, shadow: true });
+kit.lamp({ pos: [0, .04, .05], color: '#ffb46b', intensity: .6, range: .8, bulb: false });
 ```
 
-The reverse — camera behind her shoulder, looking at the door — is where this scene would normally break. That same lamp is now behind and to the left of camera, so it is no longer a back light at all: it becomes a near-frontal key from camera-left, the back of her coat and the door face carry it, and her body throws a hard shadow across the door toward camera-right. The pasted clause does not lose a word — same lamp, same wall, same height, same color, same stop difference; only the per-shot line is rewritten. It is derived from the world-anchored fact stored once in the [continuity bible](continuity-bible.md) rather than remembered from the last prompt.
+Shot 2, the MCU of her face at the door, adds only its per-shot line: what the camera should see from here. The lamp is out of frame behind her camera-right shoulder, three-quarter back. A hard edge of light runs down her camera-right cheekbone and jaw, the camera-left half of her face holds no detail, and the warm strip lights only the toes of her shoes.
+
+The reverse, with the camera behind her shoulder looking at the door, is where this scene would normally break. That same lamp is now behind and to the left of camera, so it is no longer a back light at all: it becomes a near-frontal key from camera-left, the back of her coat and the door face carry it, and her body throws a hard shadow across the door toward camera-right. The lamp does not change; only the per-shot line is rewritten. It is derived from the world-anchored fact stored once in the [continuity bible](continuity-bible.md), not from memory of the last shot.
 
 ## Before and after
 
-Each pair isolates exactly one decision. The rest of the prompt is held constant on purpose.
+Each pair isolates one decision in a lighting note.
 
-Ratio and key direction on a close-up:
-
-```text
-BEFORE: Close-up of the woman, tense, dramatic lighting, she looks up slowly.
-AFTER: Close-up. The window is out of frame camera-right; hard daylight strikes the
-camera-right side of her face and the camera-left side sits about three stops under, holding
-only the edge of her cheek. No fill. She looks up slowly into the light. Background dark and
-unlit.
-```
-
-Night exterior:
-
-```text
-BEFORE: Moody night street, cinematic atmosphere, he walks toward camera in the rain.
-AFTER: Night street, night-for-night. Low-pressure sodium street lamps every thirty metres,
-monochrome amber pools with black gaps between them. No ambient fill. He walks toward camera,
-passing through three pools; his face brightens and goes black three times. Wet asphalt holds
-the amber reflections.
-```
-
-Grading restraint:
-
-```text
-BEFORE: Bleach bypass, heavy grain, halation, crushed blacks, cross-process, teal and orange
-grade, film emulation, an interrogation room.
-AFTER: Interrogation room. Single fluorescent fixture directly overhead, fluorescent
-green-white, near-shadowless, eye sockets dark. Fine grain, crushed blacks. No other grade.
-```
+| Decision | Before | After |
+|---|---|---|
+| Ratio and key direction on a close-up | Tense, dramatic lighting, she looks up slowly | The window is out of frame camera-right; hard daylight strikes the camera-right side of her face and the camera-left side sits about three stops under, holding only the edge of her cheek. No fill. She looks up slowly into the light. Background dark and unlit |
+| Night exterior | Moody night street, cinematic atmosphere, he walks toward camera in the rain | Low-pressure sodium street lamps every thirty metres, monochrome amber pools with black gaps between them. No ambient fill. He passes through three pools; his face brightens and goes black three times. Wet asphalt holds the amber reflections |
+| Grading restraint | Bleach bypass, heavy grain, halation, crushed blacks, cross-process, teal and orange, an interrogation room | Single fluorescent fixture directly overhead, green-white, near-shadowless, eye sockets dark. Fine grain, crushed blacks. No other grade |

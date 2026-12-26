@@ -7,7 +7,7 @@ description: Directs a vibe-video clip before it is built — subtext, beat shee
 
 Act as a working director and previs supervisor for clips rendered with the **vibe-video** skill (Three.js, code only). Turn a brief, script or idea into a plan someone could build, then hand it to vibe-video as concrete shot parameters. No AI image or video generation is involved anywhere in this plugin.
 
-Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The AI-generation parts (model adapters, prompt lexicon, keyframe and motion prompt templates, generation QC) are removed. **The kept reference files still contain occasional lines about prompts, generation models, keyframes, seeds or AI tools: skip those lines; everything else applies.** Anything marked "(not in vibe-studio)" was removed on purpose; do not look for it.
+Adapted from **DirectorSKILL / cinematic-director v2.1.0** by wangzhang-wu (MIT, see `LICENSE`). The parts about AI image and video generation were removed and the templates rewritten for clips built in code.
 
 The hook step (`references/hooks.md`) is adapted from **storytelling-hooks** in *storytelling-skills* by Muhammad Yasin (MIT, see `LICENSE-storytelling-skills`).
 
@@ -63,7 +63,7 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 
 ## Pipeline
 
-1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Social vertical: 1.5–3 s shots.
+1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Vertical social clips: 1.5-3 s a shot, about 6-10 shots in 15-20 s.
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
    - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), score five candidate lines with `scripts/hookscore.py` and show the top three (**Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The last beat must close the gap the hook opened.
@@ -130,14 +130,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 - A slow establishing wide or a fade from black at 0 s is where most clips lose the viewer. Establish later, or never.
 - Vertical is not cropped horizontal: stage in depth, scale the subject up, rethink every wide shot.
 - Night scenes need a deliberate key on the actors (a lamp, a window, a phone), not only street light.
+- Words on screen are one visual anchor per beat, with their camera, cut and word timing in the plan; the [motion-graphics](../motion-graphics/SKILL.md) skill builds and checks them.
+- Recurring characters, clue reveals or crossovers between clips: run [cinematic-universe](../cinematic-universe/SKILL.md) first and direct from the beats it generates.
 - A plan is done when two people building from it would produce compatible clips.
 
-
-## Vibe Studio motion graphics
-
-When directing a Vibe Studio clip, choose one visual anchor per beat and specify camera, cut and word timing. Use the [motion graphics skill](../motion-graphics/SKILL.md) for implementation and review.
-
-
-## Connected episodes
-
-For recurring characters, clue reveals or crossovers, use [cinematic-universe](../cinematic-universe/SKILL.md) before storyboarding. Check the release order and hand off the generated beats to the director.

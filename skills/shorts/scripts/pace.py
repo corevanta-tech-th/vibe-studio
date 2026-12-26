@@ -37,7 +37,7 @@ import clipread as cr  # noqa: E402
 WIDE = {'ews', 'ws'}
 
 
-def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=3.6):
+def check(page_src, tl=None, cps=15.0, quiet_floor=1.6, long_shot=4.0):
     page = cr.read(page_src)
     S, C = page['shots'], page['cues']
     caps = tl['captions'] if tl and tl['captions'] else cr.plain_caption_times(S)

@@ -1,6 +1,6 @@
 ---
 name: motion-graphics
-description: Design and render code-driven Vibe Studio motion graphics, Thai kinetic captions, orbit cameras and match cuts for explainers, launches and short videos. ใช้ทำโมชั่นกราฟิก ซับไทยตามจังหวะ และเปลี่ยนฉากต่อเนื่อง
+description: Design and render code-driven Vibe Studio motion graphics, Thai kinetic captions, orbit cameras and match cuts for explainers, launches and short videos, as pages built with vibe-video. For a logo animation, a 2D canvas or Blender piece, or an animation that looks flat, use animation-director. ใช้ทำโมชั่นกราฟิก ซับไทยตามจังหวะ และเปลี่ยนฉากต่อเนื่อง
 ---
 
 # Motion graphics

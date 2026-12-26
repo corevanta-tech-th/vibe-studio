@@ -19,8 +19,8 @@ role (scripts/sfxlib.py scan <folder> maps file names to roles once); roles with
 
 SFX engines (picked automatically, best first; --engine forces one):
   earshot    code-made SFX bank (pip install "earshot @ git+https://github.com/Leonxlnx/earshot") — whooshes, pops, hits, stings
-  sfxwright  procedural footsteps by surface (git clone https://github.com/m4bwav/sfxwright; set SFXWRIGHT=<path to sfx.py>
-             or keep the clone in ~/sfxwright) — also checks picture/sound sync: sfx.py avsync --video out.mp4
+  sfxwright  procedural footsteps by surface (the plugin's own skills/sfxwright; SFXWRIGHT=<path to sfx.py> points to another copy)
+             — also checks picture/sound sync: sfx.py avsync --video out.mp4
   builtin    numpy synthesis in this file (always available)
 """
 import argparse, json, os, pathlib, sys
@@ -84,6 +84,7 @@ elif a.music and not a.no_music:
     music = m / (np.max(np.abs(m)) or 1) * .35 * a.music_vol
     credits.append('Music: ' + (a.music_credit or a.music))
 elif not a.no_music:
+    sys.path.append(str(pathlib.Path(__file__).resolve().parents[2] / 'audio/scripts'))   # one copy of the loops for the whole plugin
     import moodloops                                                       # calm, tense, action, fun, sad, light, epic; a shot's own mood starts on its cut
     moods = moodloops.runs(C.get('cues', []), mood, dur)
     music = moodloops.bed(moods, N, rng, SR) * a.music_vol

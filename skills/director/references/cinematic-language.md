@@ -1,19 +1,23 @@
 # Cinematic Language Reference
 
 Load this file when the task requires shot design, lens choice, camera geometry, coverage
-planning, composition, aspect-ratio decisions, or any director-level visual reasoning —
-Steps 5–8 of the pipeline, and every Mode D shot row or Mode E keyframe that needs a
-defensible size/lens/angle/move. It owns shot grammar only: light lives in
+planning, composition, aspect-ratio decisions, or any director-level visual reasoning:
+steps 5–7 of the pipeline, and every shot row that needs a defensible size/lens/angle/move.
+It owns shot grammar only: light lives in
 [lighting-and-color.md](lighting-and-color.md), actor movement in
 [blocking-and-staging.md](blocking-and-staging.md), cut logic in
-[editing-and-assembly.md](editing-and-assembly.md).
+[editing-and-assembly.md](editing-and-assembly.md), per-genre defaults in
+[genre-playbooks.md](genre-playbooks.md).
 
 All focal lengths here — and in every `lens_kit_mm` field in the style modules — are **35mm
 full-frame equivalent**. To convert a real camera's marked focal length, multiply by its crop
 factor: Super-35 ≈ ×1.4, APS-C ≈ ×1.5, MFT ×2, phone main cameras roughly ×4–7 depending on
-sensor size. Write the full-frame number in prompts whatever camera you have in mind: caption
-data is overwhelmingly full-frame, so models appear to read "85mm" as a look rather than as
-optics, and a Super-35 number will be taken literally.
+sensor size. Write the full-frame number in the plan; it goes straight into the kit's `lens`.
+
+"In vibe-video" lines name the kit parameter for a rule; the full list is in the vibe-video
+skill's `references/camera.md`. Two facts apply throughout: with `shot: {…}` the kit works out the
+camera distance from `size` and `lens`, and it applies the 36 mm side of the frame to the frame
+**height**, so in a hand-placed `cam`/`keys` shot the frame height is about 36 ÷ mm × distance.
 
 ## Shot functions
 
@@ -51,9 +55,8 @@ one rung is fine (see the 30-degree rule below).
 | CU / close-up | Head and shoulders | Thought, judgment, fear, decision | Cut to before the character has decided — you show a blank |
 | ECU / extreme close | Eyes, mouth, hands, object | Obsession, clue, bodily pressure | Geography is unestablished; the audience loses where they are |
 
-AI note: current image and video models are most reliable in the MS–CU band. EWS invites mangled distant faces and
-invented extra people; ECU invites melted teeth, eyes, and finger counts. Budget your
-hardest shots away from both extremes, or generate them as stills and animate minimally.
+In vibe-video: `size: 'ews' | 'ws' | 'ms' | 'mcu' | 'cu' | 'ecu'`. The kit also has `fs` and `mls`,
+which sit between WS and MS.
 
 ## Camera angles
 
@@ -66,6 +69,9 @@ hardest shots away from both extremes, or generate them as stills and animate mi
 | Dutch / canted | Instability, dream, moral distortion | Used more than twice in a sequence — it stops meaning anything |
 | Over-the-shoulder | Confrontation, subjectivity, social pressure | The foreground shoulder is so large it blocks the beat |
 | Profile | Withholding, formality, a person mid-decision | You need eye contact with the audience |
+
+In vibe-video: `angle: 'eye' | 'low' | 'high' | 'bird' | 'worm' | 'ground'` or degrees; Dutch is
+`roll: 10–20`; over-the-shoulder is `size: 'ots', on: 'b', over: 'a'`; profile is `side: 90`.
 
 ## Camera height and the objective/subjective ladder
 
@@ -94,9 +100,9 @@ shoot the seated character from the standing one's eyes, and the standing one fr
 one's. Parking both singles at a neutral 1.6 m is the error that makes an eyeline technically
 correct and emotionally dead.
 
-AI note: models rarely honor a numeric height. State the consequence instead: "camera low,
-near floor level, the table edge cuts across the bottom of frame, we see the ceiling behind
-him". Geometry described as visible content survives generation; measurements do not.
+In vibe-video: `height` on the shot fixes the lens height (world units, metres in a realistic set),
+but the camera still aims at the subject. For a truly level axis key the camera instead:
+`keys: kit.keys({ t: { pos: [x, 0.9, z], look: [x, 0.9, z], lens } })` with the same y in both.
 
 ## Camera movement
 
@@ -114,9 +120,11 @@ him". Geometry described as visible content survives generation; measurements do
 | Whip pan | Violent link, compression of time | Both ends are not designed; a whip needs a departure and an arrival |
 | Dolly zoom | Perceptual rupture, ground giving way | More than once per film — it becomes a party trick |
 
-AI video rule: **one dominant camera move per generated clip**, unless the tool exposes an
-explicit camera-control UI for combined moves. See
-(not in vibe-studio) for per-tool control surfaces.
+**One dominant camera move per shot.**
+
+In vibe-video: `move: 'static' | 'push' | 'pull' | 'truck' | 'crane' | 'orbit'`; whip pan is `whip: ±1`
+at the cut; dolly zoom is `lens: [24, 70]`. A composed shot follows its `on` rig by itself. Pans,
+tilts, handheld and long designed paths are camera keys (`keys: kit.keys({ … pos, look, shake }, { smooth: true })`).
 
 ## Lens psychology
 
@@ -152,6 +160,9 @@ architecture is the biggest thing in it. Wide plus large equals agency; wide plu
 insignificance — the lens alone decides neither. And if you cannot change your camera position,
 changing the lens only changes crop, not psychology.
 
+In vibe-video a composed shot already works this way: keep `size`, raise `lens`, and the camera
+backs off by itself, so the background closes in.
+
 ### Lens decision table
 
 | Story intent | Focal length | Why |
@@ -167,11 +178,11 @@ changing the lens only changes crop, not psychology.
 | Ritual, order, institutional weight | 24–35 symmetrical, centered | Straight lines stay straight; the geometry does the talking |
 | Comic grotesque | 12–18, very close, low | The distortion is the joke; commit or do not do it |
 
-Prompt use:
+Name the lens by what it does in the shot:
 
 - Weak: "close-up, shallow depth of field, cinematic lens".
-- Strong: "85mm close-up, camera 1.5 m from her face, the corridor behind her compressed into
-  soft vertical bands, her eyes sharp and the far wall unreadable."
+- Strong: "85mm close-up, the corridor behind her compressed into soft vertical bands, her eyes
+  sharp and the far wall unreadable" → `shot: { size: 'cu', on: 'anna', lens: 85 }, dof: .7`
 
 ## Focus as direction
 
@@ -205,6 +216,10 @@ The proportionality only holds while the subject sits well inside the hyperfocal
 Past that the far limit runs to infinity and no amount of extra distance buys you anything, so
 do not use the doubling rule to reason about wide lenses on exteriors.
 
+In vibe-video blur is a strength you set, `dof: 0–1` on the shot (or `[from, to]`); it does not read
+the lens or an f-number. Use the arithmetic above to choose it: high for a close 85mm, near 0 for a
+24mm wide. The focus follows the `on` rig, so a sway never loses the eye.
+
 ### Rack focus as a story beat
 
 A rack focus is a cut you did not make. Use it when the two planes belong to one continuous
@@ -212,18 +227,20 @@ thought — a face and the hand behind it, a listener and the door they have jus
 must land **on a beat**: start the rack on a line or a sound, finish before the reaction. It
 fails when it is decorative (racking to a plane that carries no information), when it is too
 slow (the audience solves it before you arrive), or when both planes were already sharp enough
-to read, in which case nothing happened.
+to read, in which case nothing happened. In vibe-video: `focus: ['anna', [x, y, z]], rack: [t0, t1]`
+(rig names or points, clip seconds) with enough `dof` to separate the planes.
 
 The split-diopter look — a half lens that holds a very near and a very far plane sharp at once,
 with a visible soft seam between them — buys you a rack-free two-plane frame. It fails if the
 seam is not hidden along a vertical edge (a door frame, a pillar, a wall join), and it breaks
-outright if either subject moves across the seam.
+outright if either subject moves across the seam. The kit has no split diopter: `dof: 0` keeps
+both planes sharp without the seam.
 
 ## Continuity geometry
 
-A video model has no idea where the previous shot put the camera. Every rule below therefore
-gets two answers: what the rule is, and how you encode it in a keyframe or a prompt so that a
-stateless generator obeys it.
+On load the page measures the real camera and character positions of every shot and logs
+`[vibe-lint]` warnings for the 180-degree, 30-degree and eyeline rules (`check.py` prints them under
+`framing:`). The rules below say what it is checking and when to break them.
 
 ### The axis of action (180-degree rule)
 
@@ -267,9 +284,8 @@ With three or more people the axis belongs to the currently dominant pair — wh
 the beat — and it is redrawn the moment attention shifts to a different pair. For the shot list
 that means the redraw is a shot (a wide holding all three in their new relation) or it is a move
 (an arc that carries the audience onto the new line); it is never a silent cut, or the third body
-reads as having teleported. Name the owning pair in every row of a three-hander — `axis:
-ANNA–MARCO` — because a model has no concept of the redraw and will place the third figure
-wherever composition suggests. Three-body staging patterns are in
+reads as having teleported. Name the owning pair in every row of a three-hander (`axis:
+ANNA–MARCO`) so the redraw is planned, not discovered in the cut. Three-body staging patterns are in
 [blocking-and-staging.md](blocking-and-staging.md).
 
 Legitimate ways across the line, in ascending order of how much they interrupt the scene:
@@ -288,12 +304,13 @@ Legitimate ways across the line, in ascending order of how much they interrupt t
 Crossing by accident fails loudly: the audience feels seasick without being able to say why,
 and in an action beat two people appear to change which way they are running.
 
-AI note: put the axis in the [continuity bible](continuity-bible.md) as a per-scene field —
-"axis: corridor runs camera-left to camera-right; ANNA always screen-left facing right; MARCO
-always screen-right facing left". Then enforce it in the **keyframes**, because that is the only
-memory the pipeline has. Every keyframe prompt should name screen position and gaze direction
-explicitly: "Anna occupies the left third of frame, in three-quarter profile, looking off-screen
-to the right." Never let a model decide which way a character faces.
+Put the axis in the [continuity bible](continuity-bible.md) as a per-scene field: "axis: corridor
+runs camera-left to camera-right; ANNA always screen-left facing right; MARCO always screen-right
+facing left".
+
+In vibe-video: `side` is measured from each subject's own facing, so two people facing each other stay
+on one side of the line with opposite signs (`side: 35` on one, `-35` on the other). The neutral shot
+of route 3 is `side: 0`; a deliberate jump over the line is marked `cross: true`.
 
 ### The 30-degree rule
 
@@ -304,9 +321,7 @@ one size step and zero degrees, and it looks like a glitch; the identical size f
 away looks like the camera hiccupped. Note that the new angle must stay on the same side of the
 axis — a 30-degree move is not a licence to cross the line.
 
-AI note: the model cannot compute an angle it never saw. Specify the new angle as visible
-content — "now from her other side, the window is behind her left shoulder instead of her
-right" — and change the shot size in the same instruction.
+In vibe-video: change `side` by 30 or more, and usually `size` with it. A jump cut you want is `jump: true`.
 
 ### Screen direction
 
@@ -316,9 +331,9 @@ travelling toward each other must be moving in **opposing** directions; two trav
 must move in the same direction. It fails on chases first: reverse a runner's screen direction
 and the audience believes they turned around.
 
-AI note: motion direction is one of the most reliable things you can force in a video prompt.
-Always write it: "she walks from frame-left toward frame-right, exiting right". Do not write
-"she walks away" — the model will pick.
+Write it in the shot row: "she walks from frame-left toward frame-right, exiting right", never "she
+walks away". Then key her `pos` so the path runs that way from the chosen `side`. The lint does not
+check travel, so look at the frames on both sides of the cut.
 
 ### Eyeline match
 
@@ -338,10 +353,11 @@ the same headroom. The two foreground shoulders should mirror each other: A's sh
 the lower-left of every shot of B, B's shoulder in the lower-right of every shot of A. If the
 shoulder jumps corners between setups, you have crossed the line.
 
-AI note: eyelines get generated wrong constantly. Name the off-screen target's screen side and
-height in the prompt — "he looks slightly up and off-screen to the left" — and check the pair
-side by side before committing to a sequence. If the pair fights you, generate a two-shot and
-crop two singles from it; the geometry is then guaranteed.
+Write the off-screen target's screen side and height in the row ("he looks slightly up and off-screen
+to the left") and check the pair side by side. In vibe-video: point the rig's `look` at the other
+person, and keep `size`, `lens` and `angle` equal with mirrored `side`. When their eyes are at different
+heights, set `height` on each single to the off-screen person's eye height. `match: false` marks a
+reverse that differs on purpose.
 
 ### Enter-frame and exit-frame
 
@@ -353,26 +369,23 @@ character appears to have doubled back. This section covers only what the cut mu
 how to stage the entrance or exit itself lives in
 [blocking-and-staging.md](blocking-and-staging.md).
 
-AI note: exits and entrances are where AI clips are cheapest to join. Ask for the exit
-explicitly as the clip's end state ("she walks fully out of frame right, leaving the empty
-doorway") and the entrance as the next clip's opening state ("frame starts empty, she enters
-from frame-left"). A body wiping past camera is the most forgiving seam an AI sequence has.
+Write the exit as the shot's end state ("she walks fully out of frame right, leaving the empty
+doorway") and the entrance as the next shot's opening state ("frame starts empty, she enters from
+frame-left"). A body wiping past camera is the most forgiving seam there is.
 
 ## Coverage patterns
 
-| Pattern | What it costs | What it buys | AI-video adaptation |
+| Pattern | What it costs | What it buys | In vibe-video |
 |---|---|---|---|
-| Master + singles | Most setups, most time; performance must repeat | Total edit freedom; you can find the scene in the cutting room | You cannot re-shoot one performance from another angle. Generate the master, then generate each single from the **same keyframe world state** (same wardrobe, light, props, position), not from a re-description. Extract a frame from the master and re-angle it with an image model where supported |
-| Triangle system (three cameras on one side: two singles + one two-shot) | Careful axis discipline; the two-shot constrains blocking | Cuttable dialogue with guaranteed screen direction | Build all three keyframes from one source image so identity holds; keep the axis fixed in the continuity bible; fails if you let the model re-invent the room in each keyframe |
-| Oner / continuous take | Rehearsal, one bad beat kills the whole thing | Real time, unbroken pressure, spatial truth | A single generation is short, and shorter still once a face has to stay legible for its whole length — see the duration strategy in (not in vibe-studio). Build the oner as a chain instead: feed each clip's last frame in as the next one's first frame where the tool exposes that slot, and hide the seam on a whip, a body-wipe, or a dark passage. Fails as soon as the model drifts identity — check the face at every seam |
-| Walk-and-talk | Track/steadicam, background continuity, sound | Momentum; exposition that does not feel static | Worst case for AI: sustained gait plus lip movement produces leg-swapping and gait morph. Shorten to 3–4 s, shoot in profile or from the front at MS rather than a long backward dolly on faces, and cut on footfalls |
-| Over-shoulder pair | Two matched setups; foreground shoulder eats frame | Confrontation with both parties present | Generate the pair from one two-shot keyframe so the shoulder, wardrobe, and light match. Fails when each OTS is generated independently — the shoulder changes size and the room flips |
-| Insert cluster (hands, objects, clues, faces of things) | Cheap to shoot, easy to over-shoot | Rhythm, subtext, and the ability to rescue any edit | The highest-yield AI shots: short, small, no faces, no gait. Generate 3–5 per scene as insurance. Fails only when the object was never planted in a wider shot, so the audience does not know what they are looking at |
+| Master + singles | On a set, the most setups; the performance must repeat | Total edit freedom; you can find the scene in the cutting room | The performance is one keyed track, so every angle cuts to every other: a `ws` or `two` master, then `cu` singles over the same action |
+| Triangle system (three cameras on one side: two singles + one two-shot) | Careful axis discipline; the two-shot constrains blocking | Cuttable dialogue with guaranteed screen direction | `size: 'two', on: ['a', 'b']`, then singles at `side: 35` and `-35`; the lint checks the line |
+| Oner / continuous take | Planning; one bad beat weakens the whole thing | Real time, unbroken pressure, spatial truth | One `SHOTS` entry with a keyed camera (`keys`, `smooth: true`). Fails when nothing changes inside the take |
+| Walk-and-talk | Background continuity, sound | Momentum; exposition that does not feel static | `size: 'two'` follows both as they walk; ease the walk with `cruise` so the feet do not slide, and cut on footfalls |
+| Over-shoulder pair | Two matched setups; foreground shoulder eats frame | Confrontation with both parties present | `size: 'ots', on: 'b', over: 'a'`, then swapped, same `lens` and `angle` |
+| Insert cluster (hands, objects, clues, faces of things) | Cheap to make, easy to overdo | Rhythm, subtext, and the ability to rescue any edit | A `cam`/`look` shot close on the prop. Fails when the object was never planted in a wider shot, so the audience does not know what they are looking at |
 
-Rule of thumb for AI coverage: for a two-person dialogue beat, plan one wide, two singles, one
-two-shot, and two inserts — six **setups** — and expect to cut with four. Six setups is not six
-generations: each one takes as many attempts as its difficulty score earns it, so cost the beat
-in attempts using the retry bands in (not in vibe-studio).
+Rule of thumb: for a two-person dialogue beat, plan one wide, two singles, one two-shot, and two
+inserts (six setups) and expect to cut with four.
 
 ## Composition
 
@@ -413,14 +426,14 @@ Framing encodes power without a line of dialogue. In any two-person frame the au
 whoever has: more frame area, greater height in frame, sharper focus, more lookroom, and fewer
 obstructions. Change one of those five and the power changes. Change three and it is a scene.
 
-Composition in a prompt:
+Composition in a shot row:
 
 - Weak: "well-composed two-shot of a manager and an employee, rule of thirds, balanced".
 - Strong: "Two-shot. He fills the left half of frame from the waist up and is sharp; she is
   seated behind him on the right, half his height in frame, partly hidden by his shoulder, and
   slightly soft. Empty wall above her head; no room in front of her face."
-- Then invert exactly one variable to hand her the scene: "she is sharp and he is soft" — same
-  blocking, opposite meaning, one clause changed.
+- Then invert exactly one variable to hand her the scene: "she is sharp and he is soft"
+  (`focus: 'her'` instead of `focus: 'him'`). Same blocking, opposite meaning.
 
 ## Aspect ratio and format
 
@@ -434,13 +447,8 @@ Composition in a prompt:
 | 9:16 | Depth staging only; lateral pairing is impossible | Single subject, huge, close, present | You try to shoot a wide the way you would at 16:9 |
 | 2:1 | Compromise; crops acceptably to both scope-ish and 16:9 | Mildly widescreen, delivery-flexible | You needed scope's real lateral extremity |
 
-AI note: as of writing, most video tools expose a short list of output ratios rather than a free
-choice, with 16:9 and 9:16 the ones you can count on; check the tool's current options before
-you plan a format. Anything outside that list — scope, 4:3, 1:1 — has to be reached by
-letterboxing or by cropping a wider generation. Generate native where the ratio is offered, and
-crop or letterbox in the edit rather than in the prompt: asking for "anamorphic black bars"
-tends to produce bars painted into the image, leaving you a smaller picture inside a fixed
-frame.
+In vibe-video: `render.py --aspect 9:16 | 4:5 | 1:1 | 16:9` renders these natively. Scope, 1.85:1, 4:3
+and 2:1 are not output ratios: compose for them inside the nearest one, and crop or letterbox in the edit.
 
 ### Vertical (9:16) direction
 
@@ -467,22 +475,22 @@ Vertical is not 16:9 turned sideways. It is a different grammar and needs a diff
 - Safe zones (hedge and verify): most social platforms overlay UI across roughly the top
   10–12% and the bottom 18–25% of a 9:16 frame — captions, handles, buttons — and the exact
   numbers change per platform and per release. Keep faces and any burned-in text inside the
-  middle ~60% of frame height, and check against the current spec before delivery.
+  middle ~60% of frame height, and check against the current spec before delivery. `?guides=1`
+  draws the kit's own zones over the page.
 - Native vertical vs shoot-16:9-and-reframe: compose native when the composition carries the
   meaning (depth staging, vertical architecture, headroom-driven power) and when 9:16 is the
   only delivery. Shoot 16:9 and reframe when the same content must ship to both, and when the
-  action is single-subject and centrally staged. For AI specifically, generating natively at
-  9:16 usually beats cropping a 16:9 generation, because the crop throws away resolution and
-  slices through faces — but some models are visibly weaker at 9:16, so test one shot before
-  committing a whole sequence.
+  action is single-subject and centrally staged. In vibe-video one page renders both at full
+  resolution; `?protect=9:16` keeps every shot safe for the vertical cut.
 
 Vertical framing:
 
 - Weak: "wide shot of a woman standing in a city street, vertical format".
-- Strong: "9:16. Low angle, 35mm. She stands centered at mid-frame, head and shoulders in the
-  upper third, eyes about one-third down from the top; a wet railing crosses the bottom quarter
-  of frame in soft foreground; a lit tower recedes behind her filling the top of the frame.
-  Nothing important in the outer 20% at top or bottom."
+- Strong: "Low angle, 35mm. She stands centered, eyes about one-third down from the top; a wet railing
+  crosses the bottom quarter of frame in soft foreground; a lit tower recedes behind her filling the
+  top of the frame. Nothing important in the outer 20% at top or bottom." →
+  `shot: { size: 'ms', on: 'anna', angle: 'low', side: 0, lens: 35 }`, with the railing and the tower
+  placed in the set.
 
 ## Motion rendition
 
@@ -498,7 +506,7 @@ Shutter angle in plain terms: 180 degrees means the shutter is open for half of 
 duration, giving the amount of blur audiences read as normal. Narrow it to 45–90 degrees and
 motion becomes crisp, staccato, and anxious — good for impact and combat, exhausting over a
 scene. Open it to 270–360 degrees and motion smears — drunk, drugged, feverish, dissolving.
-Choose the angle to state a nervous-system condition, not to fix an exposure problem.
+Choose it to state a nervous-system condition.
 
 Slow motion is an intentional beat, not a default. It should mark a change in whose time we are
 in: a character's perception stretching, a physical consequence being examined, or a ritual
@@ -506,25 +514,19 @@ being given weight. Test: if you cannot say whose subjectivity the slow motion b
 it. It fails when it is applied to everything, at which point the film reads as an advertisement
 and the one moment that genuinely needed it has nothing left to escalate to.
 
-AI note on motion: many video models render motion blur badly — either too little, giving a
-game-engine crispness on fast movement, or a smeared soup that destroys hands and faces. Phrase
-around it rather than into it. Keep motion slow and near frame center; ask for the blur
-locally rather than globally ("natural motion blur on her sweeping hand; the background stays
-sharp"); avoid fast lateral camera moves entirely, and if you need speed, generate a short whip
-and cut on it rather than asking a model to sustain velocity. Few tools expose frame rate as a
-control at all, so set it in the UI if it is there and otherwise do not prompt a number:
-describe the behavior instead ("she raises the glass very slowly, water arcs hanging in the
-air"). For true slow motion, prefer generating at normal speed and
-retiming in the edit — cleaner, but budget for optical-flow interpolation, since retiming 24 fps
-footage to 40% judders without it. Vocabulary for all of this lives in
-(not in vibe-studio).
+In vibe-video: the render is 30 fps, or `--fps 60`. `--mb 4` (4–8 for a final) adds motion blur at a
+180-degree shutter. Slow motion is made by spacing the keys further apart, so every frame is exact
+and nothing needs retiming. Avoid sustained fast lateral camera moves; if you need speed, use a short
+whip (`whip: ±1`) and cut on it.
 
 ## Worked example: the shared control scene
 
 Every director style module directs this same beat, so you can diff a style against this neutral
 baseline: *a person stands at a closed apartment door holding something they intend to give
-away, hesitates, and leaves without knocking.* Decisions taken in this file's order — function,
-size, height, lens, angle, move.
+away, hesitates, and leaves without knocking.* Decisions taken in this file's order: function,
+size, height, lens, angle, move. Distances are for a real full-frame camera. In
+the kit a 24mm sees more height, so about 9 m back gives the same one-eighth figure; give shots 1 and 4
+the same raw `cam`/`look`, because a composed shot would follow her out of the frame.
 
 | # | Function | Size / lens | Height / angle | Move | Why |
 |---|---|---|---|---|---|
@@ -544,33 +546,17 @@ Axis: the corridor runs camera-left to camera-right; she faces the door screen-r
 to 3. She turns on screen before leaving, so exiting screen-left in shot 4 is legal — hold on the
 empty door for at least two seconds after she clears frame.
 
-Shot 2 as a finished image-to-video prompt:
+Shot 2 as a `SHOTS` entry. The camera is keyed because the push is an exact 15 cm (`move: 'push'`
+travels much further); `camB` is `camA` moved 0.15 m toward her, both at her eye height:
 
-```text
-Medium shot, 40mm, camera at her eye height, level. A woman stands facing a closed apartment
-door, her body three-quarters away from us toward the door at the right of frame, holding a
-small wrapped parcel against her chest with both hands. The corridor recedes behind her to the
-left. The camera pushes in very slowly, about 15 centimetres across the whole shot. She lifts
-the parcel about an inch, holds it there, then lowers it and lets her shoulders drop. She does
-not knock and does not speak; her feet stay planted. A single ceiling fixture lights her from
-above and behind; the door stays in shadow.
+```js
+{ t: [4, 10], keys: kit.keys({ 4: { pos: camA, look: 'her', lens: 40 }, 10: { pos: camB } }) }
 ```
 
-Why it is written that way: one camera move, one actor action, one light source, and the
-hesitation is spelled out as three timed physical events — lift, hold, lower — rather than as
-the word "hesitates", which a model has no way to render.
-
-## Adjacent grammar owned elsewhere
-
-These belong to other files. Use them, do not restate them here.
-
-- Light as meaning — low-key, hard sidelight, backlight/silhouette, practicals, soft overcast,
-  flicker, ratios, motivation, palette: [lighting-and-color.md](lighting-and-color.md).
-- Actor movement, proxemics, power blocking, entrances and exits, blocking notation:
-  [blocking-and-staging.md](blocking-and-staging.md).
-- Cut logic and rhythm — long holds, hard cuts, match cuts, dissolves, jump cuts, average shot
-  length, transition engineering: [editing-and-assembly.md](editing-and-assembly.md).
-- Per-genre defaults for all of the above: [genre-playbooks.md](genre-playbooks.md).
+Her track for the same six seconds: she lifts the parcel about an inch, holds it there, then lowers it
+and lets her shoulders drop. She does not knock or speak; her feet stay planted. One camera move, one
+action, and the hesitation is three timed physical events (lift, hold, lower) rather than the word
+"hesitates".
 
 ## Director's rule
 

@@ -23,7 +23,7 @@ Weak row, then the same material as a beat:
 | Not a beat | A tense moment at the door | Nervous | +2 (the atmosphere) | Push in on his face as he hesitates | Still nervous |
 | A beat | Reveal that delivering has a cost | Still believes he is only a messenger | +2 (his own hand — it will not finish the knock) | Right hand rises, knuckles stop 3cm from the wood, hold, then the hand lowers to his thigh | Exposed to himself; the errand has become a decision |
 
-The weak row breaks rules 1, 2 and 3 at once — state in equals state out, the agent is "atmosphere", the visual action is a camera move — and on top of that "a tense moment at the door" names a mood rather than a job. Nothing downstream can be built on it: there is no coverage to plan and no end state to hold a generator to.
+The weak row breaks rules 1, 2 and 3 at once — state in equals state out, the agent is "atmosphere", the visual action is a camera move — and on top of that "a tense moment at the door" names a mood rather than a job. Nothing downstream can be built on it: there is no coverage to plan and no end state to build.
 
 ## Pressure notation
 
@@ -42,7 +42,7 @@ Column rules:
 
 - **Thread** — which storyline the beat belongs to. One value for a single-line scene (`main`); `A` and `B` when the scene cross-cuts two actions running at the same time. Threads make parallel action plannable here; how the two are interleaved, and at what rate, is owned by [editing and assembly](../references/editing-and-assembly.md).
 - **Story function** — the job this beat does for the scene, in verb form. Not "sad moment"; "reveal that delivering the letter has a cost".
-- **Visual action** — externally visible behaviour only. No verbs the camera cannot photograph (`realizes`, `remembers`, `feels`). See the verb list in prompt lexicon.
+- **Visual action** — externally visible behaviour only. No verbs the camera cannot photograph (`realizes`, `remembers`, `feels`).
 - **Shot family** — one of the shot-function names owned by [cinematic language](../references/cinematic-language.md): establishing, relation, close-up, insert/detail, reaction, transition, aftermath, point-of-view, reveal. This is a *family*, not a shot; it tells Step 7 what kind of coverage the beat wants. Do not coin names outside that list — Step 7 has to be able to look the word up.
 - **Sec** — estimated screen time. These sum to the scene's target duration and become the time budget for the shot plan.
 
@@ -66,13 +66,15 @@ This beat sheet feeds [director book](director-book-template.md) at Step 5 and [
 
 ## How many beats
 
-| Target duration | Beats | Typical shots | Shape |
+| Target duration | Beats | Shots, vertical social | Shape |
 |---|---:|---:|---|
-| 8–15s (single clip, social) | 2–3 | 2–4 | One turn, no aftermath |
-| 20–40s (a scene) | 4–6 | 4–8 | Setup, escalation, turn, aftermath |
-| 40–60s (a long scene / social short) | 6–8 | 8–14 | Setup, two escalations, turn, aftermath |
-| 60–90s (a sequence) | 7–10 | 12–20 | Two escalations before the turn |
+| 8–15s (a short) | 2–3 | 4–7 | One turn, no aftermath |
+| 20–40s (a scene) | 4–6 | 9–18 | Setup, escalation, turn, aftermath |
+| 40–60s (a long scene / social short) | 6–8 | 18–27 | Setup, two escalations, turn, aftermath |
+| 60–90s (a sequence) | 7–10 | 27–40 | Two escalations before the turn |
 | 3–5 min (short film) | 18–30 | 40–90 | Act shape; split into 3–5 scenes and beat each separately |
+
+The shot numbers follow the plugin's one rule for vertical social clips, 1.5-3 s a shot ([editing and assembly](../references/editing-and-assembly.md)); wide formats and slow genres use about half as many.
 
 Working rule for a single scene: `beats ≈ target_seconds / 5`, floor of 2. It holds to about 40s, then the divisor widens toward 7 seconds a beat across the 40–60s band — a 45s piece is 6–7 beats, not the 9 that `/5` predicts — and past 60s it stops entirely: a 90s sequence is not 18 beats. Past 60s, split into scenes of 20–40s and apply the rule per scene, which is why the lower rows of the table run 9–10 seconds a beat rather than 5. Above 12 beats in one table you are beating a sequence, not a scene; split before continuing.
 
@@ -82,7 +84,7 @@ Boundaries:
 
 - A beat estimated under 2s is a shot, not a beat. Fold it into a neighbour.
 - A beat estimated over 10s is two beats, or one beat plus dead air. Re-read it for the second turn you did not notice.
-- One shot per beat is the default at scene scale, with two or three spent only on the turn beat. The ratio drifts to 2–3 shots per beat at sequence and film scale because the beats themselves get longer, not because the beats need more angles. If every beat in a 30s scene gets three shots you have produced a coverage list, not a plan.
+- In a vertical short a beat is two or three shots, the turn beat up to four. In a slow or wide-format scene one shot per beat is the default. If every beat gets the same number of shots you have a coverage list, not a plan.
 
 ## Self-check
 

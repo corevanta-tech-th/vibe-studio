@@ -1,6 +1,21 @@
 # Realism checklist: the standard every new clip is held to
 
-Fifteen techniques. There is no example scene to match: a clip is good enough when these are **visible in its own frames**, at the size of a phone. `/clip` plans against the list, `set-builder` builds against it and `clip-reviewer` marks the finished frames with it.
+This is the one list for looking at frames: `/clip`, `vibe-video`, `set-builder` and `clip-reviewer` all use it.
+
+## Look at the shots
+
+Before the techniques, on the contact sheet:
+
+- the subject is in frame, lit and readable in a second; nothing black, blown out or hidden by a wall, a car or a pole;
+- the peak is plainly the biggest moment and quiet shots are quiet; every link of an event chain can be seen;
+- captions are clear of faces and of the platform's buttons;
+- the same people face the same way across cuts, and `check.py` says `framing: ok` (or the break is marked on purpose);
+- fire, smoke, dust and sparks move: look at 6-10 frames 0.1-0.2 s apart. Flames lick and tear, smoke rolls and leans with the wind, sparks arc and go out, dust runs out low and settles;
+- nobody snaps from one pose to another, slides on the floor or stands frozen while others act.
+
+## The 15 techniques
+
+There is no example scene to match: a clip is good enough when these are **visible in its own frames**, at the size of a phone. `/clip` plans against the list, `set-builder` builds against it and `clip-reviewer` marks the finished frames with it.
 
 Give every item one of three marks, with the shot it was seen in:
 

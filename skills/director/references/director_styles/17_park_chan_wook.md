@@ -119,11 +119,7 @@ performance:
   register: "得体的表情比情境允许的多维持 1-2 秒才变；'晚一拍'是表演签名"
   blocking: "端坐对称、手有明确位置；站起来是重大事件，一场最多一次"
 aspect_bias: "2.39:1 / 1.85:1"
-ai_video:
-  clip_duration_s: "4-8"
-  prompt_bias: "点名画面里三种具体图案，然后把摄影机运动写成起点—路径—终点三段式的确定路径（下降、后退、旋转各写出量）；人物只做一个礼节性动作。"
-  risk: "高密度花纹会让模型产生摩尔纹、墙纸蠕动和图案漂移。缓解：把花纹烘进关键帧、选用大尺度母题（最小重复单元 ≥ 1/40 画幅高）；除那一次编排好的运动外，其余镜头的运动限制在单轴且慢。"
-negative_prompt_adds: ["handheld shake", "flat grey walls", "empty minimalist set", "moire", "tiny repeating micro-pattern", "gore splatter", "lens flare", "modern office lighting"]
+avoid: ["handheld shake", "flat grey walls", "empty minimalist set", "moire", "tiny repeating micro-pattern", "gore splatter", "lens flare", "modern office lighting"]
 ```
 
 ## 可迁移拍摄清单
@@ -149,13 +145,4 @@ negative_prompt_adds: ["handheld shake", "flat grey walls", "empty minimalist se
 
 单镜规格：一镜到底 / 全程 40mm，不变焦 / 起幅是 90 度顶俯，镜头在他手部上方约 0.85 米、离地 2.1m，此时包裹占画幅宽度约 1/3 / 落幅退到他正前方 2.2 米、胸高 1.4m 的正面对称中景 / 路径＝下降 0.7 米 ＋ 后退 2 米 ＋ 旋转 90 度，三个分量同时完成、全程恒速（只降不退会离人太近，落不成中景）/ f/5.6 中景深，三种图案全程可读 / 光：走廊壁灯掠射打在墙纸上，比 3:1；门缝下的暖光是画面里唯一的第二光源。
 
-- 弱写法：`ornate hallway, beautiful and cruel, baroque, stylish revenge`——模型会给一条装饰性走廊，摄影机随便乱推。
-- 强写法：点名三种图案与母题尺度，把运动写成"起点 → 路径 → 终点"，并把那个影子写成一次确定的遮挡事件。
-
-整段动作约 22 秒，远超本风格 4–8 秒的单条预算。按三条生成：(1) 那次运动本身，落幅时他的手刚开始抬起；(2) 手停在门前 2 厘米、表情多维持两拍、手落下；(3) 蹲下摆放、起身离开，镜头继续降到门槛高度，门缝的光被影子切断。用前一条末帧作为下一条首帧（工具若提供首帧/尾帧接口，见 (not in vibe-studio)）；运动只在第 (1) 条里发生，另外两条锁定，这样图案也不会在移动中蠕动。下面是第 (1) 条：
-
-```text
-One continuous choreographed move, one constant speed, no handheld texture: begin as a 90-degree overhead about eighty-five centimetres above a mustard-yellow patterned cloth bundle held in two hands, then descend seventy centimetres, pull back to about two point two metres from the figure, and rotate ninety degrees — all three at once — ending frontal and perfectly symmetrical on a person standing before a closed dark walnut door at the centre of the frame. 40mm equivalent throughout, no zoom, f/5.6, medium depth of field. The corridor walls carry a large dark green floral wallpaper motif; the floor is old hexagonal tile; the bundle's cloth pattern competes with the wallpaper — three distinct large-scale patterns visible throughout. The only human action inside this clip: as the camera settles, he begins to raise one hand toward the door; the hand is still rising when the clip ends. His expression stays composed and courteous the whole time and never changes. Warm wall sconce raking across the wallpaper so the motif reads in relief, 3:1; a thin warm line of light under the door is the only second source. Keep the same face, coat, bundle, patterns and light. Avoid: handheld shake, flat grey walls, minimalist set, moire, micro-pattern, gore, lens flare, modern office lighting, shallow depth of field, text, watermark.
-```
-
-配套参考：运动与构图术语见 [`../cinematic-language.md`](../cinematic-language.md)；匹配剪辑与转场工程见 [`../editing-and-assembly.md`](../editing-and-assembly.md)；"图案蠕动 / 摩尔纹"的修复路径见 (not in vibe-studio)。
+配套参考：运动与构图术语见 [`../cinematic-language.md`](../cinematic-language.md)；匹配剪辑与转场工程见 [`../editing-and-assembly.md`](../editing-and-assembly.md)。

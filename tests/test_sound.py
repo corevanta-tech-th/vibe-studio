@@ -12,7 +12,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'skills/vibe-video/scripts/soundtrack.py'
-sys.path.insert(0, str(SCRIPT.parent))
+sys.path.append(str(ROOT / 'skills/audio/scripts'))
 import moodloops  # noqa: E402
 
 
@@ -40,7 +40,6 @@ class Sound(unittest.TestCase):
         row = next(line for line in (ROOT / 'skills/director/SKILL.md').read_text(encoding='utf-8').splitlines() if "`kit.run`'s `mood`" in line)
         for mood in re.findall(r"'(\w+)'", row):                                # what the director may ask for, the built-in music can play
             self.assertIn(mood, moodloops.MOODS)
-        self.assertEqual((ROOT / 'skills/audio/scripts/moodloops.py').read_bytes(), (ROOT / 'skills/vibe-video/scripts/moodloops.py').read_bytes())
 
     def test_a_shot_changes_the_mood_on_its_cut(self):
         cues = [{'t': 0, 'type': 'start'}, {'t': 2, 'type': 'cut', 'mood': 'calm'}, {'t': 4, 'type': 'cut', 'mood': 'action'}, {'t': 6, 'type': 'cut'}]

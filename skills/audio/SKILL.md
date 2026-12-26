@@ -1,6 +1,6 @@
 ---
 name: audio
-description: "Build, mix, master and check sound for any project — video, games, podcasts, apps. A brief or timeline goes in (music by mood, ambience, SFX, Foley/footsteps, voice lines from recordings or TTS); you get one loudness-targeted mix with ducking, stems, lip-sync data, a QC report (clipping, true peak, LUFS, silence, sync offsets) and credits. Engines: builtin synthesis, earshot, sfxwright, eSpeak NG, any TTS CLI, Openverse. Works standalone or as vibe-video's soundtrack."
+description: "Build, mix, master and check sound for any project — video, games, podcasts, apps. A brief or timeline goes in (music by mood, ambience, SFX, Foley/footsteps, voice lines from recordings or TTS); you get one loudness-targeted mix with ducking, stems, lip-sync data, a QC report (clipping, true peak, LUFS, silence, sync offsets) and credits. Engines: builtin synthesis, earshot, sfxwright, eSpeak NG, any TTS CLI, Openverse. Use it for \"add sound to this\", a soundtrack, a mix or a loudness target, on its own or as vibe-video's soundtrack. For making, varying, looping or clearing single sound effects, use sfxwright."
 ---
 
 # Audio
@@ -44,7 +44,7 @@ Targets (`target` or `mix.target`): `shorts`/`youtube`/`spotify` −14 LUFS, `po
 
 ## With vibe-video
 
-`render.py page.html out.mp4 --sfx --audio-skill <path to this skill> [--lines lines.json] [--target shorts]`. vibe-video sends its cues (shot cuts, whips, captions, VFX, footsteps, scene and mood) and receives the mastered, checked mix. The adapter is `from_vibe.py`; neither side imports the other.
+`render.py page.html out.mp4 --sfx --audio-skill <path to this skill> [--lines lines.json] [--target shorts]`. vibe-video sends its cues (shot cuts, whips, captions, VFX, footsteps, scene and mood) and receives the mastered, checked mix. The adapter is `from_vibe.py`; only plain cue data crosses. vibe-video in turn runs this skill's `moodloops.py`, `openverse.py`, `tts_espeak.py` and `lipsync_envelope.py`, so the plugin has one copy of each.
 
 ## Rules
 

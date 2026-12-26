@@ -8,6 +8,7 @@ Usage:
 
 Then:  add it to a timeline as an asset: {"path": "out_dir/<file>.mp3", "licence": "<licence>", "attribution": "<credit line>", "source": "openverse"}
        (build_timeline.py --openverse does this for you and keeps the .credit.txt next to the file)
+       In vibe-video: render.py page.html out.mp4 --sfx --music out_dir/<file>.mp3 --music-credit "$(cat out_dir/<file>.credit.txt)"
 
 Rules this script follows:
   - Default filter is commercial-safe licences (--commercial): CC0, PDM, BY, BY-SA. Drop the flag only for personal use.
@@ -21,7 +22,7 @@ import argparse, json, os, pathlib, sys, urllib.parse, urllib.request
 API = 'https://api.openverse.org/v1/audio/'
 
 def call(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'audio-skill/1.0 (+openverse.py)'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'vibe-studio/1.0 (+openverse.py)'})
     if os.environ.get('OPENVERSE_TOKEN'): req.add_header('Authorization', 'Bearer ' + os.environ['OPENVERSE_TOKEN'])
     with urllib.request.urlopen(req, timeout=30) as r: return r.read()
 
