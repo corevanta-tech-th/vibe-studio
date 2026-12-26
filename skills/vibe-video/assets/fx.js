@@ -161,7 +161,7 @@
     if (!LIVE.list.length) { if (LIVE.mesh) LIVE.mesh.visible = false; return; }
     BUF.n = 0; LIVE.hot = false;
     for (const L of LIVE.list) { const t = (L.real ? realT : time) - (L.o.t || 0); if (t < 0 || t > (L.end ?? 1e9)) continue;
-      if (L.o.follow) { const r = L.o.follow; if (r.headPivot) { headTop(r, _lv); _lv.y -= (r.opts.height || 2.5) * .1; } else r.getWorldPosition(_lv); L.at = _lv.toArray(); } else L.at = L.o.at || [0, 0, 0];
+      if (L.o.follow) { const r = L.o.follow; if (r.headPivot) { headTop(r, _lv); _lv.y -= r.opts.height * .1; } else r.getWorldPosition(_lv); L.at = _lv.toArray(); } else L.at = L.o.at || [0, 0, 0];
       if (!L.parts) { const s = L.o.at || L.at, ground = L.o.floor ?? groundAt(s[0], s[2]); L.floor = L.o.follow ? -1e9 : Math.min(ground, s[1]); L.parts = L.make(L.o.follow ? -1e9 : L.floor - s[1]) || []; L.end = L.parts.reduce((m, p) => Math.max(m, p.b + p.life), 0) || 1e9; if (L.o.loop) L.end = 1e9; if (t > L.end) continue; }
       L.draw(t, L, time); }
     const n = BUF.n; if (!n) { if (LIVE.mesh) LIVE.mesh.visible = false; return; }

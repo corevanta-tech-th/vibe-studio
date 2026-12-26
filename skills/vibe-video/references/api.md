@@ -76,14 +76,14 @@ kit.surface('grass', ASSETS.yard, { scale: 2 });                                
 | `environment(a, { intensity, sun, ambient, rotate, background, backgroundIntensity, fog })` | HDRI → sun direction/colour/strength (shadows follow it), sky light as spherical harmonics, horizon-coloured fog and, on outdoor sets, the photo as the sky backdrop. `rotate` (degrees) turns the HDRI and its sun together. Stays on through later `buildScene` calls and wins over the variant's light; `environment(null)` + `buildScene` turns it off |
 | `surface(name, a, { scale, normalScale })` | swaps a built-in texture (`kit.TX`: asphalt sidewalk tiles wood sand grass dirt rock snow …) for a PBR texture in every set, including materials already built. `scale` = repeats per kit tile |
 | `pbr(a, { color, scale, normalScale, amb, side })` | material with colour + normal + roughness maps for your own meshes (falls back to a plain colour) |
-| `model(a, { at: [x, z], y, yaw, height, scale, ground, parent, noCast, walkable, amb })` | static glTF model as kit meshes: base colour, normal and roughness maps. Default `scale` 2.5/1.75 (metres → kit units); `height` scales to that height; feet on the ground unless `ground: false`. Returns a group (`userData.size`) |
+| `model(a, { at: [x, z], y, yaw, height, scale, ground, parent, noCast, walkable, amb })` | static glTF model as kit meshes: base colour, normal and roughness maps. Default `scale` 1 in a `real: true` place (models come in metres), 2.5/1.75 in a retro place, where people are 2.5 units; `height` scales to that height; feet on the ground unless `ground: false`. Returns a group (`userData.size`) |
 | `assetsPending` | images still decoding; `window.vibe.ready` waits for 0 |
 
 Licence: Poly Haven and ambientCG assets are CC0 (free for any use, no attribution required). Poly Haven's API asks for a unique User-Agent (`VIBE_ASSET_UA`, default `vibe-studio-assets/1.0`) and a "Powered by Poly Haven" credit, which build.py writes to `<out>.credits.txt`.
 
 ## Building parts (`kit.parts`)
 
-The tools a realistic place is built from: smooth shapes, one set of PBR materials, and a builder that draws many copies cheaply. Units are metres, y is up; characters are 2.5 tall unless you pass `height: 1.7`, so pass it. How to use them together: [scenes.md](scenes.md) "Writing the place".
+The tools a realistic place is built from: smooth shapes, one set of PBR materials, and a builder that draws many copies cheaply. Units are metres, y is up; in a place that returns `real: true` people are 1.7 m and CC0 models keep their own size, so everything fits the doors and seats you build. How to use them together: [scenes.md](scenes.md) "Writing the place".
 
 ```js
 const P = kit.parts, { R, C, L, S, T, B, M } = P, b = P.builder();
@@ -181,15 +181,18 @@ Cost without a graphics card (4 cores, 540×960, `ss` 1, the example's sets): cl
 | `sleeve` `pants` `shoes` | colours |
 | `hat` / `hatColor` | `hard` `cowboy` `cap` `none` / colour |
 | `moustache` `belly` | booleans |
-| `height` `scale` | world height 2.5; extra multiplier 1 |
+| `height` `scale` | height in world units, hat included: default 1.7 in a `real: true` place, 2.5 in a retro one; extra multiplier 1 |
+| `look` | `smooth` or `pixel` (`human` and `chibi`): fixes the body and face drawing. Default: the style decides (characters.md "Two looks") |
+| `sleeves` | `long` or `short`, smooth `human` only (long for `suit` and `hoodie`) |
+| `eyes` | eye colour of the smooth face (`#4a2c1a`) |
 
-Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at(x, z, yaw)` · `.pose(name, t)` · `.face(kind)` · `.talk(bool)` · `.look(-1|0|1|null)` (eye direction; null = expression default) · `.act(T, [[t, pose, face?], …], { mass })` (weighted pose changes) · `.carry(prop, { hand, use, at })` (held prop faces the right way) · `.reach(hand, point)` (IK). Option `name: 'hero'` lets captions drive talking. Joints for custom moves: `rig.hips, torso, headPivot, L/R.arm.sh/el, L/R.leg.hp/kn` (set rotations after `pose()`).
+Every rig also gets a soft contact-shadow blob under its feet. Rig methods: `.at(x, z, yaw)` · `.pose(name, t)` · `.face(kind)` · `.talk(bool)` · `.look(-1|0|1|[x, y, z]|null)` (eye direction, or the side a world point is on; null = expression default) · `.act(T, [[t, pose, face?], …], { mass })` (weighted pose changes) · `.carry(prop, { hand, use, at })` (held prop faces the right way) · `.reach(hand, point)` (IK). Option `name: 'hero'` lets captions drive talking. Joints for custom moves: `rig.hips, torso, headPivot, L/R.arm.sh/el, L/R.leg.hp/kn` (set rotations after `pose()`).
 
 Poses `kit.POSES`: idle walk run point wave laugh shocked smug angry sad sit type cheer fall (`fall`: t = seconds since it started).
 Faces `kit.FACES`: idle smug happy laugh shocked angry sad think wink. Faces animate by themselves in `render(T)`: blink every ~3.3 s; while `talking`, the mouth cycles through `kit.MOUTHS` (closed small open wide oo) ~10×/s and the head nods.
 
 ### Imported characters — `kit.actor(ASSETS.x, opts)` → actor
-Rigged, animated GLB characters from `char:` assets (`scripts/cc0.py import-character`). Options: `anims` (more `char:` assets whose clips drive it by bone name) · `clips` ({ idle, walk, talk, … } → clip names) · `act` ([[t, key], …], posed every frame) · `at` `yaw` `height` (2.5) `name` `blend` (0.25 s) `inPlace` (true) `color`. Methods: `.act(T, steps)` · `.pose(T, key, t0)` · `.root` · `.clips`. Details: "CC0 characters" in characters.md.
+Rigged, animated GLB characters from `char:` assets (`scripts/cc0.py import-character`). Options: `anims` (more `char:` assets whose clips drive it by bone name) · `clips` ({ idle, walk, talk, … } → clip names) · `act` ([[t, key], …], posed every frame) · `at` `yaw` `height` (1.7 in a `real: true` place, else 2.5) `name` `blend` (0.25 s) `inPlace` (true) `color`. Methods: `.act(T, steps)` · `.pose(T, key, t0)` · `.root` · `.clips`. Details: "CC0 characters" in characters.md.
 
 ### Dialogue → lip-sync
 Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `{ who: 'hero', text: '…' }`. `runShots()` sets `talking` on the rig whose `name` matches, for the first 85 % of that caption's slot, and returns `{ caption, who }`. With real voice audio, set `rig.talk(amplitude > threshold)` yourself each frame instead.

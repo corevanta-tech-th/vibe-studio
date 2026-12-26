@@ -49,8 +49,8 @@ A full render takes minutes; this takes a second. Fix every FAIL and read every 
 It reads the page's `SHOTS`, captions and overlay cues and reports HOOK (fade from black, wide first
 frame, first words after ~1 s, line still running at 3 s, nothing changing by 3 s), QUIET stretches
 with no line, overlay or cue, long SHOTS, captions too fast to READ, lines across a CUT, a climax
-before 60 % (PAYOFF), and LOOP (no bookend, or a fade-out on a clip the feed will loop). Without
-`--timeline` it times captions by shot span and says so; voice timing from `voices.py` is better.
+before 60 % (PAYOFF), words no voice line says (VOICE), and LOOP (no bookend, or a fade-out on a clip the feed will loop). Without
+`--timeline`, or when no voice has been made yet, it times captions by shot span and says so; voice timing from `voices.py` is better.
 A QUIET or SHOTS note is a question, not an error: a long held reaction can be the point.
 
 ## Package (after the render, before upload)

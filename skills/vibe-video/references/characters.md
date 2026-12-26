@@ -1,6 +1,6 @@
 # Characters
 
-All rigs are built by `kit.makeCharacter({rig})` and share joint names, so every pose works on every rig. Face +z. Auto-scaled to 2.5 units tall.
+All rigs are built by `kit.makeCharacter({rig})` and share joint names, so every pose works on every rig. Face +z. Scaled to `height`: 1.7 m by default in a place that returns `real: true`, 2.5 units in a retro one.
 
 ## Rig types
 
@@ -8,9 +8,20 @@ All rigs are built by `kit.makeCharacter({rig})` and share joint names, so every
 |---|---|---|
 | block | boxes for head/torso/limbs, one joint per limb (no elbows/knees) | Minecraft-ish, fastest |
 | chibi | smooth sphere head (40×30), smooth egg body = sphere scaled (1, 1.15, 0.85), rounded capsule limbs, round hands/feet, all with smooth normals in every style (a soft 3D toy, not facets); hips at 0.56, head ≈ 40% of height | cute mascots, matches "round-head story" clips |
-| human | template: pelvis, chest (cyl 0.23→0.165, depth 0.62), neck, oval head, shoulder→elbow→hand, hip→knee→boot; ~7.5 heads; `hero.scale 1.35` | PS1 survival-horror / MGS look, realistic stories |
+| human | the default. In smooth styles one skinned body with rounded shoulders, hands with fingers, shoes, cloth with folds, hair and a sculpted head with a drawn face; in pixel styles the faceted template: pelvis, chest (cyl 0.23→0.165, depth 0.62), neck, oval head, shoulder→elbow→hand, hip→knee→boot; ~7.5 heads; `hero.scale 1.35` | PS1 survival-horror / MGS look, realistic stories |
 | psx | low-poly skinned GLB base mesh (`body: 'male'` or `'female'`, from `assets/models/psx-*.glb`) re-posed with its limbs down and skinned to the kit joints with the model's own weights (one mesh that bends at shoulders, elbows, hips and knees; skinning runs in the kit shader, so every style, shadow and reflection works; no `outline` in toon/anime); parts coloured from `skin` `hair` `topColor` `sleeve` `pants` `shoes` (no texture), kit face on a card on the front of the head; `hat` defaults to `none` | PS1 / PSX look with real body shapes, male and female |
 | paper | flat cut-out puppet: disc head with black rim, egg body disc, stick limbs; unlit; turns to camera every frame; forward swings become in-plane | exact cartoon look of 2D-in-3D Shorts |
+
+## Two looks on one rig
+
+`human` and `chibi` are drawn in one of two ways on the same joints, so poses, IK, `carry`, walking, blinking, looks and lip-sync are identical:
+
+| look | styles | what it is |
+|---|---|---|
+| **smooth** (`assets/people.js`) | `real` `anime` `pastel` `clay` `noir` | no hard edges and no pixels: smooth skin, drawn eyes, brows and lips, cloth texture with seams and folds. This is what a new clip gets |
+| **pixel** | `ps1` `n64` `gameboy` `vhs` `toon` `clean` `soft` | the faceted body, 16×16 face and clothes these styles are made of |
+
+`makeCharacter({ look: 'smooth' })` gives the smooth one in any style (for example a `soft` clip without pixels), `look: 'pixel'` the other. `block`, `paper` and `psx` have only their retro look: in a realistic clip they are a fault unless the person asked for them by name. The smooth people are stylised, like a good animated film, not photographs. For a real modelled person use `kit.actor` below.
 
 ## Adding another GLB base mesh (rig `psx`)
 
@@ -46,7 +57,7 @@ How it maps to the kit:
 - **Crossfades.** `act(T, steps)` is stateless (scrubbing and rendering give the same frame), blends `blend` seconds (0.25) between steps and loops each clip. `inPlace` (default on) drops the walk's root motion, so you move `actor.root` yourself.
 - **Talking.** `name:` lets `{who}` captions and voices play its `talk` clip while it idles; with no talk clip the head nods with the voice level.
 - **Shots.** `on: 'Mali'` frames it like a rig (head and hips bones are found by name). It has no kit face: pick packs with modelled faces, and use clips for expression.
-- **Looks.** Skinning runs on the CPU into ordinary meshes with kit materials, so every style, shadow and outline works; `poseFps` steps the animation like the kit rigs. Models face +z and are scaled to `height` (2.5) with their feet on y = 0. CPU skinning costs time per vertex, so low-poly packs render fastest.
+- **Looks.** Skinning runs on the CPU into ordinary meshes with kit materials, so every style, shadow and outline works; `poseFps` steps the animation like the kit rigs. Models face +z and are scaled to `height` (1.7 m in a `real: true` place, else 2.5) with their feet on y = 0. CPU skinning costs time per vertex, so low-poly packs render fastest.
 
 ## Human proportions (units before auto-scale)
 
@@ -54,11 +65,11 @@ How it maps to the kit:
 - spine joint +0.10 · chest 0.52 tall · shoulders x ±0.25 at +0.50 · upper arm 0.29 · forearm 0.26 · hand 0.10
 - neck +0.57 · head pivot +0.60 · head radius 0.11 scaled (0.92, 1.18, 1.02)
 - Female: shoulders ±0.21, chest top radius 0.20, hips/pelvis radius 0.18. Kid: scale 0.7 and head radius 0.14.
-- Outfits are options: `top` (vest shirt suit hoodie), colours, `hat` (hard cowboy cap none), `moustache`, `belly`.
+- Outfits are options: `top` (vest shirt suit hoodie, anything else = plain), `sleeves`, colours, `hat` (hard cowboy cap none), `moustache`, `belly`.
 
 ## Faces
 
-Drawn once on a 16×16 grid by `drawFace()`; human/chibi get it wrapped onto a 64×32 sphere texture (front block x 8–24, hair on top/back), block/paper get it flat. Kinds: idle smug happy laugh shocked angry (redder skin) sad think wink, built from layers (brow × eyes × mouth). Switch with `rig.face(kind)`; eyes blink on their own, `rig.look(dx)` moves pupils, `rig.talk(true)` (or a `{who}` caption) runs lip-sync. Gag extras: purple angry = pass `angrySkin: '#a874e0'`; comic steam = two small white spheres beside the head scaling 0→1.
+The smooth look draws the same kinds, mouths, blinks and look directions as vectors at 1024 px (`people.js` `drawSmooth()`), on a head with a real nose, sockets and lips. The pixel look: drawn once on a 16×16 grid by `drawFace()`; human/chibi get it wrapped onto a 64×32 sphere texture (front block x 8–24, hair on top/back), block/paper get it flat. Kinds: idle smug happy laugh shocked angry (redder skin) sad think wink, built from layers (brow × eyes × mouth). Switch with `rig.face(kind)`; eyes blink on their own, `rig.look(dx)` moves pupils, `rig.talk(true)` (or a `{who}` caption) runs lip-sync. Gag extras: purple angry = pass `angrySkin: '#a874e0'`; comic steam = two small white spheres beside the head scaling 0→1.
 
 ## Poses — implemented in kit `pose()` (t quantised by style `poseFps`)
 

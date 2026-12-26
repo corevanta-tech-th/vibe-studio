@@ -25,8 +25,8 @@ const createKit = new Function('THREE', fs.readFileSync('@KIT@', 'utf8') + '\nre
 const notes = (set, umbrella, size, side) => {
   const kit = createKit(THREE, any()); kit.buildScene(set);
   kit.makeCharacter({ name: 'A' }).root.position.set(0, 0, 0);
-  if (umbrella) { const g = new THREE.Group(); g.name = 'umbrella'; const c = new THREE.Mesh(new THREE.ConeGeometry(1.1, .5, 12), kit.mat('#335'));
-    c.position.set(0, 2.45, .6); g.add(c); kit.world.add(g); }
+  if (umbrella) { const g = new THREE.Group(); g.name = 'umbrella'; const c = new THREE.Mesh(new THREE.ConeGeometry(.75, .34, 12), kit.mat('#335'));
+    c.position.set(0, 1.67, .41); g.add(c); kit.world.add(g); }
   const shots = [{ t: [0, 3], shot: { on: 'A', size, side } }];
   kit.run({ duration: 3, shots, frame(T) { kit.runShots(shots, T); } }); window.vibe.setTime(1);
   return window.vibe.inspectFrame().filter(s => s.startsWith('foreground'));
