@@ -43,6 +43,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 
 | Version | What changed |
 |---|---|
+| 0.15.0 | the narrator talks like a friend telling a story: short sentences, nothing the picture already shows, a gap before the point. Characters' lines are written like real talk: unfinished, cutting in, no feeling named, each voice its own; blank fields in a dialogue brief are filled without asking |
 | 0.14.0 | six skills instead of nine, one owner per job: `motion-graphics` is now part of `vibe-video`, `cinematic-universe` part of `director`, `sfxwright` part of `audio`. Nothing they did is gone; only the three names are |
 | 0.12.2 | the place is written before the shots and the director stages from it; the realism checklist says what each style and an indoor place must show; built-in music for calm, action and fun, changed on the cut where a shot asks for it; the pace check reads times kept in constants; the reviewer looks at the draft, so problems are found before the slow render; the director's guides are about clips built in code only, with one shot length (1.5-3 s) everywhere. A page that asked for `calm` and has no music folder now gets calm music instead of the lo-fi beat |
 | 0.12.1 | the narrator gets a real voice in every clip; people are smooth in the realistic style, with drawn faces and cloth, and 1.7 m tall beside real doors; vertical clips open close. Pages that relied on people being 2.5 tall in a `real: true` place look different when built again: pass `height` to keep the old size |
@@ -74,7 +75,7 @@ No hit gets one by itself. Flashes stay at least 0.34 s apart, and `?calm=1` ren
 | Windows | `%USERPROFILE%\.claude\plugins\cache\vibe-studio\vibe-studio\<version>` |
 | macOS / Linux | `~/.claude/plugins/cache/vibe-studio/vibe-studio/<version>` |
 
-`<version>` is the plugin's version, for example `0.14.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
+`<version>` is the plugin's version, for example `0.15.0`. Open a terminal in that folder and run (on Windows use `.venv\Scripts\python` instead of `.venv/bin/python`; on Linux add `--with-deps` to the Chromium line):
 
 ```
 python -m venv .venv

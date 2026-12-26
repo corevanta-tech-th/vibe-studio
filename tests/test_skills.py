@@ -38,8 +38,16 @@ class DirectorSkill(unittest.TestCase):
         self.assertIn('Copyright (c) 2026 Muhammad Yasin', notice)
         self.assertIn('MIT License', notice)
 
+    def test_dialogue_rules_are_wired_in(self):
+        for doc in (DIRECTOR / 'SKILL.md', SKILLS / 'clip/SKILL.md', SKILLS / 'vibe-video/SKILL.md'):
+            with self.subTest(doc=doc.parent.name):
+                self.assertIn('references/dialogue.md', doc.read_text(encoding='utf-8'))
+        dialogue = (DIRECTOR / 'references/dialogue.md').read_text(encoding='utf-8')
+        for heading in ('## The narrator', '## The rules', '## Check before handing it over', '## Into a vibe-video clip'):
+            self.assertIn(heading, dialogue)
+
     def test_director_paths_resolve(self):
-        for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md',
+        for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
                     *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):

@@ -1,6 +1,6 @@
 # Sound and Dialogue
 
-Load this file for a sound plan, spoken or lip-synced dialogue, voice-over or a music brief (step 8, Mode H). Fillable template: [sound-plan-template.md](../assets/sound-plan-template.md). Cut logic and timing live in [editing-and-assembly.md](editing-and-assembly.md).
+Load this file for a sound plan, spoken or lip-synced dialogue, voice-over or a music brief (step 8, Mode H). Fillable template: [sound-plan-template.md](../assets/sound-plan-template.md). Cut logic and timing live in [editing-and-assembly.md](editing-and-assembly.md). The words the narrator and characters say are written with [dialogue.md](dialogue.md).
 
 Times are seconds. A time written `@t` is measured from that shot's first frame; a bare time (`m:ss.d`) is clip time, the clock that `SHOTS`, `kit.sound` and `lines.json` use.
 
