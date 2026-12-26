@@ -65,6 +65,29 @@ class Places(unittest.TestCase):
         for doc in ('skills/clip/SKILL.md', 'skills/vibe-video/SKILL.md', 'agents/set-builder.md', 'agents/clip-reviewer.md'):
             self.assertIn('realism-checklist.md', read(doc), doc)
 
+    def test_checklist_says_what_each_style_must_show(self):
+        text = read('skills/vibe-video/references/realism-checklist.md')
+        table = text.split('## What must be seen')[1].split('\n## ')[0]
+        rows = {name: row for row in table.splitlines() if row.startswith('| `') for name in re.findall(r'`(\w+)`', row.split('|')[1])}
+        kit = read('skills/vibe-video/assets/kit.js').split('const STYLES = {')[1].split('\n  };')[0]
+        self.assertEqual(set(rows), set(re.findall(r'^\s+(\w+):\s+\{ label', kit, re.M)))
+        self.assertNotRegex(rows['real'].split('|')[2], r'\b1\b')          # uneven ground is for places that have ground
+        self.assertIn('What must be seen', read('agents/clip-reviewer.md'))
+
+    def test_the_place_comes_before_the_shots(self):
+        clip = read('skills/clip/SKILL.md')
+        steps = re.findall(r'^(\d+)\. \*\*(.+?)[.:]?\*\*', clip, re.M)
+        self.assertEqual([int(n) for n, _ in steps], list(range(len(steps))))
+        names = [name for _, name in steps]
+        self.assertLess(names.index('Place card'), names.index('Direct'))
+        self.assertLess(names.index('Direct'), names.index('Build'))
+
+    def test_new_things_stay_in_the_page(self):
+        video = read('skills/vibe-video/SKILL.md')
+        self.assertNotIn('to kit.js', video)
+        self.assertNotIn('as a published artifact', video)
+        self.assertIn('Extending in the page', read('skills/vibe-video/references/api.md'))
+
     def test_clip_starts_from_an_empty_page(self):
         clip = read('skills/clip/SKILL.md')
         self.assertIn('assets/clip-page.html', clip)

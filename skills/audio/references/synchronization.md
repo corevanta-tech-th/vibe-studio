@@ -7,7 +7,7 @@ Sugar over the timeline; every key optional except `duration`.
 |---|---|
 | `duration` | seconds |
 | `target` | `shorts` `youtube` `spotify` `podcast` `apple` `broadcast` `game` `master`, or `{"lufs": -15, "true_peak": -1}` |
-| `music` | `{mood, tempo, sections: [{start, energy 0..1}], gain_db, fade_in, fade_out}`, a file (`{path, licence, attribution, source}`) or `{openverse: {query, category}}` |
+| `music` | `{mood, moods: [{start, mood}], tempo, sections: [{start, energy 0..1}], gain_db, fade_in, fade_out}`, a file (`{path, licence, attribution, source}`) or `{openverse: {query, category}}` |
 | `ambience` | `{type: city/forest/office/rain/wind, variant: day/night, gain_db}` or a file |
 | `voice` | `[{speaker, start, text, language, audio?, tts?: {engine, …}, gain_db}]`. A recording (`audio`) wins over TTS |
 | `sfx` | `[{kind | path, start, align: start/peak/onset, gain_db, pan -1..1, category, duration, sync}]` |

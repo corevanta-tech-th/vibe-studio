@@ -113,11 +113,7 @@ performance:
   register: 高度抑制；最高强度是"没有哭出来但脸正在塌"，指令写成抑制目标
   blocking: 人物在画内起身、转身、靠近窗；谁离镜头近谁在这一刻更有权力
 aspect_bias: "1.37:1 / 4:3——接近方形的画幅让脸在竖向被填满；16:9 会在脸两侧留下无用空间"
-ai_video:
-  clip_duration_s: "8-15（在工具能稳住身份的前提下取最长）"
-  prompt_bias: 一条 clip 只写一次微表情变化 + 一次呼吸事件，摄影机写成 locked 或 imperceptible push-in；显式写 the whole face stays in focus。唯一例外是双脸变焦点那一条——它要从 negative 里拿掉 shallow depth of field，改写成 focus shifts from the front face to the face behind over 1.5 seconds。20 秒以上的长镜头用同参数分段续接拼出来，接点选在动作完全静止的那一帧。
-  risk: 模型会给静止的脸补上多余动作（转头、眨眼过频、微笑）并把背景虚化成柔焦氛围，抑制感立刻消失。对策是写 no head turn, blinks only once, background flat and dark, no bokeh，并把 clip 控制在一次心理变化点之内。
-negative_prompt_adds: ["shallow depth of field or bokeh", "soft glamour lighting", "head turning away", "smiling", "camera movement", "warm colour grade", "background detail or props", "text or watermark"]
+avoid: ["shallow depth of field or bokeh", "soft glamour lighting", "head turning away", "smiling", "camera movement", "warm colour grade", "background detail or props", "text or watermark"]
 ```
 
 ## 可迁移拍摄清单
@@ -138,17 +134,3 @@ negative_prompt_adds: ["shallow depth of field or bokeh", "soft glamour lighting
 这一拍的功能：不拍走廊，不拍他怎么来的。整场戏只有一张脸，和玻璃里回看着它的第二张。
 
 调度：他侧对镜头站在门前 0.3 米，四分之三侧面在画左的近景平面；门上那块玻璃在画右稍后的平面里，装着他自己的正面倒影，两张脸的边缘在画面中央相接。倒影的视线锁在他自己的实脸上——"被审视"这件事不需要第二个演员。注意方向：正面倒影只能来自他面对的那块玻璃，如果把门放在他背后，玻璃里出现的是后脑勺，这一镜就不成立。他抬手时倒影同时抬手；他停住，倒影停住。他看了倒影 6 秒（全场唯一的沉默段），目光落下，退出画左。摄影机不动，继续拍玻璃里空掉的那一格 5 秒。
-
-关键镜头 SH1 完整规格：双脸构图，100mm，机位距实脸 1.3 米、在他视线轴外侧约 25 度，眼平对齐瞳孔，全镜锁定 22 秒。这一镜的正面凝视由倒影承担，所以摄影机不必压在视线轴上——这是本透镜允许突破 10 度规则的唯一情况。景深是它的核心：镜像成在玻璃后等距处，倒影的光学距离是 1.3 + 0.3×2 = 1.9 米，实脸 1.3 米，开到 f/4 时两者不可能同时锐利，正好换来一次 1.5–2 秒的变焦点（实脸 → 倒影）。单光源来自画左正侧方 90 度（走廊尽头的窗），比 6:1，暗面不补光但保留下颌轮廓；鼻影把脸分成两半。背景压到近黑。声音只有他的呼吸和远处的钟走秒；没有音乐。22 秒在生成端拆成两条（变焦点之前 / 之后），接点放在他手停住的那一帧。
-
-```text
-Two-face composition, 100mm, locked camera 1.3m from his face and about 25 degrees off his eyeline, eye level at pupil height.
-Frame left, foreground: his real face in three-quarter profile, facing the door. Frame right, slightly further away:
-his own frontal reflection in the small glass panel of that closed door, its edge touching his cheek; the reflection looks back at him.
-He holds a wrapped parcel just below frame and raises his hand; the reflection raises with him. He stops. One swallow.
-The breath catches and does not resume for a beat. Focus shifts once from the real face to the reflection over 1.5 seconds and stays there.
-Then the eyes lower and he steps out of frame left, leaving the empty glass panel.
-Hard single key from 90 degrees camera-left, 6:1, shadow side unfilled but with a readable jaw contour, nose shadow splitting the face; background near-black.
-Sound: breathing and a distant clock only. Maintain both versions of the face, the collar, the light direction, the flat dark background.
-Avoid: camera movement, head turning away, smiling, warm grade, background detail, text, watermark.
-```

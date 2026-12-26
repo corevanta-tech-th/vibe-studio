@@ -119,11 +119,7 @@ performance:
   register: "外化、可在全景中读出；姿态与屏息大于表情"
   blocking: "全员同拍同角度的网格队形；主角全段只破格 1-2 次"
 aspect_bias: "2.39:1 / 1.85:1"   # 横向排布队列；顶俯图形镜头允许切到更方的比例；9:16 交付时的构图改写见「镜头语言」末条
-ai_video:
-  clip_duration_s: "3-6"
-  prompt_bias: "先写颜色和承载它的材料，再写队列的行列数与统一动作，最后写那唯一一个不同步的人；每条 clip 只做一个恒速运动。"
-  risk: "远景人群会糊成多肢体、脸部融化的一团。缓解：让人群背对或戴统一头饰、把人群放在中景以外并只保留 2-3 排、把破格者单独生成一条再剪在一起。"
-negative_prompt_adds: ["desaturated palette", "mixed color temperatures in one frame", "neon signage", "handheld shake", "lens flare", "zippers or printed logos", "asymmetric crop", "shallow depth of field"]
+avoid: ["desaturated palette", "mixed color temperatures in one frame", "neon signage", "handheld shake", "lens flare", "zippers or printed logos", "asymmetric crop", "shallow depth of field"]
 ```
 
 ## 可迁移拍摄清单
@@ -149,13 +145,4 @@ negative_prompt_adds: ["desaturated palette", "mixed color temperatures in one f
 
 单镜规格：全景 / 35mm / 眼平 1.6m / 锁定，单点透视，第七扇门在正中 / 光：下午低角度直射日光，太阳高度约 15–25 度、方位与长廊轴线大致对齐，所以光是沿纵深斜切进来的（正午的高角度太阳只会照亮地面，打不出这条纵深光，别写"正午"）；红漆刷痕和门框木纹都要看得见，暗部由红墙自己反射托起，比 3:1，阴影是暗红不是黑 / 收尾切一颗 90 度顶俯，白布包是红色网格里唯一的破格点。
 
-- 弱写法：`red corridor, dramatic Chinese aesthetic, emotional, cinematic`——模型会给你一条打了红灯的普通走廊。
-- 强写法：指定红色由什么材料承担、单元数量与间距、以及唯一那个非红色的东西在哪。
-
-整颗镜头的动作约 16 秒，超过本风格 3–6 秒的单条预算；硬塞进一条只会得到加速和橡皮人。按动作切成三条依次生成——(1) 他走进、停在第七扇门前；(2) 抬手至门前 15 厘米并停住不动；(3) 手落下、放下包裹、离开——用前一条的末帧作为下一条的首帧（工具若提供首帧/尾帧接口，见 (not in vibe-studio)）。三条共用同一段描述，只换掉动作句。下面是第 (3) 条：
-
-```text
-Locked symmetrical wide, 35mm equivalent, camera at eye level, one-point perspective straight down an open-air apartment gallery. Twenty identical doors with identical red-painted frames recede evenly to a vanishing point at frame centre; the red occupies about 70% of the image. A person in a dark grey coat — the only non-red element — stands at the seventh door with one hand already raised, the knuckles about fifteen centimetres from the door, a white cloth-wrapped bundle in the other hand. The raised hand lowers, he crouches, sets the white bundle on the doorsill, stands, and walks back toward camera and out past it. The camera does not move and does not reframe; it ends holding on the empty red gallery with the single white bundle at the seventh door. Hard low afternoon sunlight running down the length of the gallery, the sun roughly aligned with the corridor axis and low behind camera, 3:1 with the shadow side lifted by bounce off the red walls; brush marks in the red paint and wood grain clearly visible, shadows dark red rather than black. Keep the same coat, bundle, door spacing and saturated single-hue palette. Avoid: desaturated color, mixed color temperature, neon, handheld shake, lens flare, other people, text, watermark, shallow depth of field.
-```
-
-配套参考：景别、焦段与覆盖几何见 [`../cinematic-language.md`](../cinematic-language.md)；调色与光比语言见 [`../lighting-and-color.md`](../lighting-and-color.md)；"人群糊成一团"的修复路径见 (not in vibe-studio)。
+配套参考：景别、焦段与覆盖几何见 [`../cinematic-language.md`](../cinematic-language.md)；调色与光比语言见 [`../lighting-and-color.md`](../lighting-and-color.md)。

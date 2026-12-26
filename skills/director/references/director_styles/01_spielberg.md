@@ -54,7 +54,7 @@ Shoot the face that sees before the thing that is seen; spectacle always arrives
 
 - 基础是柔和环境底光 + 一束可见硬光（窗、门缝、车灯、探照灯、投影机），硬光必须穿过薄雾或尘才看得见。
 - 温暖场景比 3:1；威胁场景拉到 8:1，做法是撤掉补光让暗面自己掉下去，不是关小主光——整体照度不变，观众始终看得清空间。饱和度是另一条轴，属于调色，不参与比值。
-- 每个光源在剧作里都有名字：不是"神秘光芒"，是"走廊尽头那盏没关的顶灯"。写进提示词的是名字，不是情绪。
+- 每个光源在剧作里都有名字：不是"神秘光芒"，是"走廊尽头那盏没关的顶灯"。写进计划的是名字，不是情绪。
 - 主色琥珀 + 灰蓝绿；每场只留一个高饱和色点（一件红衣、一盏白灯）承担注意力。
 - 比值的定义、光位命名与调色术语见 [lighting-and-color.md](../lighting-and-color.md)，此处只给本透镜的取值。
 
@@ -113,19 +113,15 @@ performance:
   register: 高可读性，观众 1 秒内能命名情绪；用肌肉指令而非形容词导戏
   blocking: 人物朝向或背离他想要的东西移动；摄影机守住空间地图
 aspect_bias: "1.85:1 / 16:9"
-ai_video:
-  clip_duration_s: "4-8"
-  prompt_bias: 每条 clip 只装一次看、一个摄影机行为、一个环境反应；反应镜头单独成条，先生成反应再生成揭示。
-  risk: 惊奇脸会退化成呆滞空瞪。对策是把表情写成可执行动作（眉毛抬起、嘴唇分开约 1 厘米、屏住呼吸），并在同一条里写清引发它的光变化。
-negative_prompt_adds: ["dutch angle", "handheld shake", "camera orbit", "slow motion", "extra background crowd", "modern screens or phones", "text or watermark", "flat even lighting"]
+avoid: ["dutch angle", "handheld shake", "camera orbit", "slow motion", "extra background crowd", "modern screens or phones", "text or watermark", "flat even lighting"]
 ```
 
 ## 可迁移拍摄清单
 
 1. 先写下主角的情感缺口（一句话），再写奇观是什么；顺序反了就重来。
 2. 给每个动作段落画一张空间地图，标出主角、危险、出口三点，任何镜头不得破坏这三点的相对位置。
-3. 把每个奇观拆成"反应镜头 1.5–3 秒 + 揭示镜头"两条，先生成反应那条。
-4. 给场景里每个光源起名字，并把名字写进提示词。
+3. 把每个奇观拆成"反应镜头 1.5–3 秒 + 揭示镜头"两条，先定反应那条。
+4. 给场景里每个光源起名字，并把名字写进分镜。
 5. 高潮拆成 3–5 个小目标，每个写一行"完成 → 新障碍"。
 6. 在最宏大的镜头之后立刻安排一个手部或物件特写，把规模拉回到人。
 7. 让音乐动机比情绪转折早 1–2 秒进入。
@@ -140,13 +136,3 @@ negative_prompt_adds: ["dutch angle", "handheld shake", "camera orbit", "slow mo
 调度：走廊长约 12 米，他从远端走进来。SH1 是贴地广角（21mm，机位高 0.35 米），一次给全三层纵深：前景是门缝漏到走廊地板上的那条暖光带，中景是他越走越近的鞋，背景是走廊尽头亮着的出口。他停在门前 0.6 米，把东西换到左手，右手抬到门锁高度。就在这时门缝下的暖光熄灭。他的手落下，退后一步，转身沿原路走回；摄影机不跟，让走廊纵深把他缩小。
 
 关键镜头 SH3 完整规格：中近景反应，135mm，眼平，机位锁定，架在他前方 3 米——135mm 在这个距离给到约 0.8 米宽的画幅（胸口以上），他身后 9 米的走廊被压平成一片暖色。柔顶光做底，门缝漏出的那条暖光是他脸上唯一的硬光；灯灭时他脸上少掉整整一档。观众先看到脸暗下去，1.5 秒后才切回 SH1 那个贴地广角——这时门缝里已经没有光。反应在前、揭示在后，顺序不能反。音乐动机在他抬手前 1.5 秒进入，在灯灭的那一帧停住。
-
-```text
-Medium close-up, 135mm, eye level, locked camera 3m in front of him; the warm corridor behind him compresses to a flat amber wash.
-The man begins facing the closed door, wrapped parcel held at chest height, right hand rising toward the lock.
-A thin warm light under the door goes out; his face loses one stop of light on that beat.
-His hand lowers, he takes one step back, breath held, then turns away from the door.
-Dust drifts in the ceiling lamp's beam. End on his profile as he starts walking back down the corridor.
-Maintain his face, brown coat, wrapped parcel, warm tungsten corridor light.
-Avoid: dutch angle, handheld shake, camera orbit, slow motion, extra people, text, watermark.
-```

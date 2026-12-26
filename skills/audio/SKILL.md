@@ -1,6 +1,6 @@
 ---
 name: audio
-description: "Build, mix, master and check sound for any project — video, games, podcasts, apps. A brief or timeline goes in (music by mood, ambience, SFX, Foley/footsteps, voice lines from recordings or TTS); you get one loudness-targeted mix with ducking, stems, lip-sync data, a QC report (clipping, true peak, LUFS, silence, sync offsets) and credits. Engines: builtin synthesis, earshot, sfxwright, eSpeak NG, any TTS CLI, Openverse. Works standalone or as vibe-video's soundtrack."
+description: "All sound for any project — video, games, podcasts, apps. A brief or timeline goes in (music by mood, ambience, SFX, Foley/footsteps, voice lines from recordings or TTS); you get one loudness-targeted mix with ducking, stems, lip-sync data, a QC report (clipping, true peak, LUFS, silence, sync offsets) and credits. Also single sound effects: planned, made from code recipes, varied, looped, checked, and cleared for commercial use with each file's source and licence kept. Use for \"add sound to this\", a soundtrack, a mix, a loudness target, 'I need a door creak', 'sound list for my game', 'footsteps on gravel', 'six variations of this hit', 'why does this loop click', 'can I use this Freesound file commercially', and first for any request to recreate a sound from a named film or a famous trademarked sound. Works on its own or as vibe-video's soundtrack. Engines: builtin synthesis, earshot, sfxwright, eSpeak NG, any TTS CLI, Openverse."
 ---
 
 # Audio
@@ -13,6 +13,14 @@ brief.json ─build_timeline.py─▶ timeline.json + assets/*.wav + lipsync/*.j
            ─check_audio.py──▶ PASS / FAIL report
            ─export_audio.py─▶ .m4a / .mp3 / .wav / into a video + .credits.txt
 ```
+
+## One sound or a whole mix
+
+| The user wants | Go to |
+|---|---|
+| Sound on a picture, a soundtrack, music, voices, a mix, a loudness target | the workflow below |
+| One effect made, found, varied, looped, repaired or cleared; a sound list for a game or a film | [the sound-effect guide](sfxwright/GUIDE.md) and its `sfxwright/scripts/sfx.py` |
+| A sound from a named film, or a famous sound mark | [rights](sfxwright/references/rights.md) first |
 
 ## Files
 
@@ -29,6 +37,7 @@ brief.json ─build_timeline.py─▶ timeline.json + assets/*.wav + lipsync/*.j
 | `scripts/tts_espeak.py`, `scripts/lipsync_envelope.py` | offline draft TTS (Thai and many more); loudness envelope per video frame for mouths |
 | `scripts/audiolib.py` | shared I/O, DSP, BS.1770 loudness, limiter, schema validation |
 | `examples/basic-mix.json`, `examples/voice-and-sfx.json` | a Shorts mix (music sections, city ambience, whoosh + impact, footsteps), and a Thai two-voice podcast intro with ducking |
+| `sfxwright/` | single sound effects: 22 code recipes, variation sets, loops, checks, rights and provenance ([guide](sfxwright/GUIDE.md)); the footsteps in a mix come from it |
 | `references/*.md` | music, sound-design, voice-tts, processing, mixing, synchronization (**the schema**), quality-control, licensing |
 
 ## Workflow
@@ -44,7 +53,7 @@ Targets (`target` or `mix.target`): `shorts`/`youtube`/`spotify` −14 LUFS, `po
 
 ## With vibe-video
 
-`render.py page.html out.mp4 --sfx --audio-skill <path to this skill> [--lines lines.json] [--target shorts]`. vibe-video sends its cues (shot cuts, whips, captions, VFX, footsteps, scene and mood) and receives the mastered, checked mix. The adapter is `from_vibe.py`; neither side imports the other.
+`render.py page.html out.mp4 --sfx --audio-skill <path to this skill> [--lines lines.json] [--target shorts]`. vibe-video sends its cues (shot cuts, whips, captions, VFX, footsteps, scene and mood) and receives the mastered, checked mix. The adapter is `from_vibe.py`; only plain cue data crosses. vibe-video in turn runs this skill's `moodloops.py`, `openverse.py`, `tts_espeak.py` and `lipsync_envelope.py`, so the plugin has one copy of each.
 
 ## Rules
 

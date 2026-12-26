@@ -19,8 +19,8 @@ role (scripts/sfxlib.py scan <folder> maps file names to roles once); roles with
 
 SFX engines (picked automatically, best first; --engine forces one):
   earshot    code-made SFX bank (pip install "earshot @ git+https://github.com/Leonxlnx/earshot") — whooshes, pops, hits, stings
-  sfxwright  procedural footsteps by surface (git clone https://github.com/m4bwav/sfxwright; set SFXWRIGHT=<path to sfx.py>
-             or keep the clone in ~/sfxwright) — also checks picture/sound sync: sfx.py avsync --video out.mp4
+  sfxwright  procedural footsteps by surface (the plugin's own skills/audio/sfxwright; SFXWRIGHT=<path to sfx.py> points to another copy)
+             — also checks picture/sound sync: sfx.py avsync --video out.mp4
   builtin    numpy synthesis in this file (always available)
 """
 import argparse, json, os, pathlib, sys
@@ -68,7 +68,7 @@ def bell(f, d, decay=2.6):   # struck bell: inharmonic partials that die at diff
     return body * np.minimum(1, tt / .003) * .7
 
 # ---------------- music ----------------
-music = np.zeros(N)
+music = np.zeros(N); moods = []
 credits = []
 def load_audio(path):
     import subprocess as sp
@@ -84,26 +84,10 @@ elif a.music and not a.no_music:
     music = m / (np.max(np.abs(m)) or 1) * .35 * a.music_vol
     credits.append('Music: ' + (a.music_credit or a.music))
 elif not a.no_music:
-    P = {'light': (96, [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], True),
-         'tense': (84, [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], True),
-         'sad':   (72, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], False)}[mood if mood in ('light', 'tense', 'sad') else 'light']
-    bpm, prog, drums = P; beat = 60 / bpm; bar = beat * 4
-    kick = note(55, .35, 14, (1,)) * np.linspace(1.6, .6, int(.35 * SR)) ** 2
-    hat = hp(rng.standard_normal(int(.05 * SR)), 7000) * np.exp(-np.arange(int(.05 * SR)) / SR * 90)
-    b = 0; tt0 = 0.0
-    while tt0 < dur:
-        ch = prog[b % len(prog)]
-        for m in ch: place(music, note(hz(m), bar * 1.05, 1.1, (1, .5, .2, .08)), tt0, .1)          # soft keys
-        place(music, note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), tt0, .22)                          # bass
-        place(music, note(hz(ch[0] - 24), beat * 1.8, 2.2, (1, .3)), tt0 + beat * 2, .18)
-        for k in range(8):                                                                               # little melody blips
-            if rng.random() < .35: place(music, note(hz(ch[k % len(ch)] + 12), beat * .6, 6, (1, .2)), tt0 + k * beat / 2, .045)
-        if drums:
-            for k in range(4):
-                if k in (0, 2): place(music, kick, tt0 + k * beat, .16)
-                place(music, hat, tt0 + k * beat + beat / 2, .18)
-        tt0 += bar; b += 1
-    music = lp(music, 6000) * a.music_vol
+    sys.path.append(str(pathlib.Path(__file__).resolve().parents[2] / 'audio/scripts'))   # one copy of the loops for the whole plugin
+    import moodloops                                                       # calm, tense, action, fun, sad, light, epic; a shot's own mood starts on its cut
+    moods = moodloops.runs(C.get('cues', []), mood, dur)
+    music = moodloops.bed(moods, N, rng, SR) * a.music_vol
 
 # ---------------- ambience ----------------
 amb = np.zeros(N); white = rng.standard_normal(N)
@@ -144,7 +128,7 @@ def read_wav(path):
     if sr != SR: x = resample_poly(x, SR, sr).astype(np.float32)
     return x
 have_earshot = a.engine in ('auto', 'earshot') and shutil.which('earshot')
-sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path(__file__).resolve().parents[2] / 'sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
+sfxw = os.environ.get('SFXWRIGHT') or next((str(p) for p in [pathlib.Path(__file__).resolve().parents[2] / 'audio/sfxwright/scripts/sfx.py', pathlib.Path.home() / 'sfxwright/skills/sfxwright/scripts/sfx.py',
         pathlib.Path('/home/claude/ext/sfxwright/skills/sfxwright/scripts/sfx.py')] if p.exists()), None)
 have_sfxw = a.engine in ('auto', 'sfxwright') and sfxw
 def earshot(sid, extra=()):
@@ -297,4 +281,5 @@ if lib and lib.used:
 pathlib.Path(a.out).with_suffix('.music-files.json').write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding='utf-8')
 if 'builtin' in used or (not rows and not a.music): credits.append('Other sound: vibe-video procedural synthesis')
 pathlib.Path(a.out).with_suffix('.credits.txt').write_text('\n'.join(credits) + '\n', encoding='utf-8')
-print(f'wrote {a.out}: {dur:.1f}s, mood={mood}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')
+said = ' > '.join(m for _, _, m in moods) if moods else mood
+print(f'wrote {a.out}: {dur:.1f}s, mood={said}, scene={scene}/{variant}, {len(cues)} cues, {len(events)} events, engines: {", ".join(sorted(used)) or "-"}')

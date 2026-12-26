@@ -1,8 +1,8 @@
 # Blocking and Staging
 
-Load this file when you reach Step 6 (Blocking & staging), when a scene puts two or more bodies in one space, when a shot row needs start/end positions, or when a generated clip contains correct-looking people doing nothing that means anything.
+Load this file when you reach Step 6 (Blocking & staging), when a scene puts two or more bodies in one space, when a shot row needs start/end positions, or when a clip holds correct-looking people doing nothing that means anything.
 
-Owns: staging geometry, proxemics, power blocking, entrances and exits, eyeline as an instruction to the audience, blocking notation, blocking-to-prompt translation. Shot size, angle, lens psychology, composition, and coverage geometry — the axis of action (180-degree rule), the 30-degree rule, screen direction, eyeline match — belong to [cinematic-language.md](cinematic-language.md).
+Owns: staging geometry, proxemics, power blocking, entrances and exits, eyeline as an instruction to the audience, blocking notation. Shot size, angle, lens psychology, composition, and coverage geometry — the axis of action (180-degree rule), the 30-degree rule, screen direction, eyeline match — belong to [cinematic-language.md](cinematic-language.md).
 
 All focal lengths here are 35 mm full-frame equivalent, matching [cinematic-language.md](cinematic-language.md), and each is paired with the camera distance it assumes: a focal length without a distance is not a frame.
 
@@ -12,11 +12,11 @@ All focal lengths here are 35 mm full-frame equivalent, matching [cinematic-lang
 2. Camera follows bodies. Pick the geometry first, then pick the position that reads it.
 3. A scene blocked well can be shot flat — one locked wide, no move — and still read.
 4. A scene blocked badly needs six shots to explain what one arrangement should have said in silence.
-5. For AI video this stops being taste and becomes economics: staging is the direction that survives generation best, because it lives in the keyframe rather than in the verbs of the text prompt.
+5. Blocking is numbers: metres, seconds, degrees. Written that way it goes straight into `kit.keys()` tracks, and changing the scene is changing a number.
 
 ## Proxemics: distance is dialogue
 
-Proxemics（人际距离）is the cheapest subtext generator on a set. Measure it in metres and write the number down.
+Proxemics（人际距离）is the cheapest source of subtext on a set. Measure it in metres and write the number down.
 
 | Zone | Distance | Reads as | Camera consequence |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Changing zone mid-scene is the loudest event in a blocked scene. Rules:
 - Opening one zone = withdrawal, refusal, fear, or a decision already made in private.
 - Crossing two zone boundaries in one move (public to personal, 4 m to 0.8 m) is a violence-level event. At most once per scene.
 - Whoever initiates the change is whoever wants something. Whoever refuses to restore the distance — does not step back, does not lean away — holds the power.
-- Always write the change as `2.4 m → 0.6 m over 4 s`, never as "moves closer". "Closer" is unfilmable and unpromptable.
+- Always write the change as `2.4 m → 0.6 m over 4 s`, never as "moves closer". "Closer" cannot be built.
 
 Worked: a nurse tells a patient's brother the outcome. Blocked as `nurse 3.2 m → 1.0 m over 5 s, brother does not move`, the scene is a professional taking responsibility. Blocked as `nurse holds 3.2 m, brother closes to 1.0 m`, the same words become a man demanding an answer. One number moved from one column to the other, and the scene changed sides.
 
@@ -55,7 +55,13 @@ Worked, one line — "You should have told me." Speaker seated, listener standin
 
 ## Staging pattern library
 
-Plan-view diagrams. Legend, used by every diagram below:
+Plan-view diagrams. Three things hold in the kit for all of them:
+
+- **Locked means locked.** A composed `shot:` re-frames its subject every frame, and its `side` is counted from where the subject faces, so it follows a walk and swings round with a turn. Where a pattern says locked, or the change of distance is the point, hold a `keys` or `cam`/`look` camera still.
+- **Bodies don't collide.** Positions are centre to centre and rigs pass through each other, walls and furniture without resistance. An adult is about 0.5 m across the shoulders; leave the gaps the notes give.
+- **Walks** are keyed `pos` with `ease: 'cruise'`, at 0.8-1.6 m/s for an adult, and a `yaw`.
+
+Legend, used by every diagram below:
 
 ```text
 [CAM]^ [CAM]v [CAM]< [CAM]>   camera position and the cardinal direction it looks
@@ -79,7 +85,6 @@ A'                            that character's END position after the move
 
 - Reads: two fixed positions, a sanctioned distance, a negotiation with rules. Nobody can invade; the furniture forbids it.
 - Camera: over the near shoulder, 25–35° off the table axis, 40–50 mm, at seated eye height (~1.2 m). Squaring off at 90° to the axis instead flattens it into a hearing between equals.
-- AI: high. Two seated bodies, zero translation. Animate breath, one hand on the table, a 30° head turn. This is the most reliable dialogue geometry available.
 
 ### 2. The approach
 
@@ -91,7 +96,7 @@ A'                            that character's END position after the move
 
 - Reads: want. The mover is the one who needs something. If B holds ground, B wins; if B retreats, A wins.
 - Camera: 90° to the axis of approach so the shrinking gap is the subject. 35 mm. Shoot down the axis instead and the distance change disappears entirely.
-- AI: medium. One mover, one direction, roughly one step per second. The 1.8 m drawn here is over the reliable ceiling for a single translation, so either start A at 1.5 m and close to 0.6 m, or split the approach across two clips; write B's hold as an explicit instruction either way.
+- In vibe-video: 1.8 m in 4 s is slower than a stroll: it reads as hesitation, and the feet slide at that speed, so keep them out of frame. For a plain walk give it about 2 s. B's hold is one key and no more.
 
 ### 3. The retreat
 
@@ -103,7 +108,7 @@ A'                            that character's END position after the move
 
 - Reads: the decision has already been made off-screen. Retreat while still facing forward is refusal; retreat while turning is fear.
 - Camera: 90° to the axis, same as the approach. Or hold on the one who stays and let the retreater shrink in the background — that version reads as loss rather than refusal.
-- AI: medium-high, and the cheaper of the two. The bodies end further apart than they started, so nothing merges and nothing occludes; the approach ends with two silhouettes converging, which is exactly where limbs fuse. In the background version the retreater also loses pixels as it goes, which is less identity to hold, not more.
+- In vibe-video: key A's `yaw`, since `'path'` would turn A round, and keep the feet out of frame: the walk cycle only steps forward.
 
 ### 4. The parallel walk
 
@@ -114,7 +119,7 @@ A'                            that character's END position after the move
 
 - Reads: alliance under motion. Two people who agree walk in step; disagreement shows as one drifting half a pace ahead.
 - Camera: leading frontal at 35–50 mm; or lock off 90° to the path and let them cross it; or follow from behind at 85 mm so they never seem to arrive.
-- AI: low in the leading version — two bodies and the camera all moving. Substitute the locked 90° cross, or the static behind-shot. Both keep the meaning and cost one reliable clip.
+- In vibe-video: a leading camera is a `keys` camera moving at the walkers' speed.
 
 ### 5. The orbit
 
@@ -128,7 +133,7 @@ A'                            that character's END position after the move
 
 - Reads: assessment, seduction, or interrogation. The orbiter is deciding something about the pivot.
 - Camera: beside A at the centre of the arc, panning with B; or locked at 6 o'clock so B crosses frame while A rotates in place. A locked camera goes blind at whichever clock position sits opposite it, and from 6 o'clock that is 12 — B passes dead behind A. Moving to 4 o'clock only shifts the blind spot to 10, still on B's path; for a 9-to-1 arc the only camera positions whose blind spot falls entirely outside it are 2 and 8 o'clock. Do not reach for 10 or 11 instead: their blind spots are clear, but B walks through them, and a camera standing on the mover's path is a collision you have to restage rather than an occlusion you can wait out.
-- AI: low. Orbit is the highest-drift camera move and a pivoting body compounds it. Substitute two static setups shot from the arc's start angle and end angle; the cut does the orbit.
+- In vibe-video: key B's arc through three or more points with `{ smooth: true }`, and A's `yaw` to follow. The `orbit` move turns the camera, not a character.
 
 ### 6. The wedge
 
@@ -140,7 +145,7 @@ A'                            that character's END position after the move
 
 - Reads: a pair becomes a triangle. Whoever takes the gap has ended the private thing that was happening in it.
 - Camera: frontal, symmetric, 35 mm from ~3 m, wide enough that the gap is visible *before* C claims it. The composition must have a hole in it for the beat to land. The moment C lands, A–B stops being the only line in the room — pick which axis governs the coverage by the three-or-more-bodies rule in [cinematic-language.md](cinematic-language.md) before you shoot any single.
-- AI: medium. C's arrival is an entrance — start with C's shoulder already at frame edge (see Entrances below) rather than conjuring a whole body.
+- In vibe-video: open the pair to about 1.4 m, or C's shoulders go through both of them.
 
 ### 7. The barrier
 
@@ -152,7 +157,6 @@ A'                            that character's END position after the move
 
 - Reads: the object is the third character and it is winning. Differs from the table opposition in asymmetry — one side has access, the other does not.
 - Camera: square-on so the barrier splits the frame; 50 mm from ~3 m holds about 2.2 m of frame width, which is both bodies plus the barrier. Go longer only if you can back off in proportion, or one of them leaves the frame.
-- AI: high for an opaque barrier — counter, fence rail, car door, headboard. Nobody passes through anything and the object is static geometry. Drop to medium for glass: reflections and what is visible through the pane are the least stable things in the frame, so either keep the glass dark and non-reflective or accept that the reflection will change between clips.
 
 ### 8. The threshold
 
@@ -165,7 +169,7 @@ A'                            that character's END position after the move
 
 - Reads: permission. Whoever has not crossed has not committed. The sill is the scene's question, made out of wood.
 - Camera: behind and past A's shoulder at 28–35 mm, A's eye height, so the doorframe frames B — frame-within-frame, see [cinematic-language.md](cinematic-language.md).
-- AI: high while nobody crosses; low the instant a body walks through the opening, because occlusion plus a lighting change is where identity dies. Cut at the sill.
+- In vibe-video: if A does go in, key the path through the middle of the doorway.
 
 ### 9. The wall
 
@@ -178,7 +182,6 @@ A'                            that character's END position after the move
 
 - Reads: refusal to be looked at. The audience wants the face and cannot have it; that wanting is the tension.
 - Camera: two honest choices. From behind B at 50 mm you get two backs and no faces at all — that is the point of the device. If you need B's face in the same frame, move round to about 90° off the axis and stand level with A, 40–50 mm: A becomes a three-quarter back in the near ground and B reads three-quarter front beyond. Do not go past A to the wall itself — from there you are in front of A and you get the face you were withholding. You cannot have A's back and B's face from behind B; the camera has to pick a side. Do not cut to A's face until A turns — the turn is your payoff.
-- AI: high in the behind-B version, structurally the most forgiving framing in this library, because there is no face anywhere in frame to hold consistent. Spend your longest clip here. The 90° version drops to medium: B's face is now on the hook for the whole duration.
 
 ### 10. The shrinking two-shot
 
@@ -190,7 +193,7 @@ A'                            that character's END position after the move
 
 - Reads: intensification with no help from the camera. The frame stays optically identical; what changes is that the negative space separating them has been spent.
 - Camera: locked, 40–50 mm, framed for the START distance. Do not reframe. At the end the pair sits as one mass in a frame built for two, and the leftover air at the edges is the device, not a mistake.
-- AI: medium. One mover, lateral, short distance, and B needs an explicit hold. Keep at least 0.3 m of visible gap at the end or the two silhouettes fuse into one body.
+- In vibe-video: 0.4 m centre to centre is chest to chest. Keep arms down, or stop at 0.5-0.6 m if a pose lifts them.
 
 ### 11. The reveal-by-turn
 
@@ -202,7 +205,7 @@ A'                            that character's END position after the move
 
 - Reads: the moment we are allowed to know. Cheap, ancient, and still works if the withholding was earned first.
 - Camera: locked, 50–85 mm, tight enough that the turn fills the frame. Never move the camera during a body rotation — the two rotations fight and the result reads as a mistake.
-- AI: medium at the 90° drawn here. A true 180°, back-of-head to full face, means the model invents a face it has never seen, and the invented face will not be your character. Where the tool exposes a first/last-frame slot, pin both ends and the problem goes away — see (not in vibe-studio).
+- In vibe-video: key the camera. A composed shot would circle with the turning body and hide the turn.
 
 ### 12. The ladder
 
@@ -216,7 +219,6 @@ A'                            that character's END position after the move
 - Reads: a hierarchy stated in one frame with no dialogue, and the arithmetic states it — at 1.2 m and 6.0 m the FG body is five times the BG body's frame height.
 - Camera: 24–35 mm at chest height, stopped down if you want all three planes legible. To invert the hierarchy — soft foreground head, sharp figure far away, saying the one who matters is the one who is distant — you have to give up deep focus: open up or go longer. You cannot have the inversion and deep focus in the same frame.
 - Long lenses collapse the ladder. An 85 mm forces you back to about 2.9 m to hold the same foreground framing, which takes the size ratio from 5:1 to under 3:1. Lens mechanics live in [cinematic-language.md](cinematic-language.md).
-- AI: high. Every body can be static; depth does all the work. Best story-value-per-clip geometry in the library. One caveat: the background face degrades first, so cast that position as a back, a silhouette, or someone whose likeness you do not need to hold.
 
 ### 13. The pin
 
@@ -229,7 +231,7 @@ A'                            that character's END position after the move
 
 - Reads: no options. Distinguish it from the approach: the approach is about want, the pin is about geometry that has already decided the outcome.
 - Camera: 60–70° off the wall plane at A's chin height, so the wall runs back into frame, A's three-quarter face sits against it, and B's back three-quarter fills the near ground. Square-on to the wall turns it into a plain backdrop and you lose the 0.2 m that makes it a pin. Parallel to the wall gives you both bodies in clean profile — legible, but it is a diagram of a pin rather than the experience of one, because neither face is available and nothing compresses toward the lens.
-- AI: medium-high. Static bodies in a tight space. The failure is limbs merging into the wall — keep 0.15–0.2 m of visible gap behind A in the keyframe.
+- In vibe-video: check a side view that A's back and heels are clear of the wall. A palm on the wall or on A is `rig.reach(hand, [x, y, z])` every frame; two bodies gripping each other is not worth trying.
 
 ### 14. The pass-through
 
@@ -241,37 +243,37 @@ A'                            that character's END position after the move
 
 - Reads: an interruption that changes nothing, or a hidden edit point. Functions as a natural wipe.
 - Camera: locked medium or wide on B; let A's body do the wiping. Following A throws away the device.
-- AI: medium. A single FG body crossing is easy motion, but it occludes B, and occlusion is where identity dies. Clear frame in ≤1.5 s and re-pin B's face in the next clip's keyframe — see [continuity-bible.md](continuity-bible.md).
+- In vibe-video: set `avoid: false` on a composed shot, or use a held camera. Otherwise the camera swings aside to keep B visible, which kills the wipe.
 
 ## Depth staging
 
 - Default read: nearer = larger = louder. FG dominates MG dominates BG. Every departure from this is a statement, so make sure you meant it.
 - The foreground filter. Shoot through a doorway, a curtain edge, a shoulder, a bottle, wire mesh. The FG object names the audience's relationship to the scene: eavesdropping, barred, complicit, protected. Keep it 0.3–0.8 m from the lens and let it fall soft; a sharp FG object becomes a subject instead of a filter.
 - Working distances on a 35 mm lens: FG at 0.8–1.2 m, MG at 2.5–3.5 m, BG at 6 m+. Deep staging wants 24–40 mm; see the ladder above for what a long lens costs you.
-- Depth substitutes for coverage. Inside one AI clip you cannot cut, but you can restage. Put A in FG and B in BG; have A lower their head 20°, and B — suddenly unobstructed — becomes the subject with no cut and nothing new invented. Depth change is the only editing available inside a single generation, and it survives generation far better than any camera move, because the model never has to render a body it has not already seen.
-- One clip, three beats, no cut: FG head fills the right third → FG head drops → BG figure stands. That is a shot-reverse-shot's worth of information for one generation.
+- The kit's `avoid` moves a composed camera out from behind anything that hides the subject. Set `avoid: false` when the foreground object is the point.
+- Depth substitutes for coverage. Put A in FG and B in BG; have A lower their head 20°, and B, suddenly unobstructed, becomes the subject with no cut. One shot, three beats: FG head fills the right third → FG head drops → BG figure stands. That is a shot-reverse-shot's worth of information in one held frame.
 
 ## Entrances and exits
 
 - This section covers what an entrance or exit *means* inside a scene. What an exit obliges the next shot to do — matching exit-right to enter-left, the neutral reset of a toward/away exit — is continuity geometry and lives in [cinematic-language.md](cinematic-language.md).
 - Frame-left entry moves the body rightward; frame-right entry moves it leftward. In left-to-right reading cultures, rightward reads as forward/continuation and leftward as return/resistance. This is a soft convention: its power comes almost entirely from staying consistent within one film, not from any inherent meaning.
 - Entering toward camera: the body grows, we are the destination, power accrues. Entering away from camera: the body shrinks, we are being left behind. Same physical action, opposite scene.
-- Exiting past camera — the body passes the lens and clears frame — is the strongest exit available: it breaks the plane and puts the character on our side of the world. For AI it is a trade, not a free win. The body scales up to fill the frame just before it clears, which is the most face it will ever ask a model to hold; but it also blurs and occludes as it goes, which makes the join into the next clip nearly free. Angle the exit path a few degrees off the lens axis so the face never arrives dead-centre at maximum size, and grade this exit medium, not high.
-- Ranked for AI reliability, safest first: out of frame laterally at constant scale; away from camera into depth; past the lens.
-- The empty-frame hold. Let the character clear the frame and hold the empty composition for 1.5–4 s. The frame becomes the subject; the audience keeps looking at where the person was. It is a device, not dead air, and it costs one cheap generation of a static plate with ambient motion (curtain, steam, dust, traffic). Using that same empty frame as a join between two clips is a cut decision and belongs to [editing-and-assembly.md](editing-and-assembly.md).
-- AI asymmetry you must plan around: exits are easy, entrances are hard. An entering body does not exist in the start frame, so the model invents it, and invented faces do not match your character. Substitution: begin with a sliver already in frame — a shoulder at the edge, a hand, a shadow across the floor, a reflection — so the "entrance" is a translation of something that already exists. Or make the entrance a new clip whose keyframe already shows the character mid-stride.
+- Exiting past camera — the body passes the lens and clears frame — is the strongest exit available: it breaks the plane and puts the character on our side of the world. The body fills the frame just before it clears, so it also hides the cut into the next shot. Angle the path a few degrees off the lens axis and 0.4 m or more to one side, or the camera ends up inside the body.
+- The empty-frame hold. Let the character clear the frame and hold the empty composition for 1.5–4 s (1–1.5 s in a vertical social clip). The frame becomes the subject; the audience keeps looking at where the person was. It is a device, not dead air, so something in it keeps moving: a curtain, steam, dust, traffic. Using that empty frame as the join between two shots is a cut decision and belongs to [editing-and-assembly.md](editing-and-assembly.md).
+- Start an entrance with a sliver of the body: a shoulder at the edge, a hand, a shadow across the floor, a reflection. The audience feels someone arrive before they see who.
+- In vibe-video: the body exists off screen too. Key it outside the frame and let it walk in at full speed, so it never starts from a standstill at the edge.
 
-Worked: the same woman leaves the same room, three ways. `Exits frame-right at constant scale, 2.0 s, camera holds 2 s on the empty chair` — she is gone and we are left with the room. `Walks upstage through the door and never turns back, 3.0 s` — she is gone and we were never worth turning for. `Crosses to the lens and clears frame-left, 1.5 s` — she is gone and she has taken us with her. Only the third one is expensive to generate, and only the third one gives the next clip a free seam.
+Worked: the same woman leaves the same room, three ways. `Exits frame-right at constant scale, 2.0 s, camera holds 2 s on the empty chair` — she is gone and we are left with the room. `Walks upstage through the door and never turns back, 3.0 s` — she is gone and we were never worth turning for. `Crosses to the lens and clears frame-left, 1.5 s` — she is gone and she has taken us with her.
 
 ## Eyeline and attention
 
 - Where a character looks is an instruction to the audience. They will look there roughly one beat later. An unmotivated eyeline is a lie the audience will try to honour and then resent.
-- The look-then-reveal structure: Shot 1 is the look — a face near a frame edge, eyeline pointed off-frame; Shot 2 is the thing, framed from roughly the looker's height and angle. Cost: two clips. Payoff: the audience builds the geography themselves and the model never has to render two subjects in one frame.
+- The look-then-reveal structure: Shot 1 is the look — a face near a frame edge, eyeline pointed off-frame; Shot 2 is the thing, framed from roughly the looker's height and angle. The audience builds the geography themselves.
 - False eyeline as tension: point the look off-frame at nothing and either never pay it off, or pay it off somewhere else. Hold the look 1.5–3 s past comfortable. Use once; twice teaches the audience to stop believing you.
-- Height rule: generate the reverse at a camera height matching the looker's eye height, or the two clips will not read as the same room. A seated person's view of a stander is a low angle; render that reverse from standing eye level and the geometry lies — most obviously in interrogation and bedside scenes. Keep the metre value in the shot plan for yourself, but put the *consequence* in the prompt ("the camera sits below his shoulder line and the ceiling is visible behind him"), because models honour visible geometry far more reliably than numbers. Height ladder in [cinematic-language.md](cinematic-language.md).
+- Height rule: put the reverse camera at the looker's eye height, or the two shots will not read as the same room. A seated person's view of a stander is a low angle; shoot that reverse from standing eye level and the geometry lies — most obviously in interrogation and bedside scenes. Write the metres in the shot plan; `height` on a composed shot fixes the camera there. Height ladder in [cinematic-language.md](cinematic-language.md).
 - For the axis of action (180-degree rule) and eyeline-match continuity across cuts, see [cinematic-language.md](cinematic-language.md) — including its rule for three or more bodies, which is what any wedge, ladder or three-way notation line staged here inherits the moment a third body arrives.
 
-Worked, two clips: (1) MCU, a woman at the right edge of frame, eyes pointed off frame-left and slightly down, held 2 s past comfortable, one blink; (2) locked wide from her eye height, angled frame-left, of a kitchen table with two mugs on it and only one of them steaming. Neither clip contains two people, neither asks the model to invent anything, and between them the audience has built a room, a relationship, and an absence.
+Worked, two shots: (1) MCU, a woman at the right edge of frame, eyes pointed off frame-left and slightly down, held 2 s past comfortable, one blink; (2) locked wide from her eye height, angled frame-left, of a kitchen table with two mugs on it and only one of them steaming. Neither shot contains two people, and between them the audience has built a room, a relationship, and an absence.
 
 ## Blocking notation
 
@@ -286,7 +288,7 @@ FACING     :tC   toward camera        :aC   away from camera
            :pL   profile, facing frame-left      :pR   profile, facing frame-right
            :3qL  three-quarter toward frame-left :3qR  three-quarter toward frame-right
 GRAMMAR    <NAME> @<start> --[verb, distance, duration]--> @<end>
-           chain arrows for a two-verb move; each arrow is one clip's worth of risk
+           chain arrows for a two-verb move; each arrow is one key
 HOLD       <NAME> @<pos> (hold)       does not move, does not turn
            (hold at <anchor>)         pins the hold to a named anchor
 JOIN       characters and objects separated by |
@@ -323,7 +325,7 @@ MAYA @FL/FG:aC (hold) | RAY @CL/MG:tC --[lowers head 25°, 1.5s]--> @CL/MG:tC | 
 ```
 
 - Camera: locked, 35 mm, at Ray's seated eye height (~1.2 m), so Maya's shoulder towers in the near left third. Height differential and foreground dominance stacked, with nobody crossing the floor.
-- Prompt: `Locked camera at the seated man's eye height, so the standing woman is seen from below her shoulder line. Her back and shoulder fill the near left third of the frame, dark and unmoving; the seated man is centred in the midground facing the lens, hands on his knees. She does not move and does not turn. He holds her gaze for two seconds, then lowers his head about twenty-five degrees over a second and a half and his eyes drop to the floor. Dust drifts in the window light behind him. End on the same composition, her shoulder still filling the left third, his head lowered. Same faces, same clothes, same room, same light. No hand contact, no camera move, nobody standing up, nobody leaving frame.`
+- Builds as: one `keys` camera held still, Maya with one key, Ray `sit` and his head going down from 2.0 s. End on the same composition, her shoulder still filling the left third.
 
 Version B — The Level. Maya crosses and surrenders her height; the news becomes shared grief.
 
@@ -332,8 +334,8 @@ RAY @CL/MG:tC (hold) | MAYA @FR/MG:pL --[crosses left, 1.0m, 2.0s]--> @CL/MG:pL 
 ```
 
 - Camera: locked, 50 mm from ~3 m, at Ray's seated eye height. Starts as a gap and ends as a pair — a shrinking two-shot performed by the actors, not the lens.
-- Prompt: `Locked camera at the seated man's eye height, both people in frame throughout. He is centred and still, facing the lens, hands on his knees. The standing woman is at the right of frame; she crosses about a metre toward him over two seconds, then lowers herself onto one knee beside his chair over another second and a half, until their heads are level. He does not move; his gaze follows her down. Her coat settles as she kneels. End with both heads at the same height, about twenty centimetres apart, still looking at each other. Same faces, same clothes, same room, same light. No hand contact, no camera move, nobody standing up again.`
-- Reliability: this is the expensive one — a cross and a level change chained inside one clip, and the notation shows it as two arrows. If it drifts, split at the moment her knee touches the floor and let the cut do the descent.
+- Reads because he does not move: his gaze follows her down, and it ends with both heads level, about half a metre apart. Nobody touches.
+- In vibe-video: there is no kneeling pose. Build it by setting the hip and knee joints after `pose()`, or have her take a low stool beside him with `sit`. Either way, a cut at the moment she starts down can carry the descent.
 
 Version C — The Threshold. Maya never crosses the sill; the news is a delivery, and Ray is left holding it.
 
@@ -342,6 +344,6 @@ MAYA @FL/FG:3qR (hold at sill) | door @FL/FG | RAY @CL/BG:tC --[turns head 40° 
 ```
 
 - Camera: locked, 28 mm, standing eye height, deep focus from inside the room, so Maya is a near silhouette in the doorway and Ray is small and deep. The ladder used straight — nearest is largest is loudest — and the irony is the payload: the loudest position in the frame belongs to the person who is leaving.
-- Prompt: `Locked wide camera inside a room, deep focus, standing eye height. A woman stands in the open doorway at the left edge of frame, close to the lens, backlit from the hallway and mostly dark, three-quarters turned toward the room; she does not step in. A man sits far back in the centre of the room, small in frame, facing the lens. He turns his head about forty degrees toward the doorway on the left of frame over a second and a half and holds it there. She keeps her eyes down. Curtain fabric moves slightly in the draught from the open door. End with him looking at her and her looking at the floor, the doorway still between them. Same faces, same clothes, same room, same light. Nobody crosses the doorway, no camera move, no extra people.`
+- Backlight Maya from the hallway and let a curtain move in the draught. End on him looking at her, her looking at the floor, and the doorway still between them.
 
 The read, side by side: A is a verdict and assigns blame; B is shared grief and forgives; C is abandonment and confesses cowardice. Same words, three films, one variable — geometry.

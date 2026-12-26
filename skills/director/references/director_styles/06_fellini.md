@@ -63,7 +63,7 @@ The strangeness lives on real bodies — faces, flesh, costume, posture — and 
 - ASL 6–14 秒，切点由音乐乐句决定而不是由动作决定；一个乐句结束才切。
 - 允许"离题"镜头（一个与情节无关的人做一件无关的事）占段落 15–25%，它们承担世界的密度。
 - 场景之间用意象、音乐或欲望连接，不用因果：同一顶帽子、同一段旋律、同一个手势。
-- 结尾段落把 ASL 拉长到 15–30 秒，让队列在一个镜头里走完；生成端拆成 2–3 段，接点放在前景有人整幅穿过的那几帧（工具若提供续写/延长入口就直接用它）。
+- 结尾段落把 ASL 拉长到 15–30 秒，让队列在一个镜头里走完。
 
 ## 声音与音乐
 
@@ -114,11 +114,7 @@ performance:
   register: 夸张、怪诞、可笑又可怜；选角标准是"一张脸能说完一个故事"
   blocking: 主角站着不动被环绕，人群绕他运动；群众演员每人有一句话身份与一个正在做的动作
 aspect_bias: "1.85:1；黑白段落可用 1.37:1"   # 9:16 交付时的构图改写见「镜头语言」末条
-ai_video:
-  clip_duration_s: "6-12"
-  prompt_bias: 先写人群的行为清单（谁在做什么），再写摄影机；把"持续有人从画面边缘进出"写成硬要求，把音乐节拍写进动作描述（walking on the beat of a waltz）。
-  risk: 模型会把人群做成对称、同步、面目模糊的背景板，怪异感消失。对策是点名 3-5 个具体人物及其各自动作与服装，并写 no two people doing the same thing、faces distinct and exaggerated。
-negative_prompt_adds: ["symmetrical composition", "synchronised crowd", "blurred faceless background people", "shallow depth of field", "long-lens compression", "cold desaturated palette", "text or watermark", "empty space"]
+avoid: ["symmetrical composition", "synchronised crowd", "blurred faceless background people", "shallow depth of field", "long-lens compression", "cold desaturated palette", "text or watermark", "empty space"]
 ```
 
 ## 可迁移拍摄清单
@@ -141,15 +137,3 @@ negative_prompt_adds: ["symmetrical composition", "synchronised crowd", "blurred
 调度：走廊不空。他到门前停住，之后每 3 秒就有一个人经过：一个抱着一摞折叠椅的瘦高男人、一个端着一整锅汤边走边尝的女人、两个追逐的孩子、一个拎着小号回家的乐手、最后是四个抬着一张长桌的邻居——桌子横过整个画面，把门完全挡住 2 秒。桌子过去后，门还在，他的手已经放下了。乐手在楼下开始吹一段圆舞曲，他跟着节拍不自觉地换了脚，然后加入人流的方向走了。
 
 关键镜头 SH3 完整规格：中景跟移转摇摄，32mm，眼平 1.6 米，摄影机以 0.5 m/s 从画左向画右游动，最后交接给乐手的脸。走廊有做饭的雾，两侧高窗把雾切成一道道侧逆光的光带（每有人穿过一道，他的轮廓就闪一下），比 4:1，阴影里仍能看清墙上的旧海报。服装色：酒红外套、金色围裙、天蓝童装、纯白桌布。音乐是楼下的小号圆舞曲，全程不停。
-
-```text
-32mm, eye level at 1.6m, camera drifting left to right through a crowded apartment corridor at walking pace, never settling.
-A man stands still at a closed door holding a cloth-wrapped parcel — the only motionless figure.
-Around him, each on the beat of a waltz played on a trumpet downstairs: a tall thin man carrying a stack of folding chairs,
-a woman in a gold apron tasting soup from a pot, two children chasing past the lens in the foreground,
-and finally four neighbours carrying a long table that crosses the whole frame and hides the door for two seconds.
-When the table clears, his hand is already down. He shifts his feet to the beat and turns to follow the crowd.
-Cooking haze cut into bands by high side windows; each figure flares as it crosses a band; 4:1, detail retained in the shadows. Costume colours: wine red, gold, sky blue, white.
-End with the camera handing off to the trumpet player's face at frame right.
-Avoid: symmetrical composition, synchronised crowd, faceless blurred extras, shallow depth of field, text, watermark.
-```

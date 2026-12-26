@@ -1,4 +1,0 @@
-interface:
-  display_name: "Cinematic Universe"
-  short_description: "Plan connected episodes, characters and clue payoffs"
-  default_prompt: "Use $cinematic-universe to map the next story arc and check continuity."

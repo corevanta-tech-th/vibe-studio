@@ -2,9 +2,9 @@
 
 Every style module in this directory directs the **same** control scene, so the twenty files can be read as twenty answers to one question. This file lines eight of them up side by side.
 
-Read it to feel what a style overlay actually changes — blocking, shot count, lens, light, palette, sound, and the prompt that comes out the other end — and what it does not: the dramatic situation, the continuity discipline, and the requirement that every shot earn its place.
+Read it to see what a style overlay changes (blocking, shot count, lens, light, palette, sound) and what it does not: the dramatic situation, the continuity, and the rule that every shot earns its place.
 
-Load it at Step 4 (style lens selection) when the user names two directors and one has to be chosen, or when someone asks what "in the style of X" concretely buys. Every number below is quoted from the named module's `风格参数` block or its worked example; when the two disagree, the module wins and this file is stale.
+Load it at step 4 (style lens) when the user names two directors and one has to be chosen, or when someone asks what "in the style of X" concretely buys. Every number below is quoted from the named module's `风格参数` block or its worked example; when the two disagree, the module wins and this file is stale. The shot lengths are for longer pieces; a vertical short keeps the shot length in [genre-playbooks.md](../genre-playbooks.md#how-to-use-a-playbook), with a longer hold only on purpose.
 
 > Usage rule: these treatments describe high-level methods only. None copies specific shots, dialogue, characters, or plots from any real film. Use them as lenses for original work.
 
@@ -17,7 +17,7 @@ Shared across all eight treatments:
 - Same character, same object, same door, same corridor.
 - Same dramatic question: what is it about this door that they cannot face?
 - Same continuity anchors: face, coat, the wrapped object, the door, the corridor geometry.
-- Same target: a generatable AI video sequence, not a live-action shoot.
+- Same target: a clip built in code, not a live-action shoot.
 
 Everything else is the lens.
 
@@ -36,59 +36,59 @@ The scene's pivot is one gesture: **the hand rises toward the door and comes bac
 | [Michael Mann](19_michael_mann.md) | He does not hesitate. He checks his watch, finishes the calculation, and does not knock. | 25mm locked, 22 m away on a 14th-floor open walkway; he is 8% of frame height |
 | [Coen Brothers](20_coen_brothers.md) | He completes the gesture, sets the parcel down squarely — and it falls over. He rights it. It falls again. | Dead-frontal locked, one-point perspective, door exactly centred, ceiling and floor both in frame |
 
-Eight readings of one gesture: withheld information, ritual repetition, interior weather, deflection, geography, mass and color, professional calculation, and physical comedy. None of them is "add cinematic motion."
+Eight readings of one gesture: withheld information, ritual repetition, interior weather, deflection, geography, mass and color, professional calculation, and physical comedy.
 
 ## The treatments
 
-Each block gives the defining decision, the resulting structure, and the clause that makes the finished prompt unmistakably that lens. Full worked examples, shot specs, and complete prompts live in each module.
+Each block gives the defining decision, the structure that follows, and the one thing in the picture that marks the lens. Full worked examples and shot specs live in each module.
 
 ### Spielberg — reaction before revelation
 
 The defining decision is **order**. We see his face lose light before we see why. The corridor is staged three layers deep (warm light leaking under the door in foreground, his approaching shoes in midground, a lit exit at the far end) so the audience always knows the geography. Music enters 1.5 seconds before the hand rises and stops on the frame the light dies. Four shots, ASL 5–9 seconds in the emotional register.
 
-Prompt signature: `A thin warm light under the door goes out; his face loses one stop of light on that beat.`
+Signature: A thin warm light under the door goes out, and on that beat his face loses one stop of light.
 
 ### Kubrick — the geometry outranks the person
 
 The defining decision is **symmetry as pressure**. A 14 m corridor, the door dead centre, the vanishing point on the door seam, the camera locked for 24 seconds. The gesture is performed twice with identical timing — the audience finds the difference themselves. A single saturated block of red on the floor is the only high-saturation object. ASL 12–40 seconds; one composition carries the whole beat.
 
-Prompt signature: `constant speed, no ease-in, no ease-out, no reframing.`
+Signature: He walks the centre axis at constant speed, with no ease in or out, and the frame never adjusts to him.
 
 ### Bergman — the corridor stops existing
 
-The defining decision is **elimination, then a second face**. Cut the geography, cut the object below frame, cut everything of the door except the small glass panel — which carries his own frontal reflection looking back at him, so the scrutiny needs no second actor. A single hard key at 90° camera-left, 6:1, background near-black. The register is 5–8 shots for a four-minute scene at 20–90 seconds each; here it is one 22-second hold, cut in generation at the frame his hand stops. The hesitation is not staged, it is waited out.
+The defining decision is **elimination, then a second face**. Cut the geography, cut the object below frame, cut everything of the door except the small glass panel — which carries his own frontal reflection looking back at him, so the scrutiny needs no second actor. A single hard key at 90° camera-left, 6:1, background near-black. The register is 5–8 shots for a four-minute scene at 20–90 seconds each; here it is one 22-second hold that ends on the frame his hand stops. The hesitation is not staged, it is waited out.
 
-Prompt signature: `Focus shifts once from the real face to the reflection over 1.5 seconds and stays there.`
+Signature: Focus shifts once, from the real face to the reflection, over 1.5 seconds, and stays there.
 
 ### Wong Kar-wai — he stops at the wrong door
 
 The defining decision is **1.2 metres**. He never stands in front of the door he came for; he stops at the one next to it, and that gap is the subject. Shot through a stairwell railing whose two vertical bars crop his face, tungsten on one cheek and green neon on the back of his neck at 8:1, with cooking smoke making the beams visible. Four shots in 12 seconds, ASL 3 seconds — and exactly one step-printed hold.
 
-Prompt signature: `the exchange is step-printed — long-shutter trails and a repeated-frame stutter, not smooth slow motion — while the background stays at normal speed.`
+Signature: The hand-to-hand exchange is step-printed, with long trails and a repeated-frame stutter instead of smooth slow motion, while the background keeps normal speed.
 
 ### Bi Gan — hesitation becomes a route
 
-The defining decision is **replacing the pause with a path**. He walks past the door, stands at the window, comes back, hangs the bag on the handle, and goes down the stairs. The camera never follows him out; it drifts on to the window and holds on the rain. One 48-second take, generated as three chained clips whose seams sit on a corner and a stillness, so the joins read as passages rather than cuts.
+The defining decision is **replacing the pause with a path**. He walks past the door, stands at the window, comes back, hangs the bag on the handle, and goes down the stairs. The camera never follows him out; it drifts on to the window and holds on the rain. It is one continuous 48-second shot on one camera path, with no cut.
 
-Prompt signature: `the camera does not follow him — it keeps drifting forward past the door toward the window.`
+Signature: The camera does not follow him; it keeps drifting forward past the door toward the window.
 
 ### Zhang Yimou — the corridor becomes a pattern
 
 The defining decision is **turning the set into countable units**. Twenty identical doors, identical red frames, evenly spaced to the vanishing point; red occupies about 70% of the image and he is the only thing in it that is not red. Low afternoon sun runs down the gallery axis, 3:1, shadows dark red rather than black. It ends on a 90° overhead: a red grid with one white point in it.
 
-Prompt signature: `the red occupies about 70% of the image; a person in a dark grey coat — the only non-red element.`
+Signature: Red fills about 70% of the image, and a person in a dark grey coat is the only thing in it that is not red.
 
 ### Michael Mann — the city is the other character
 
 The defining decision is **moving the corridor outdoors and 14 floors up**, which buys a horizon, municipal light, and distance in one move. He is 8% of frame height at 22 m on a 25mm lens. Three light sources at three colour temperatures share the frame uncorrected — mercury-vapour overhead, sodium from below, office LED hundreds of metres out — and none of them is fixed in the grade. His face is two stops under the city and unreadable, which is the point: we read posture, not expression.
 
-Prompt signature: `no unified white balance… his face is about two stops under the city and largely unreadable.`
+Signature: The colour temperatures are never evened out, and his face sits about two stops under the city, largely unreadable.
 
 ### Coen Brothers — the parcel wins
 
 The defining decision is **letting an object overrule the character**. He makes his moral decision, sets the parcel down, and physics reverses it. He rights it. It falls again. No sound effect, no reaction shot, no cut — the joke is the symmetry holding while the parcel refuses to. Overhead fluorescent as the only source, unflattering top light with shadow in both eye sockets, and a neutral face throughout.
 
-Prompt signature: `His expression is completely neutral throughout — no smile, no eyebrow movement, no reaction.`
+Signature: His expression stays completely neutral throughout: no smile, no eyebrow movement, no reaction.
 
 ## What changed
 
@@ -103,9 +103,8 @@ Prompt signature: `His expression is completely neutral throughout — no smile,
 | Subject size in frame | MCU | full figure, small | two faces, edges touching | cropped by foreground | medium follow | small, single unit | 8% of frame height | full figure, centred |
 | Sound lead | melodic motif | one continuous piece | breath and a distant clock | pop song + VO | rain, tape, dialect | cloth and massed footsteps | traffic and transformer hum | fluorescent ballast hum |
 | Where the meaning sits | in the reveal order | in the repetition | in the duration | in the 1.2 m gap | in the route | in the color mass | in the distance | in the object |
-| Clip budget (s) | 4–8 | 8–12 | 8–15 | 4–8 | 10–20 | 3–6 | 3–6 | 3–6 |
 
-The continuity anchors — face, coat, object, door, corridor — are identical in all eight. So is the discipline: one primary action per clip, one dominant camera behaviour, an explicit end state, invariants repeated verbatim, negatives matched to that shot's real risk. The lens decides everything else.
+The continuity anchors — face, coat, object, door, corridor — are identical in all eight. So is the discipline: one primary action per shot, one dominant camera behaviour, an explicit end state, the same invariants in every shot. The lens decides everything else.
 
 ## Choosing a lens
 
@@ -127,14 +126,3 @@ Work backwards from what the scene is actually about, not from which director yo
 | A structure the audience has to solve while it runs | Nolan |
 
 Two rules. **One lens at a time** — mixing produces incoherence, not fusion. And a lens is a starting position, not a cage: the module gives you the defaults, the scene tells you which one to break.
-
-## Try it yourself
-
-Take any two treatments above, open the matching modules, copy their finished prompts, and generate both from the same neutral keyframe. Use (not in vibe-studio) to reshape the prompt for your tool's control surface. The difference should be visible in the first second.
-
-If it is not, the cause is usually one of these:
-
-- **The keyframe already carries a lens.** A still generated with a style baked in will fight every motion prompt. Start from a neutral frame — see (not in vibe-studio).
-- **The tool ignores camera instructions.** Check whether it exposes camera control at all before blaming the prompt; route by control surface, not by hope.
-- **Two lenses in one prompt.** Pick one.
-- **The lens was named but not applied.** If the output does not violate the other seven modules' parameter blocks, no overlay actually took effect.

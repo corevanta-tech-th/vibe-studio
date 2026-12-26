@@ -216,7 +216,21 @@ Caption entries in `SHOTS[].caps` can be a string (narration, nobody talks) or `
 
 `dof({ amount, focus })` — depth of field override for the whole clip (`amount` 0..1, `focus` rig name | `[x,y,z]` | distance; `null` clears). Without it each shot focuses on its `look` target at the style's `dof` strength; shots can set `focus` / `dof` themselves. Gather blur in the post pass: sharp subject edges, no halo, skipped in pixel styles.
 
-## Extending (add to kit.js, same patterns)
+## Extending in the page
+
+New things live in the clip's own page, so the clip builds the same on every computer and after every update.
+
+```js
+// a style: start from the nearest one, then kit.applyStyle('dusk')
+kit.STYLES.dusk = { ...kit.STYLES.real, label: 'DUSK', sat: .95, shTint: [.8, .85, 1.15] };
+// a pose: the nearest one, then turn the joints, in frameAt after rig.act() / rig.pose()
+hero.act(T, [[0, 'idle']]); hero.L.arm.sh.rotation.x = -1.2; hero.L.arm.el.rotation.x = -1.4;
+// a part or a prop: kit.parts.proto('crate', c => { … }) set down with b.use(…) in PLACE ("Building parts" above)
+```
+
+Joints: `hips`, `torso`, `headPivot`, `L`/`R` `.arm.sh` (shoulder), `.arm.el` (elbow), `.leg.hp` (hip), `.leg.kn` (knee). A pose resets them all, so set yours after it, every frame.
+
+## Extending the kit (only in a clone of the repository, when the task is to change Vibe Studio itself)
 
 - **Place**: not in the kit. It belongs to its clip's page (references/scenes.md). A part that is useful anywhere goes into `assets/sets/00-parts.js`.
 - **Prop**: add to `props`, build into `world`, return a group with a `.set()` if it animates.

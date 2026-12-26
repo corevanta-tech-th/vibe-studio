@@ -128,13 +128,13 @@ The sound itself is built by the `audio` skill (or `render.py --sfx` in `vibe-vi
 - **One subject per frame,** placed on a third or dead centre on purpose, with room in the direction it faces or moves.
 - **Clear silhouette:** fill the subject with black in your mind. Is the pose still readable?
 - **Lead the eye:** lines, light and the foreground frame all point at the subject.
-- **Phone-safe:** on a vertical video keep the subject and all text inside the middle 80% of the width and away from the top 12% and bottom 20%, where apps put their buttons.
+- **Phone-safe:** on a vertical video keep the subject and all text out of the zones where apps put their buttons: of 1080×1920, 108 px at the top, 320 px at the bottom, 120 px on the right and 60 px on the left. The same zones are drawn by `?guides=1` on a vibe-video page (its `references/camera.md` has the other aspects).
 - **Shot sizes:** wide (where we are), medium (what is happening), close (what matters). Change size when you cut; cutting between two similar sizes looks like a mistake.
 
 ## 9. The shot list
 
 - **One idea per shot.** If a shot needs "and then", it is two shots.
-- **Length:** 1.5 to 4 seconds for most shots. A short piece (under 8 seconds) can be one shot with one camera move.
+- **Length:** 1.5 to 3 seconds for most shots, up to 4 for a quiet one or a held peak. A short piece (under 8 seconds) can be one shot with one camera move.
 - **Cut on action or on a hit,** not in a pause.
 - **Start late, end early:** begin a shot when the action is about to happen, leave when it has landed and held a beat.
 - **The first second must read.** Open on the subject, lit, already alive. No slow fade from black.

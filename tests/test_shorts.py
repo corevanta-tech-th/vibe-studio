@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / 'skills'
@@ -128,6 +128,47 @@ class Pace(unittest.TestCase):
         r = pace.check(GOOD_PAGE)
         self.assertNotIn('HOOK', {f['kind'] for f in r['findings'] if f['level'] in ('FAIL', 'WARN')})
         self.assertNotIn('PAYOFF', {f['kind'] for f in r['findings']})
+
+    def test_times_kept_in_constants_are_read(self):
+        page = """
+        // const HIT = 99, it's only a note
+        const DUR = 9, CUT = [0, 2.2, 4.6];
+        const HIT = CUT[1]
+          + .4, T = { peak: 1 + 1.5 };
+        const SHOTS = [
+          { t: [CUT[0], CUT[1]], shot: { size: 'MCU' }, caps: ['เงินเดือนเพิ่งเข้า'] },
+          { t: [CUT[1], CUT[2]], keys: { t: 3 }, caps: ['เปิดแอป'] },
+          { t: [CUT[2], DUR], fadeOut: DUR - 8.5, caps: ['เหลือ 0'] },
+        ];
+        kit.impact({ t: HIT, beat: 'hit' });
+        kit.impact({ at: [0, 0, 0], t: T.peak, beat: 'climax' });
+        """
+        self.assertEqual([(s['start'], s['end']) for s in clipread.shots(page)], [(0, 2.2), (2.2, 4.6), (4.6, 9)])
+        self.assertEqual(clipread.shots(page)[-1]['fade_out'], .5)
+        self.assertEqual([c['t'] for c in clipread.cues(page)], [2.5, 2.6])
+        r = pace.check(page)
+        self.assertEqual(r['duration'], 9)
+        self.assertTrue([f for f in r['findings'] if f['kind'] == 'PAYOFF' and '2.5 s' in f['msg']], r['findings'])
+        self.assertFalse([f for f in r['findings'] if f['kind'] == 'PAGE'])
+
+    def test_times_that_cannot_be_read_are_named(self):
+        page = """
+        let beat = 0; beat += 2;
+        const HIT = later(4), t = 5;
+        const SHOTS = [{ t: [0, 2], caps: ['หนึ่ง'] }, { t: [2, beat], caps: ['สอง'] }, { t: [4, 6], caps: ['สาม'] }];
+        for (const t of [1, 3]) kit.mark('!', { t });
+        kit.impact({ t: HIT, beat: 'climax' });
+        """
+        r = pace.check(page)
+        self.assertEqual(r['shots'], 2)
+        found = [(f['level'], f['msg']) for f in r['findings'] if f['kind'] == 'PAGE']
+        self.assertEqual([level for level, _ in found], ['FAIL', 'WARN', 'NOTE'])
+        self.assertIn('shot 2 (t: [2, beat])', found[0][1])
+        self.assertIn('climax was not checked', found[1][1])
+        said = io.StringIO()
+        with redirect_stderr(said):
+            clipread.say_unread(page)
+        self.assertIn('[2, beat]', said.getvalue())
 
     def test_parser_reads_shots(self):
         s = clipread.shots(GOOD_PAGE)

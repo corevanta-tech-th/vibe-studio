@@ -1,7 +1,7 @@
 {
   "name": "vibe-studio",
-  "version": "0.13.0",
-  "description": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation.",
+  "version": "0.15.0",
+  "description": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded or code-made SFX, voices, mix), animation-director (logo, 2D and Blender animation) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation.",
   "author": {
     "name": "ManaphatDev"
   },
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Vibe Studio by ManaphatDev",
     "shortDescription": "3D stories, automatic mood music and recorded SFX by ManaphatDev",
-    "longDescription": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded SFX, voices, mix), sfxwright (planned, code-made sound effects with provenance) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation.",
+    "longDescription": "Vibe Studio by ManaphatDev. Make short 3D story clips in code: director (beats, staging, shot list, 20 director styles), vibe-video (realistic Three.js clips with film cameras and weighted motion), audio (music per shot, ambience, recorded or code-made SFX, voices, mix), animation-director (logo, 2D and Blender animation) and shorts (hook and pace check, title, cover, Instagram caption check, retention and niche research). No AI image or video generation.",
     "developerName": "ManaphatDev"
   }
 }

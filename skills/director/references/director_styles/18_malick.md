@@ -117,11 +117,7 @@ performance:
   register: "不给情绪指令，给情境与一个物理任务，然后长时间拍"
   blocking: "并肩走、绕圈、一前一后；很少静止面对彼此，对峙用背影和距离表达"
 aspect_bias: "2.39:1 / 1.85:1"
-ai_video:
-  clip_duration_s: "3-5"
-  prompt_bias: "一条 clip 只装一个手势、一个持续漂移的运动、一个在动的自然元素；永远不装情节动作。"
-  risk: "模型会把 handheld 做成抖动、把 magic hour 做成橙色滤镜。缓解：把漂移写成一条路径（'像被一个走路的人抱着，缓慢向右并略微上升'），把光写成物理事实（'太阳刚在地平线上方、在她身后，直射进镜头；她的脸只被天空照亮'）。"
-negative_prompt_adds: ["locked tripod", "symmetrical composition", "orange colour-grade filter", "hard shadows", "studio lighting", "camera jitter", "slow motion", "drone shot"]
+avoid: ["locked tripod", "symmetrical composition", "orange colour-grade filter", "hard shadows", "studio lighting", "camera jitter", "slow motion", "drone shot"]
 ```
 
 ## 可迁移拍摄清单
@@ -147,13 +143,4 @@ negative_prompt_adds: ["locked tripod", "symmetrical composition", "orange colou
 
 单镜规格：手部近景 / 21mm / 镜头距手 40 厘米 / 手持步速漂移，向右并略微上升 / 光：走廊尽头窗的落日直射，太阳高度约 6 度、在他背后，直接进镜头产生耀斑；手的暗面只靠侧墙反射抬起（走廊里没有天光，别把外景的 sky bounce 照抄进来——必要时在画外贴一块白卡当那面墙），比 2.5:1，抬黑低对比。
 
-- 弱写法：`golden hour, handheld, poetic, emotional, natural light`——模型会给一张打了橙色滤镜的抖动素材。
-- 强写法：把漂移写成路径与速度，把太阳写成方位与高度，把动作压缩成一个未完成的手势。
-
-Image-to-video prompt：
-
-```text
-Handheld camera drifting continuously to the right and rising slightly, as if carried by someone walking at about one metre per second; low-frequency float, no jitter, no stop, never locked. 21mm equivalent, lens about forty centimetres from the hands, so the wrapped bundle is very large in the foreground and the corridor recedes behind it. A person holds a cloth-wrapped bundle at chest height in front of a closed apartment door; he raises one hand and lets the fingertips enter a shaft of low sunlight without touching the door, then the hand begins to lower — the gesture is not finished when the clip ends. Dust drifts through the light. The sun sits about six degrees above the horizon at the far end of the corridor, directly behind him, flaring straight into the lens; his hands and face are lit only by that flare and by bounce off the wall, ratio 2.5:1, lifted blacks, low contrast, no hard shadows. Nothing is symmetrical, he is never centred, he never faces camera. Keep the same hands, coat, bundle, and the washed low-contrast palette. Avoid: locked tripod, symmetrical composition, orange filter grade, hard shadows, studio lighting, camera jitter, slow motion, drone shot, text, watermark.
-```
-
-配套参考：焦段与贴近距离的心理学见 [`../cinematic-language.md`](../cinematic-language.md)；旁白写法与音乐抽离见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)；"抖动 / 橙色滤镜"的修复路径见 (not in vibe-studio)。
+配套参考：焦段与贴近距离的心理学见 [`../cinematic-language.md`](../cinematic-language.md)；旁白写法与音乐抽离见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)。

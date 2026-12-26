@@ -118,11 +118,7 @@ performance:
   register: "绝对认真；人物不知道自己在喜剧里。表情中性，唯一破绽是眨眼变快"
   blocking: "两人正对面方形站位，社交距离，谁都不调整姿势，尴尬完整保留"
 aspect_bias: "1.85:1 / 2.39:1"
-ai_video:
-  clip_duration_s: "3-6"
-  prompt_bias: "先建一个正面对称的死中构图，给主体一个过度认真的小动作，然后让摄影机要么完全不动，要么走一条直线。"
-  risk: "模型会自作主张'把喜剧演出来'：夸张表情、耸肩、假笑，结果全是挤眉弄眼。缓解：显式写 expression completely neutral, no smile, no eyebrow movement，把笑点交给几何、物件和时长。"
-negative_prompt_adds: ["smiling", "exaggerated expression", "comic reaction face", "handheld shake", "shallow depth of field", "warm romantic light", "slow motion", "dynamic action pose"]
+avoid: ["smiling", "exaggerated expression", "comic reaction face", "handheld shake", "shallow depth of field", "warm romantic light", "slow motion", "dynamic action pose"]
 ```
 
 ## 可迁移拍摄清单
@@ -149,14 +145,5 @@ negative_prompt_adds: ["smiling", "exaggerated expression", "comic reaction face
 这一拍的功能：他的道德决定被一件物品的物理性质推翻。他没有改变主意，他只是输给了摩擦力。
 
 单镜规格：全景 / 27mm / 眼平 1.6m 正面死中 / 机位退到 3.6 米以外——这是 27mm 在 2.5 米层高的走廊里同时收进天花板和地面的最小距离，近一点就会先丢掉地面 / 锁定，全程无运动 / 走廊单点透视，门在正中，门上的号码牌正对他头后 / 光：顶部荧光灯管为唯一光源，眼窝有阴影，比 3:1，暗部是墙面反射的脏灰不是黑，脸不好看 / 结尾接一颗 14mm 低机位（高 0.4 米、上仰 12 度）0.8 秒快推到他站过的那滩雪水上——门槛已经空了，只剩水，作为句号。
-
-- 弱写法：`awkward funny moment, deadpan comedy, quirky character`——模型会给你一个挤眉弄眼的人。
-- 强写法：把笑点写成物件的物理行为和构图的严格对称，并显式规定表情中性。
-
-整段动作约 28 秒——这颗镜头在剪辑里是一整颗，但生成时必须拆：本风格单条 3–6 秒，硬塞进去只会得到加速和橡皮人。按四条生成，机位完全相同：(1) 抬手、停住、放下；(2) 蹲下摆正包裹、起身、包裹倒了；(3) 他扶正、它又倒、他盯着它看；(4) 他捡起来抱在怀里，沿走廊中线走远，镜头留在空走廊上。用前一条末帧作为下一条首帧（工具若提供首帧/尾帧接口，见 (not in vibe-studio)）；四条共用下面这段描述，只换动作句。下面是第 (3) 条，也就是笑点那一条：
-
-```text
-Dead-frontal locked camera, no movement of any kind, 27mm equivalent, eye level at 1.6 metres, one-point perspective straight down an apartment corridor with a closed door exactly centred in frame and its number plate directly behind the man's head. Both ceiling and floor visible. A man in a heavy coat stands centred, looking down at a square wrapped parcel that has just fallen over on the doorsill. He crouches, rights the parcel, carefully squaring it to the centre line of the doorframe, and stands. It tips over again. He looks down at it without expression and does not move for the rest of the clip. His expression is completely neutral throughout — no smile, no eyebrow movement, no reaction. Overhead fluorescent tubes are the only light source, hard top light with shadow in both eye sockets, ratio 3:1, unflattering, no fill, shadows grey and open rather than black. A small puddle of melted snow on the floor where he is standing. Palette institutional beige and fluorescent green-white. Keep the same coat, parcel, corridor and framing. Avoid: smiling, exaggerated expression, comic reaction face, handheld shake, shallow depth of field, warm romantic light, slow motion, dynamic pose, text, watermark.
-```
 
 配套参考：尺寸落差与构图术语见 [`../cinematic-language.md`](../cinematic-language.md)；死寂时长与对白节奏见 [`../sound-and-dialogue.md`](../sound-and-dialogue.md)；喜剧类型的通用默认值见 [`../genre-playbooks.md`](../genre-playbooks.md)。
