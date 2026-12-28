@@ -16,6 +16,7 @@ The book is a list of limits, not a mood board. Test every entry with this: give
 ## Frame
 - Aspect: <9:16 | 16:9 | 4:5 | 1:1> · Length: <s> · Shots: <n> · Style lens: <slug or none>
 - Hook frame: <what is on it at 0 s> · levers: <two or three from references/hooks.md> · line: <spoken or caption> · overlay: <the other half of the gap> · closed by: <beat>
+- Rehooks (15 s and up): <time: what the viewer learns> · Close: <image or line> · Ask: <one, or none>
 - Captions and safe area: <where they sit; vibe-video references/camera.md>
 
 ## Story

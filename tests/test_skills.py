@@ -31,6 +31,16 @@ class DirectorSkill(unittest.TestCase):
         self.assertGreaterEqual(hooks.split('## Hook checklist', 1)[1].count('- [ ]'), 8)
         self.assertIn('hooks.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
 
+    def test_body_and_rehook_step_is_wired_in(self):
+        skill = (DIRECTOR / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('references/body-and-rehook.md', skill)
+        guide = (DIRECTOR / 'references/body-and-rehook.md').read_text(encoding='utf-8')
+        for heading in ('## A 25 s clip', '## How many rehooks', '## About 2 minutes', '## Check'):
+            self.assertIn(heading, guide)
+        for doc in (SKILLS / 'clip/SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'assets/beat-sheet-template.md'):
+            with self.subTest(doc=doc.name):
+                self.assertIn('body-and-rehook.md', doc.read_text(encoding='utf-8'))
+
     def test_adapted_material_keeps_its_licence(self):
         hooks = (DIRECTOR / 'references/hooks.md').read_text(encoding='utf-8')
         self.assertIn('Muhammad Yasin', hooks)
@@ -48,7 +58,7 @@ class DirectorSkill(unittest.TestCase):
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
-                    *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+                    DIRECTOR / 'references/body-and-rehook.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):
                 bases = [doc.parent, DIRECTOR, SKILLS / 'vibe-video']  # the director also names vibe-video's references

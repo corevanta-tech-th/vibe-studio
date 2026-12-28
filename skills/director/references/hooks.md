@@ -14,7 +14,7 @@ By 3.0 s the viewer has seen something odd or mid-action, heard or read one line
 - **By ~1 s:** the first words land (spoken line or overlay). This is the social-vertical contract in `genre-playbooks.md`: hook inside the first second, a visible change by 3 s.
 - **By 3 s:** the question is fully open and something visibly changed (a cut, a reaction, an impact, a reveal).
 
-The hook opens the question; it is not the biggest moment. The beat sheet's largest rise still belongs at or after 60 % of the runtime. A hook that spends the climax leaves nothing to pay off.
+The hook opens the question; it is not the biggest moment. The beat sheet's largest rise still belongs at or after 60 % of the runtime. A hook that spends the climax leaves nothing to pay off. What holds the viewer between the two is in [body and rehook](body-and-rehook.md).
 
 ## The six levers
 
