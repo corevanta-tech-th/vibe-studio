@@ -16,11 +16,12 @@ The book is a list of limits, not a mood board. Test every entry with this: give
 ## Frame
 - Aspect: <9:16 | 16:9 | 4:5 | 1:1> · Length: <s> · Shots: <n> · Style lens: <slug or none>
 - Hook frame: <what is on it at 0 s> · levers: <two or three from references/hooks.md> · line: <spoken or caption> · overlay: <the other half of the gap> · closed by: <beat>
-- Rehooks (15 s and up): <time: what the viewer learns> · Close: <image or line> · Ask: <one, or none>
+- Rehooks (15 s and up): <time: what the viewer learns> · Ending: <1 open question | 2 pick a side | 3 a character's last line | 4 invitation>, <its words>
 - Captions and safe area: <where they sit; vibe-video references/camera.md>
 
 ## Story
-- Logline: <who wants what, what stops them, what it costs>
+- Logline: <who wants what, what stops them, what it costs, what runs out>
+- False guess: <they think A, it is B; planted: what, in which shot | none> · <true | fiction>
 - Subtext: <what it is really about, which nobody says>
 - Arc: <first state → turn → last state>
 - Visual thesis: <one rule you could photograph>

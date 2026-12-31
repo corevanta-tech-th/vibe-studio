@@ -95,7 +95,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 2. **Write five candidate hooks**, each from a different formula in [the formula bank](hook-formulas.json), in the channel's words. See **Score the hooks** below.
 3. **Score them and show the top three**, numbered, with score, formula and levers. Recommend #1 and say in a clause which gap it opens and who it qualifies; the user may pick another by number.
 4. **Put it in the plan:** beat B1 is the hook beat (story function "open the question", 0–3 s); the shot list's first row names its first frame, spoken line and overlay; the director's book fills `Hook frame`; the edit plan has no fade-in at 0.
-5. **Pay it off.** Every gap opened in the hook is closed by the last beat, ideally by repeating its key word or number (the bookend).
+5. **Pay it off.** Every gap opened in the hook is closed by the payoff. The ending the person chose comes after it ([story spine](story-spine.md)) and ideally repeats the hook's key word or number (the bookend).
 
 ## Score the hooks
 
@@ -119,7 +119,7 @@ A hook is judged in about a second, so judge it with numbers before the clip is 
 
 The scores are a structured second opinion, not a prediction of views; they are not calibrated on view data. A WEAK line the user likes is their call; say which property is weak and build it.
 
-**Never invent a number, a date, a person or a source** to raise SPECIFIC. If the brief has no figure, ask for one or write the line without it. The tool flags every digit as "check this is real".
+**Never invent a number, a date, a person or a source** to raise SPECIFIC. If the brief has no figure, ask for one or write the line without it. In fiction they may be made up, as long as the clip keeps to them. The tool flags every digit as "check this is real".
 
 ## Common mistakes
 
@@ -148,5 +148,5 @@ Copy into the plan and tick every line before handing it to vibe-video.
 - [ ] Is there a visible change and a sound by 3 s?
 - [ ] Are the levers named in the plan (two or three)?
 - [ ] Were five candidates scored with `hookscore.py`, the top three shown, and the weakest property of the chosen line fixed or accepted on purpose?
-- [ ] Is every number, date and name in the hook real, from the brief or the user?
-- [ ] Does the last beat close the gap, ideally bookending the hook's key word or number?
+- [ ] Is every number, date and name in the hook from the brief or the user, or, in fiction, the same all through the clip?
+- [ ] Is the gap closed before the ending, ideally with the ending bookending the hook's key word or number?

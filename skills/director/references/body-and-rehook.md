@@ -1,6 +1,6 @@
 # Body and rehook: holding viewers after second 3
 
-Load this at Step 3 (beat map) for every clip of 15 s or more, after [the hook](hooks.md). The hook stops the scroll; the body and its rehooks are why the viewer is still there when the payoff arrives.
+Load this at Step 3 (beat map) for every clip of 15 s or more, after the [story spine](story-spine.md) and [the hook](hooks.md). The hook stops the scroll; the body and its rehooks are why the viewer is still there when the payoff arrives.
 
 ## The parts
 
@@ -9,7 +9,7 @@ Load this at Step 3 (beat map) for every clip of 15 s or more, after [the hook](
 | Setup into Body 1 | Say only what is needed to follow (who, where, what they want), then start the first complication: they act and something gets in the way | The setup explains things the viewer does not need yet |
 | Rehook | Bring new information that changes what the viewer thinks will happen | It repeats the hook, or is only a cut, a zoom or a loud sound |
 | Climax and payoff | Make it cost the most, then answer the hook's question | The answer arrives early, or answers a different question |
-| Close | One image or line that stays, with one ask | It starts a new subject, or asks for two things |
+| Ending | The one the person chose ([story spine](story-spine.md)), over an image that stays | It starts a new subject, or stacks two endings |
 
 ## A 25 s clip
 
@@ -19,9 +19,9 @@ Load this at Step 3 (beat map) for every clip of 15 s or more, after [the hook](
 | 3–11 s | Setup, then Body 1 |
 | 11–13 s | Rehook |
 | 13–22 s | Climax and payoff; the largest rise lands at 15 s (60 %) or later |
-| 22–25 s | Close and one ask |
+| 22–25 s | The chosen ending |
 
-For another length, the hook and the close stay about 3 s and the rest keeps the same shares: the first rehook starts at about 45 % of the runtime.
+For another length, the hook and the ending stay about 3 s and the rest keeps the same shares: the first rehook starts at about 45 % of the runtime.
 
 ## How many rehooks
 
@@ -47,7 +47,7 @@ No stretch longer than about 30 s goes by without one.
 | 60–90 s | Body 3: it now costs more |
 | about 90 s | Rehook 3: opens the last quarter |
 | 90–115 s | Climax and payoff |
-| 115–120 s | Close and one ask |
+| 115–120 s | The chosen ending |
 
 Past 60 s the [beat sheet](../assets/beat-sheet-template.md) splits the clip into scenes of 20–40 s: beat each separately and end each but the last on its rehook.
 
@@ -67,11 +67,11 @@ Pick what the story already holds. Do not repeat the kind used just before.
 ## Rules
 
 - A rehook is a beat: state in differs from state out, something on screen or a spoken line carries it, and its rise is smaller than the peak's. Write `rehook:` in the story function column.
-- The hook's question stays the main one. A rehook turns or deepens it. A side question is allowed only in a long clip, and it is answered before the next rehook.
+- The hook's question stays the main one and stays open until the payoff. A rehook answers something smaller, and that answer opens the next step of the same question. A side question is allowed only in a long clip, and it is answered before the next rehook.
 - Show it where a picture can: the narrator says what the picture does not.
-- Never invent a fact, a number or a quote to make a rehook land.
-- The close repeats the hook's key word or number (the bookend), so the last beat still closes the gap the hook opened.
-- One ask (follow, comment, share, save or watch the next one), spoken over the last image by whoever tells the clip (the narrator, or a character when there is none), fitting the story. None when the user wants none.
+- In a true story, never invent a fact, a number or a quote to make a rehook land. Fiction may ([story spine](story-spine.md) "True or made up").
+- The payoff answers the hook; the ending comes after it and repeats the hook's key word, number or object (the bookend).
+- One ending, the chosen one. No follow, save or comment line unless the person picked that ending.
 
 ## Check
 
@@ -80,4 +80,4 @@ Pick what the story already holds. Do not repeat the kind used just before.
 - [ ] Is there no stretch over about 30 s without one?
 - [ ] Does the largest rise still land at or after 60 % of the runtime?
 - [ ] Does the payoff answer the question the hook asked?
-- [ ] Is there one ask at most?
+- [ ] Is the ending the chosen one, with nothing added to it?
