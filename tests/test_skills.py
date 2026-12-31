@@ -69,6 +69,11 @@ class DirectorSkill(unittest.TestCase):
         dialogue = (DIRECTOR / 'references/dialogue.md').read_text(encoding='utf-8')
         for heading in ('## The narrator', '## The rules', '## Check before handing it over', '## Into a vibe-video clip'):
             self.assertIn(heading, dialogue)
+        self.assertIn('how their temper comes out', dialogue)
+        self.assertIn('[feeling, 1–3]', dialogue)
+        moods = re.search(r'^MOODS = \{(.*)\}', (SKILLS / 'vibe-video/scripts/voices.py').read_text(encoding='utf-8'), re.M).group(1)
+        for mood in re.findall(r"'(\w+)':", moods):
+            self.assertIn(f'`{mood}`', dialogue)
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
