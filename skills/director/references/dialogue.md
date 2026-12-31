@@ -91,12 +91,7 @@ The morning one of two roommates moves out. The speech is about 14 s by estimate
 
 ## Check before handing it over
 
-- [ ] With the names covered, every line still points to one person.
-- [ ] No line names a feeling, and no line could be read with none.
-- [ ] Each character reacts the way their temper says, and slips once, at the turn.
-- [ ] After every `—`, the other person is the next to speak.
-- [ ] Nothing reads like a written sentence when said out loud.
-- [ ] The length fits: add `spoken_seconds` from `scripts/thaitext.py` for the lines, plus the pauses and actions. It is an estimate; the real length is in `voices.py`'s `timeline.json`.
+[Script check](script-check.md), items 9 and 10. `spoken_seconds` in `scripts/thaitext.py` estimates each line; the real length is in `voices.py`'s `timeline.json`. Add the pauses and actions.
 
 ## Into a vibe-video clip
 

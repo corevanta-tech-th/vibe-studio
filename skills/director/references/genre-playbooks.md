@@ -264,7 +264,7 @@ Shot sizes, angles, moves and coverage: [cinematic-language.md](cinematic-langua
 
 ### Social vertical short-form
 
-- Engine: a question posed in the first second, answered before the thumb moves.
+- Engine: a question posed in the first second, and a new reason to stay before the thumb moves; the answer comes at the payoff.
 - Contract: this pays off fast and stays legible at arm's length on a phone.
 - Contract under a lens: some items always survive: a hook inside the first second, a visible change by 3 s, a reason to keep watching at the loop point. Others may go when a lens forbids them: sound-off legibility, a text hook, high saturation, front-biased light. A lens's `no text in frame` rule covers the picture; captions can still go over it at the edit. Where captions would be wrong for the tone, pay the hook and the change in picture instead. Log each item you drop.
 - Platform habits: completion rate drives reach, so the claim lands inside the first 1.5 s, not at a commercial's second 5. Openings that work for products: the problem before the product, a swatch, before and after, a texture macro, unboxing. A personal recommendation (first person, one benefit) and a brand ad are different contracts: pick one per clip, because the switch is what reads as an ad.
@@ -272,7 +272,7 @@ Shot sizes, angles, moves and coverage: [cinematic-language.md](cinematic-langua
 - Move: snap or whip transitions, or nothing. Slow moves die on this surface.
 - Light: bright and front-biased at 2:1. Assume a small screen viewed outdoors.
 - Palette: high saturation, high contrast, aggressive figure/ground separation.
-- ASL: 1.5–3 s, about 6–10 shots in 15–20 s; a quiet opening of a scene or a held peak may run to 4 s ([editing-and-assembly.md](editing-and-assembly.md)). Pacing signature: hook at 0–1 s, change at 3 s, change again at 7 s, payoff before 15 s.
+- ASL: 1.5–3 s, about 6–10 shots in 15–20 s; a quiet opening of a scene or a held peak may run to 4 s ([editing-and-assembly.md](editing-and-assembly.md)). Pacing signature: hook at 0–1 s, change at 3 s, change again at 7 s, payoff at or after 60 % of the clip, with a rehook before it from 15 s up ([body-and-rehook.md](body-and-rehook.md)).
 - Sound: legible with sound off, rewarding with sound on. Captions burned in; the first frame carries a text hook.
 - Blocking: subject moves toward camera, and all meaningful action stays in the center-safe column.
 - Amateur mistake: shooting 16:9 and cropping. The composition has to be born vertical or it will look borrowed.

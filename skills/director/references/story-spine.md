@@ -71,8 +71,4 @@ Go through it line by line and mark each one: stakes, question, false guess, reh
 
 ## Check
 
-- [ ] Did the person choose the ending for this clip, or did one of the reasons not to ask apply?
-- [ ] Would someone who has seen only the first half say A out loud?
-- [ ] Can you point at two things that already fitted B, and at the planted one?
-- [ ] Is the hook's question answered before the ending starts?
-- [ ] True story: is every fact from the person or a source, and is the list to check handed over?
+[Script check](script-check.md), items 1, 5, 7, 8 and 10.

@@ -22,10 +22,10 @@ The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hook
 | "What is this scene really about?" | A | — |
 | Beats, structure | B | `assets/beat-sheet-template.md`, `references/story-spine.md`, `references/hooks.md`, `references/body-and-rehook.md` |
 | "My story is boring", stakes, a twist, "story loop", how it should end, "จบแบบไหนดี" | B | `references/story-spine.md` |
-| A narrated or spoken script, new or to fix, "เขียนบทคลิป" | B: script and beats, no shot list | the "Beats" row above, plus `references/dialogue.md` |
+| A narrated or spoken script, new or to fix, "เขียนบทคลิป" | B: script and beats, no shot list | the "Beats" row above, plus `references/dialogue.md` and `references/script-check.md` |
 | "The middle drags", body, rehook, "keep them watching", how to lay out a 2-minute story | B | `references/body-and-rehook.md` |
 | Hook, opening, "the first 3 seconds", "why do people scroll past" | B | `references/hooks.md` |
-| "Give me hook options", "score this hook", "which opening is better" | B | `references/hooks.md` **Score the hooks**, `scripts/hookscore.py` |
+| "Give me hook options", "score this hook", "which opening is better" | B | `references/hooks.md` **Choose a story hook** or **Score the hooks**, `scripts/hookscore.py` |
 | Title, cover text, caption, hashtags, retention after upload, "what works in my niche" | — | the **shorts** skill |
 | Visual treatment, rules for the whole piece | C | `assets/director-book-template.md`, `references/lighting-and-color.md`, `references/genre-playbooks.md` |
 | Staging, blocking, "where do they stand" | D | `references/blocking-and-staging.md`, `assets/shot-plan-template.md` |
@@ -48,7 +48,7 @@ Chain modes only when the user asked for the downstream deliverable. Over-produc
 |---|---|
 | A one-line brief | assumptions in one line, then at most one screen |
 | A named mode | that mode's deliverable only |
-| A script, multi-scene piece, or "everything" | the full pipeline |
+| A finished script to direct, a multi-scene piece, or "everything" | the full pipeline |
 
 ## Intake and defaults
 
@@ -64,7 +64,7 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 6. **Continuity is engineered.** Name the invariants (wardrobe, light direction, geography, screen direction) and keep them across shots.
 7. **One style lens at a time.** Pick one, say why, note what another would have given.
 8. **Answer the size of the question.**
-9. **Every clip opens with a hook in its first 3 s.** A lit, moving first frame at 0 s (no fade-in), one line that opens a question by ~1 s, and a visible change by 3 s, built from two or three named levers (`references/hooks.md`), chosen from five candidates scored with `scripts/hookscore.py`, with the top three shown to the user. The only exception is a clip the user says is a middle scene of a longer piece; then log `Hook frame: n/a` and why.
+9. **Every clip opens with a hook in its first 3 s.** A lit, moving first frame at 0 s (no fade-in), one line that opens a question by ~1 s, and a visible change by 3 s, built from two or three named levers (`references/hooks.md`), chosen from five candidates with the top three shown to the user (scored with `scripts/hookscore.py` for true stories, advice and ads; fiction is checked with `--story` and never scored). The only exception is a clip the user says is a middle scene of a longer piece; then log `Hook frame: n/a` and why.
 
 ## Pipeline
 
@@ -72,8 +72,9 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
    - **Story spine and ending (first).** Load `references/story-spine.md`: unless this clip's ending is settled, ask which of the four the person wants (open question is the default) and wait; settle true or fiction; write the five lines (who wants what, the cost, what runs out, the viewer's question, what they wrongly assume).
-   - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), score five candidate lines with `scripts/hookscore.py` and show the top three (**Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. Run its checklist. The payoff must close the gap the hook opened.
+   - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), write five candidate lines and show the top three (fiction: **Choose a story hook**; the rest: **Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. The payoff must close the gap the hook opened.
    - **Body and rehook (from 15 s).** Load `references/body-and-rehook.md`: a short setup into Body 1, then a rehook that brings something new (about 45 % of a short clip, about every 30 s in a long one), the climax and payoff, then the chosen ending. Mark each rehook in the beat sheet and keep the largest rise at or after 60 %.
+   - **Check.** One list, once, answered with proof: `references/script-check.md`.
    - **Energy, event chains and leads.** First mark every scene quiet, epic or peak (one peak in a short clip) and save the big tools, an impact frame included, for the peak. Then for each event a beat rests on, work out what follows from it (what gives, what gets loose, what stands near, who notices, what stays) and keep the two to four links that shot can show, each with its time. Then choose what leads the peak, and an epic scene that needs it: weight, light, camera, sound, or none of them. All of it is your choice for this story, not a list to complete (`references/cause-and-effect.md`).
 4. **Style lens (optional)** — load one `references/director_styles/` module; its `风格参数 / Style parameters` override steps 5, 7 and V. Precedence: director lens > genre playbook > project tone > defaults. No module for a named director: say so, name the nearest, build an ad-hoc lens and mark it ad-hoc. Teach methods; never copy specific shots, lines, characters or plots from real films.
 5. **Director's book** — tone, lens and framing policy, allowed moves, lighting logic and key direction, palette, performance register, editing rhythm (target ASL), sound direction, invariants. Template `assets/director-book-template.md`.

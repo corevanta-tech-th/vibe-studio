@@ -88,7 +88,7 @@ Boundaries:
 
 ## Self-check
 
-Run all nine before handing the sheet on. Any failure is a rewrite, not a note.
+Run all seven before handing the sheet on. Any failure is a rewrite, not a note.
 
 1. Does every row have `state in ≠ state out` and a non-zero Δ?
 2. Can you name the agent for every Δ without using the words mood, tone, or atmosphere?
@@ -97,5 +97,5 @@ Run all nine before handing the sheet on. Any failure is a rewrite, not a note.
 5. Does the running tension actually rise, and do the plotted curves equal the running sum of the Δ column? Flat or sawtoothing without net rise means the scene has no shape yet; curves that do not sum mean the Δs are decoration.
 6. Does the largest single *rise* land at or after the 60% mark? If the biggest jump is beat 1, everything after it is downhill.
 7. Do the seconds sum to the target duration within ±15%? If not, cut a beat rather than shaving every row.
-8. For a clip watched on its own: is B1 the hook beat (0–3 s, "open the question", see [hooks](../references/hooks.md)), and is that question answered before the ending the person chose (see [story spine](../references/story-spine.md))? The hook opens a gap at a modest Δ; it does not move the largest rise, which still belongs at or after 60% (check 6).
-9. For a clip of 15 s or more: is there a `rehook:` row that brings something new, with no stretch over about 30 s without one (see [body and rehook](../references/body-and-rehook.md))?
+
+The arithmetic of the sheet only. What the beats say (hook, rehooks, payoff, ending) is planned with the [story spine](../references/story-spine.md), [hooks](../references/hooks.md) and [body and rehook](../references/body-and-rehook.md), then goes through the [script check](../references/script-check.md).

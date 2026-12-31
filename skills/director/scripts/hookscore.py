@@ -6,6 +6,7 @@
     python hookscore.py hooks.txt --overlay "฿0" --audience "มนุษย์เงินเดือน"
     python hookscore.py --hook "..." --timeline out/voices/timeline.json   # real timing instead of an estimate
     python hookscore.py hooks.txt --channel ~/.claude/vibe-studio/channel.md --json
+    python hookscore.py --story hooks.txt                  # fiction: only what can be measured, no score
 
 Five properties, 0-100 each. The verdict is 60 % the mean and 40 % the weakest one, because a hook
 with four strong properties and one dead one leaks at the dead one, and an average hides that.
@@ -23,7 +24,8 @@ not a copy of the line, and fits at feed size.
 WHAT IT CAN AND CANNOT TELL YOU. It is a set of word patterns, not a model of viewers, and it has not
 been calibrated against view data: it was tuned so most of the 21 example lines in hook-formulas.json land
 WORKABLE or better and lazy openers ("นี่คือต้น พนักงานออฟฟิศธรรมดาคนหนึ่ง", "สวัสดีครับ วันนี้จะ...")
-land WEAK. It cannot tell which of two good hooks will win. A low score is a reason to look again;
+land WEAK. It knows words about money, work and "you", so it says nothing about a line from a story: use --story
+for fiction. A line stuffed with its words scores well. It cannot tell which of two good hooks will win. A low score is a reason to look again;
 a high score is not a promise.
 
 Adapted from hookscore.py in youtube-agent-skill by Jake Schincariol (MIT, ../LICENSE-youtube-agent-skill):
@@ -72,8 +74,29 @@ GAP_EN = re.compile(r'\b(why|how|what|which|until|before|but|nobody|almost|excep
 CLOSED = re.compile(r'(เพราะ|ก็เลย|ซึ่งทำให้|นั่นคือ|คำตอบคือ|\bbecause\b|\bso that\b|\bwhich means\b)', re.I)
 
 
+# Thai has no spaces, so a listed word can turn up inside another one: กิน in เกิน, แก in แก้ว. A vowel written
+# in front, or a vowel or tone mark right after, means it is a different word. The rest are named.
+INSIDE = {'สาย': 'ไฟ|ตา|กิน|ชาร์จ|พาน|ยาง|น้ำ|ลม', 'ทัน': 'ที|ตแพทย์', 'แก': 'ง|น|ล้ง|ะ', 'หาย': 'ใจ', 'เธอ': None}
+WORD = {}
+
+
+def word(w):
+    if w not in WORD:
+        other = INSIDE.get(w)
+        thai = re.match('[\u0e01-\u0e2e]', w)
+        WORD[w] = re.compile(('(?<![เแโใไ])' if thai else '') + re.escape(w) + '(?![\u0e31\u0e34-\u0e3a\u0e47-\u0e4e])' + (f'(?!{other})' if other else ''))
+    return WORD[w]
+
+
 def hits(text, words):
-    return sum(text.count(w) for w in words)
+    return sum(len(word(w).findall(text)) for w in words)
+
+
+QUESTIONS = re.compile(r'ทำไม|ยังไง|อย่างไร|อะไร|อันไหน|ใคร|เมื่อไหร่|ที่ไหน|กี่|\b(?:why|how|what|which|who|when|where)\b', re.I)
+
+
+def questions(t):
+    return len({m.lower() for m in QUESTIONS.findall(re.sub('ไม่มีใคร|ใคร ?ๆ', '', t))})
 
 
 def specific(t):
@@ -88,8 +111,8 @@ def specific(t):
 def viewer(t, audience):
     head = t[:max(12, len(t) // 3)]
     you = hits(t, YOU_TH) + len(YOU_EN.findall(t))
-    named = [w for w in audience if w in t]
-    lived = [w for w in RELATABLE if w in t]
+    named = [w for w in audience if hits(t, [w])]
+    lived = [w for w in RELATABLE if hits(t, [w])]
     s = 26 + min(you, 2) * 22 + (26 if (hits(head, YOU_TH) or YOU_EN.search(head) or any(w in head for w in named)) else 0)
     s += 24 if named else 0
     s += min(len(lived), 2) * 18
@@ -106,7 +129,8 @@ def gap(t):
     q = 16 if t.strip().endswith(('?', '？')) else 8 if t.strip().endswith(('…', '...')) else 0
     closed = -22 if CLOSED.search(t) else 0
     intro = -20 if INTRO.search(t) else 0
-    return max(0, min(100, 30 + min(n, 3) * 20 + q + closed + intro))
+    two = -40 if questions(t) > 1 else 0      # one gap per hook
+    return max(0, min(100, 30 + min(n, 3) * 20 + q + closed + intro + two))
 
 
 def fit(seconds):
@@ -168,6 +192,23 @@ def overlay_issues(line, overlay):
     return issues
 
 
+def story_check(t, overlay=None, seconds=None, starts=None):
+    """Fiction: the measurable faults only. Which line is best is for a reader, not for a word list."""
+    est = seconds if seconds is not None else spoken_seconds(t)
+    faults = []
+    if (starts or 0) + est > HOOK_WINDOW:
+        faults.append(f'ends at {(starts or 0) + est:.1f} s; the hook is over at {HOOK_WINDOW:.0f} s')
+    if INTRO.search(t):
+        faults.append('opens by introducing someone or the clip; start on what is happening')
+    if CLOSED.search(t):
+        faults.append('answers itself; cut the half that explains')
+    if questions(t) > 1:
+        faults.append('asks two questions; keep one')
+    if overlay:
+        faults += overlay_issues(t, overlay)
+    return dict(hook=t.strip(), seconds=round(est, 2), timing='measured' if seconds is not None else 'estimated', faults=faults)
+
+
 def channel_audience(path):
     words = []
     for line in open(os.path.expanduser(path), encoding='utf-8'):
@@ -211,7 +252,8 @@ def main(argv=None):
             i = a.index(name); v = a[i + 1]; del a[i:i + 2]; return v
         return None
     as_json = '--json' in a
-    a = [x for x in a if x != '--json']
+    story = '--story' in a
+    a = [x for x in a if x not in ('--json', '--story')]
     one, overlay, aud, chan, tl = opt('--hook'), opt('--overlay'), opt('--audience'), opt('--channel'), opt('--timeline')
     audience = list(AUDIENCE)
     if aud:
@@ -227,6 +269,19 @@ def main(argv=None):
         lines = [measured['text']]
     else:
         print(__doc__); return 1
+    if story:
+        out = []
+        for t in lines:
+            use = measured if measured and measured['text'].strip() == t.strip() else None
+            out.append(story_check(t, overlay, use['end'] - use['start'] if use else None, use['start'] if use else None))
+        if as_json:
+            print(json.dumps(out, ensure_ascii=False, indent=1)); return 0
+        for r in out:
+            print(f"\n  {r['hook']}\n    said in   {r['seconds']:.1f} s ({r['timing']})")
+            for f in r['faults'] or ['nothing measurable is wrong']:
+                print(f"    {'x' if r['faults'] else 'ok'} {f}")
+        print('\n  No score for fiction. Write the question each line opens and choose by hooks.md, "Choose a story hook".\n')
+        return 0
     out = []
     for t in lines:
         use = measured if measured and measured['text'].strip() == t.strip() else None
@@ -235,6 +290,8 @@ def main(argv=None):
         notes = []
         if use and use['start'] > FIRST_WORDS:
             notes.append(f"first words land at {use['start']:.2f} s; hooks.md wants them by ~{FIRST_WORDS:.0f} s")
+        if questions(t) > 1:
+            notes.append('asks two questions; keep one gap')
         if INTRO.search(t):
             notes.append('opens with who or what the clip is; start on the problem instead')
         if re.search(r'[0-9๐-๙]', t) and not use:

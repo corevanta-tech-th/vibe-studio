@@ -26,9 +26,8 @@ class DirectorSkill(unittest.TestCase):
         self.assertIn('references/hooks.md', skill)
         self.assertIn('first 3 s', skill)
         hooks = (DIRECTOR / 'references/hooks.md').read_text(encoding='utf-8')
-        for heading in ('## The six levers', '## Three layers', '## Before and after', '## Hook checklist'):
+        for heading in ('## The six levers', '## Three layers', '## Before and after', '## Choose a story hook', '## Score the hooks'):
             self.assertIn(heading, hooks)
-        self.assertGreaterEqual(hooks.split('## Hook checklist', 1)[1].count('- [ ]'), 8)
         self.assertIn('hooks.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
 
     def test_body_and_rehook_step_is_wired_in(self):
@@ -55,6 +54,21 @@ class DirectorSkill(unittest.TestCase):
             with self.subTest(no_default_ask=doc.name):
                 self.assertNotRegex(doc.read_text(encoding='utf-8'), r'(?i)\bone ask\b|\bAsk: <')
 
+    def test_there_is_one_script_check(self):
+        check = (DIRECTOR / 'references/script-check.md').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'^(\d+)\. \*\*', check, re.M), [str(i) for i in range(1, 11)])
+        for name in ('hooks', 'body-and-rehook', 'story-spine', 'dialogue'):
+            with self.subTest(doc=name):
+                text = (DIRECTOR / f'references/{name}.md').read_text(encoding='utf-8')
+                self.assertIn('script-check.md', text); self.assertNotIn('- [ ]', text)
+        self.assertIn('script-check.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
+
+    def test_guides_agree_on_the_payoff_and_on_feelings(self):
+        read = lambda p: (DIRECTOR / p).read_text(encoding='utf-8')
+        self.assertNotIn('payoff before 15 s', read('references/genre-playbooks.md'))
+        self.assertNotIn('before the middle', read('references/hook-formulas.json'))
+        self.assertNotRegex(read('references/hooks.md'), r'(?i)(?<!never )name (the|a) feeling')
+
     def test_adapted_material_keeps_its_licence(self):
         hooks = (DIRECTOR / 'references/hooks.md').read_text(encoding='utf-8')
         self.assertIn('Muhammad Yasin', hooks)
@@ -77,7 +91,7 @@ class DirectorSkill(unittest.TestCase):
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
-                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', DIRECTOR / 'references/script-check.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):
                 bases = [doc.parent, DIRECTOR, SKILLS / 'vibe-video']  # the director also names vibe-video's references

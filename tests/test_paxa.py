@@ -46,10 +46,10 @@ class Paxa(BaseHTTPRequestHandler):
 
 
 class PaxaVoice(unittest.TestCase):
-    LINES = {'speakers': {'palo': {'voice': 'foithong'}, 'bear': {'voice': 'massaman', 'speed': 1.2}},
-             'lines': [{'who': 'bear', 'text': 'เฮ้ย ใครเคาะ', 'feeling': 'หงุดหงิด เสียงดัง'},
-                       {'who': 'palo', 'text': 'ผมจับแขนลุงไว้นะ', 'feeling': 'กลัว เสียงสั่น'},
-                       {'who': 'palo', 'text': 'ไม่มีอะไร'}]}
+    LINES = {'speakers': {'nid': {'voice': 'foithong'}, 'uncle': {'voice': 'massaman', 'speed': 1.2}},
+             'lines': [{'who': 'uncle', 'text': 'เฮ้ย ใครเคาะ', 'feeling': 'หงุดหงิด เสียงดัง'},
+                       {'who': 'nid', 'text': 'ผมจับแขนลุงไว้นะ', 'feeling': 'กลัว เสียงสั่น'},
+                       {'who': 'nid', 'text': 'ไม่มีอะไร'}]}
 
     def setUp(self):
         self.server = HTTPServer(('127.0.0.1', 0), Paxa)
@@ -103,9 +103,9 @@ class PaxaVoice(unittest.TestCase):
         self.assertEqual(len(Paxa.seen), 1)
 
     def test_mistakes_are_caught_before_any_request(self):
-        for line, says in (({'who': 'x', 'text': 'ฮะ'}, 'needs a Paxa voice'), ({'who': 'palo', 'text': '[ถอนหายใจ] ฮะ'}, 'captions'),
-                           ({'who': 'palo', 'text': 'ฮะ', 'feeling': '[กลัว]'}, 'without brackets'), ({'who': 'palo', 'text': 'ฮะ', 'speed': 3}, '0.5 to 1.5'),
-                           ({'who': 'palo', 'text': 'ฮะ', 'emotion': 'angry'}, '"feeling"')):
+        for line, says in (({'who': 'x', 'text': 'ฮะ'}, 'needs a Paxa voice'), ({'who': 'nid', 'text': '[ถอนหายใจ] ฮะ'}, 'captions'),
+                           ({'who': 'nid', 'text': 'ฮะ', 'feeling': '[กลัว]'}, 'without brackets'), ({'who': 'nid', 'text': 'ฮะ', 'speed': 3}, '0.5 to 1.5'),
+                           ({'who': 'nid', 'text': 'ฮะ', 'emotion': 'angry'}, '"feeling"')):
             with self.subTest(says=says), self.assertRaisesRegex(ValueError, says):
                 self.build({**self.LINES, 'lines': [line]})
         with mock.patch.dict(os.environ, {'PAXA_API_KEY': ''}), self.assertRaisesRegex(ValueError, 'set PAXA_API_KEY'):

@@ -2,6 +2,8 @@
 
 Load this at Step 3 (beat map) for every clip of 15 s or more, after the [story spine](story-spine.md) and [the hook](hooks.md). The hook stops the scroll; the body and its rehooks are why the viewer is still there when the payoff arrives.
 
+**The times and shares here (45 %, 60 %, every 30 s, how many rehooks) are starting values from craft, not from view data.** Nobody has measured them on this channel. After five to ten posted clips, read the retention curves with the **shorts** skill and move them to where this audience leaves.
+
 ## The parts
 
 | Part | Its job | Fails when |
@@ -75,9 +77,4 @@ Pick what the story already holds. Do not repeat the kind used just before.
 
 ## Check
 
-- [ ] Has Body 1 started, with something in the way, by about 12 s?
-- [ ] Does every rehook tell the viewer something new?
-- [ ] Is there no stretch over about 30 s without one?
-- [ ] Does the largest rise still land at or after 60 % of the runtime?
-- [ ] Does the payoff answer the question the hook asked?
-- [ ] Is the ending the chosen one, with nothing added to it?
+[Script check](script-check.md), items 5, 6 and 8.
