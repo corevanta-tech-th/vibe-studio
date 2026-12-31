@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import paxa
 from runtime import ROOT
 
 HERE = ROOT / 'scripts'
@@ -124,6 +125,8 @@ def split_caption(cue, parts, env):
 
 def synthesize(line, output, args, engine, adapter=None):
     mood = line.get('emotion', 'neutral')
+    if mood not in MOODS:
+        raise ValueError(f'emotion is one of {", ".join(MOODS)}, not "{mood}". Any other feeling goes in "feeling", which only --tts paxa plays')
     dp, speed = MOODS[mood]
     settings = dict(text=line['text'], voice=line.get('voice', 'th'), emotion=mood,
                     rate=round(float(line.get('rate', 150)) * speed),
@@ -172,7 +175,7 @@ def synthesize(line, output, args, engine, adapter=None):
 def build(args, adapters=None):
     # Only trusted callers can register local synthesis functions. Dialogue JSON
     # can select an engine by name but cannot import or launch a program.
-    adapters = adapters or {}
+    adapters = {'paxa': paxa.adapter, **(adapters or {})}
     if args.duration is not None and (not math.isfinite(args.duration) or args.duration <= 0):
         raise ValueError('duration must be finite and positive')
     doc = read(args.lines)
@@ -243,7 +246,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('lines', type=Path)
     parser.add_argument('outdir', type=Path)
-    parser.add_argument('--tts', default='thai', choices=['thai', 'windows', 'none'])
+    parser.add_argument('--tts', default='thai', choices=['thai', 'windows', 'paxa', 'none'])
     parser.add_argument('--provider', type=Path, help='trusted local TTS argv JSON')
     parser.add_argument('--duration', type=float, help='fail on dialogue overrun')
     parser.add_argument('--refresh', action='store_true', help='regenerate cached speech')

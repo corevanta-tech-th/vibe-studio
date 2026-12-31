@@ -41,6 +41,20 @@ class DirectorSkill(unittest.TestCase):
             with self.subTest(doc=doc.name):
                 self.assertIn('body-and-rehook.md', doc.read_text(encoding='utf-8'))
 
+    def test_story_spine_and_endings_are_wired_in(self):
+        guide = (DIRECTOR / 'references/story-spine.md').read_text(encoding='utf-8')
+        for heading in ('## Endings', '## True or made up', '## The five lines', '## Check'):
+            self.assertIn(heading, guide)
+        self.assertEqual(len(re.findall(r'^\| [1-4] \|', guide, re.M)), 4)
+        self.assertRegex(guide, r'\| 1 \| [^|]*\(default\)')
+        for doc in (DIRECTOR / 'SKILL.md', SKILLS / 'clip/SKILL.md', DIRECTOR / 'references/body-and-rehook.md',
+                    DIRECTOR / 'references/hooks.md', DIRECTOR / 'assets/beat-sheet-template.md'):
+            with self.subTest(doc=doc.name):
+                self.assertIn('story-spine.md', doc.read_text(encoding='utf-8'))
+        for doc in (DIRECTOR / 'SKILL.md', DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'assets/director-book-template.md'):
+            with self.subTest(no_default_ask=doc.name):
+                self.assertNotRegex(doc.read_text(encoding='utf-8'), r'(?i)\bone ask\b|\bAsk: <')
+
     def test_adapted_material_keeps_its_licence(self):
         hooks = (DIRECTOR / 'references/hooks.md').read_text(encoding='utf-8')
         self.assertIn('Muhammad Yasin', hooks)
@@ -55,10 +69,15 @@ class DirectorSkill(unittest.TestCase):
         dialogue = (DIRECTOR / 'references/dialogue.md').read_text(encoding='utf-8')
         for heading in ('## The narrator', '## The rules', '## Check before handing it over', '## Into a vibe-video clip'):
             self.assertIn(heading, dialogue)
+        self.assertIn('how their temper comes out', dialogue)
+        self.assertIn('[feeling, 1–3]', dialogue)
+        moods = re.search(r'^MOODS = \{(.*)\}', (SKILLS / 'vibe-video/scripts/voices.py').read_text(encoding='utf-8'), re.M).group(1)
+        for mood in re.findall(r"'(\w+)':", moods):
+            self.assertIn(f'`{mood}`', dialogue)
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
-                    DIRECTOR / 'references/body-and-rehook.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):
                 bases = [doc.parent, DIRECTOR, SKILLS / 'vibe-video']  # the director also names vibe-video's references

@@ -38,49 +38,62 @@ Write one line per character: age, personality, and how they talk. Decide what s
 - what they talk about (people, things, plans, the clock)
 - what they do when pushed (talk more, change the subject, go silent, do something with their hands)
 
+Then add **how their temper comes out**: what fear, anger and being pleased each sound like in this person's mouth. The same moment, three people:
+
+| The box under the bed just moved | Temper | The line |
+|---|---|---|
+| ปากแข็ง ขี้กลัว | denies it, then gives himself away | "ไม่ได้กลัวนะ แค่... ใครปิดไฟวะ" |
+| ใจร้อน | goes at it, repeats himself | "เฮ้ย ออกมาเลย ออกมาเดี๋ยวนี้" |
+| นิ่ง ช่างสังเกต | gets quieter and more exact | "เมื่อวานมันอยู่ชิดผนังกว่านี้" |
+
+If two characters could swap lines here, they have no temper yet.
+
 ## The rules
 
 1. **Spoken Thai** (or the clip's language as people say it), never written language. Short sentences, dropped subjects, particles.
 2. **Sentences trail off.** People don't finish them.
 3. **People cut in.** End the cut line with `—`, and the other person starts at once.
-4. **No one says what they feel.** No "เสียใจ", "คิดถึง", "โกรธ", "ฉันรู้สึก…". The feeling shows in how they speak: what they talk about instead, a sentence that gets shorter or runs on, a dodge, a repeat, a silence, something done with the hands.
+4. **No one says what they feel.** No "เสียใจ", "คิดถึง", "โกรธ", "ฉันรู้สึก…". Not naming it does not mean a flat voice: every line has a feeling in it, and it shows in how they speak: what they talk about instead, a sentence that gets shorter or runs on, a dodge, a repeat, a silence, something done with the hands.
 5. **Cover the names and you can still tell who is speaking.**
+6. **As it would be said in real life, at real-life size.** One breath, answering what just happened, not announcing it for the viewer. Say it out loud as if to someone across a dinner table: if it sounds like a film, a game or an advert, rewrite it. People mutter more than they shout, and joke when they are scared.
+7. **The feeling moves.** Nobody ends a scene in the mood they began it in. Give each character one line where the temper slips and the opposite shows: the loud one goes quiet, the calm one snaps. Their own words stay, so it is still clearly them. Save it for the turn.
 
 ## The page
 
-One line for the scene, the voices, then the script: `**name:** line`, with actions in parentheses on their own lines.
+One line for the scene, the voices, then the script: `**name** [feeling, 1–3]**:** line`, with actions in parentheses on their own lines. The feeling is for the voice and the face and is never spoken; 1 is held in, 3 is as far as this person would go in real life, and a scene has one 3 at most, or none. Leave the tag off when it is the same as that character's line before.
 
 ## Example (for a 30 s clip)
 
 The morning one of two roommates moves out. The speech is about 14 s by estimate (not recorded); the rest of the 30 s is pauses and action.
 
-- **มายด์ (22):** ขี้เกรงใจ กลัวความเงียบ พูดเร็ว ยาว เปลี่ยนเรื่องกลางประโยค ติด "แบบ" กับ "คือ"
-- **ต้น (23):** ใส่ใจแต่ไม่บอก พูดทีละไม่กี่คำ ไม่ลงท้ายสุภาพ คุยแต่เรื่องสิ่งของ
+- **มายด์ (22):** ขี้เกรงใจ กลัวความเงียบ พูดเร็ว ยาว เปลี่ยนเรื่องกลางประโยค ติด "แบบ" กับ "คือ" อารมณ์: ใจหายแล้วยิ่งพูดเร็ว กลบด้วยเรื่องตลก หลุดเมื่อไหร่จะเงียบ
+- **ต้น (23):** ใส่ใจแต่ไม่บอก พูดทีละไม่กี่คำ ไม่ลงท้ายสุภาพ คุยแต่เรื่องสิ่งของ อารมณ์: ยิ่งรู้สึกมากยิ่งห้วน หลุดเมื่อไหร่จะดูแลออกมาตรง ๆ
 
 **ฉาก:** ครัวเล็กในห้องเช่า กล่องวางเต็มหน้าประตู หม้อหุงข้าวเก่าเสียบปลั๊กอยู่
 
-**มายด์:** หม้อนี่แกเก็บไว้เลยนะ ห้องใหม่ฉันมีเซเว่นข้างล่าง คือแบบ สบายกว่านี่ตั้ง—
-**ต้น:** ฝามันหลวม
+**มายด์** [ร่าเริงเกินจริง, 2]**:** หม้อนี่แกเก็บไว้เลยนะ ห้องใหม่ฉันมีเซเว่นข้างล่าง คือแบบ สบายกว่านี่ตั้ง—
+**ต้น** [ห้วน, 1]**:** ฝามันหลวม
 **มายด์:** หา
 **ต้น:** ต้องกดสองที
-**มายด์:** เออ รู้น่า อยู่มาสี่ปี ฉันก็กดของฉันทุก—
+**มายด์** [แก้ตัว, 2]**:** เออ รู้น่า อยู่มาสี่ปี ฉันก็กดของฉันทุก—
 **ต้น:** ไม่เคยกด
 (มายด์หัวเราะ แล้วค่อย ๆ หยุด)
-**มายด์:** ...แล้วใครกดวะ
+**มายด์** [หลุด เสียงเบาลง, 1]**:** ...แล้วใครกดวะ
 (ต้นไม่ตอบ ฉีกเทปกาว เขียน "กด 2 ที" แปะบนฝา)
-**มายด์:** เฮ้ย ก็บอกว่าให้แก—
+**มายด์** [โวยกลบ, 3]**:** เฮ้ย ก็บอกว่าให้แก—
 **ต้น:** รถถึงไหนแล้ว
-**มายด์:** สองนาที คือพี่เขาขับเร็วมาก แบบ จะรีบไปไหนของเขาก็—
+**มายด์** [ลน, 2]**:** สองนาที คือพี่เขาขับเร็วมาก แบบ จะรีบไปไหนของเขาก็—
 **ต้น:** กินข้าวก่อนดิ
 **มายด์:** สองนาทีเนี่ยนะ
-**ต้น:** หุงไว้แล้ว
+**ต้น** [หลุด อ่อนลง, 1]**:** หุงไว้แล้ว
 (มือถือมายด์สั่น มายด์คว่ำจอลง เอื้อมไปที่ฝาหม้อ กดหนึ่งที หยุด)
-**มายด์:** ...อีกทีใช่ปะ
+**มายด์** [เบา ยอมช้าลง, 1]**:** ...อีกทีใช่ปะ
 
 ## Check before handing it over
 
 - [ ] With the names covered, every line still points to one person.
-- [ ] No line names a feeling.
+- [ ] No line names a feeling, and no line could be read with none.
+- [ ] Each character reacts the way their temper says, and slips once, at the turn.
 - [ ] After every `—`, the other person is the next to speak.
 - [ ] Nothing reads like a written sentence when said out loud.
 - [ ] The length fits: add `spoken_seconds` from `scripts/thaitext.py` for the lines, plus the pauses and actions. It is an estimate; the real length is in `voices.py`'s `timeline.json`.
@@ -90,5 +103,6 @@ The morning one of two roommates moves out. The speech is about 14 s by estimate
 - One entry in `lines.json` per line, `who` = that rig's `name`. Actions in parentheses are not spoken: make them poses, faces and props in `frameAt`, and leave their time between lines.
 - **Cutting in:** `voices.py` refuses overlapping captions. Keep the `—` on the cut line and give the next one `"pause": 0` and no `"t"`.
 - **A silence:** give the next line a later `"t"`.
+- **The feeling tag** becomes a face and pose on the rig (`kit.js` faces: `happy`, `laugh`, `smug`, `shocked`, `panic`, `angry`, `sad`, `think`, `sideEye`, `deadpan`) and `"emotion"` on the line in `lines.json`. That field knows only `neutral`, `panic`, `deadpan` and `bright`, and the built-in voice just changes pitch and speed with it. For anger, tears or a shaking voice, also write the tag out as `"feeling"` on every line, with its strength in words (`หลุด, 1` becomes `"เสียงเบาลง เหมือนลืมตัว"`): Paxa voices play it (vibe-video `references/short-form.md`), the others skip it. A recording still acts best.
 - Keep the voices apart in sound too, with a `pitch` and `rate` per character: `{ "speakers": { "ton": { "pitch": 40, "rate": 130 } }, "lines": […] }`.
 - **The hook** is the first line, so score only candidates this character would say ([hooks.md](hooks.md)). Don't swap in a formula line that breaks the voice.
