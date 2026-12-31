@@ -67,16 +67,18 @@ It shows how short and how firm a line should be. The story and the place are no
 ## Frame
 - Aspect: 9:16 · Length: 16 s · Shots: 7 · Style lens: none
 - Hook frame: a boy's cheek against a wet rice sack, a folded bill between his teeth · levers: curiosity gap, relatability · line: "ใบแจ้งค่าเทอม เขายังไม่กล้าบอกใคร" · overlay: none, the bill is the overlay · closed by: B3
+- Rehooks: 8.6 s, the tin holds receipts: somebody has already been paying · Ending: 3, the last line: "เขาเลยเก็บมันไว้ที่เดิม"
 - Captions: lower third, clear of the hands
 
 ## Story
-- Logline: a shop boy who can't pay his school fees finds out that the stingiest man he knows has been paying them.
+- Logline: a shop boy who can't pay his school fees finds out that the stingiest man he knows has been paying them. If he can't pay by tomorrow he is out.
+- False guess: they think he is about to lose his place, it is already paid; planted: the row of tins, shot 2 · fiction
 - Subtext: some people can only be kind when nobody is looking.
 - Arc: alone with it → a weight falls → he is not alone, and can't say so
 - Visual thesis: whatever matters is lower in the frame than the faces.
 
 ## Energy
-- Peak: 5.9 s, the sack lands · Epic: 4.0-5.6 · Quiet: the rest
+- Peak: 5.9 s, the sack lands · Epic: 4.0-5.6 · Quiet: the rest. The loudest moment is early on purpose; the story's largest rise is 10.4 s (65 %), when he understands who paid
 - Lead of the peak: weight · Impact frame: none
 
 ## Camera

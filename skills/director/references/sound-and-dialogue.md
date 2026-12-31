@@ -123,7 +123,7 @@ The reliable device is **VO that contradicts the image**. The words say one thin
 
 Writing VO that leaves room for the picture. The narrator of a clip follows these too:
 
-- Density ceiling: **1.3 words per second of picture**, roughly half of dialogue density. VO that runs at dialogue density turns the film into an illustrated podcast. No single line over 12 words.
+- Density: **the speech fills about half of the clip at most**, measured in seconds, not words, because Thai has no spaces to count by. Add up `spoken_seconds` (`scripts/thaitext.py`) for the lines: 25 s of clip, about 12 s of talk. VO that never stops turns the film into an illustrated podcast. No single line over about 3 s. In English that is about 1.3 words per second of picture and 8 words a line. A starting value: the scripts written with it so far ran from 38 % to 51 %, and none has been tested on viewers.
 - Enter 0.8–1.5 s after the cut, never on the first frame. The audience needs to see the shot before they are told about it. The hook line is the exception: it is heard by about 1 s ([hooks.md](hooks.md)).
 - Exit at least 1.0 s before the shot ends. Never land the last word on the last frame. In a vertical clip with 1.5–3 s shots there is seldom room for both gaps: cut the sentence down, give it the clip's one longer shot, or let it run over a cut on purpose (the pace check will note it).
 - One idea per sentence. If it needs two unrelated pictures, split it.

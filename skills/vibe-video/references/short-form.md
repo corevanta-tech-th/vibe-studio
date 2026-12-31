@@ -44,9 +44,9 @@ Keep the generated credits with the clip. Use the default supersampling of 2 for
 - **Paxa voices.** `--tts paxa` speaks through [Paxa Labs](https://paxalabs.com/docs) and plays a feeling per line. Give each speaker a voice id from paxalabs.com/voices, and each line a `feeling`, in Thai or English, that says how it is spoken:
 
   ```json
-  { "speakers": { "palo": { "voice": "foithong" }, "bear": { "voice": "massaman" } },
-    "lines": [ { "who": "bear", "text": "เฮ้ย ใครเคาะ", "feeling": "หงุดหงิด เสียงดัง" },
-               { "who": "palo", "text": "ผมจับแขนลุงไว้นะ", "feeling": "กลัว เสียงสั่น พูดเบา ๆ" } ] }
+  { "speakers": { "nid": { "voice": "foithong" }, "uncle": { "voice": "massaman" } },
+    "lines": [ { "who": "uncle", "text": "เฮ้ย ใครเคาะ", "feeling": "หงุดหงิด เสียงดัง" },
+               { "who": "nid", "text": "ผมจับแขนลุงไว้นะ", "feeling": "กลัว เสียงสั่น พูดเบา ๆ" } ] }
   ```
 
   The feeling goes to the voice only: it is never spoken and never in the captions, and the other voices ignore it, so the same file still makes a free draft with `--tts thai`. Say how strong it is in words. A line without one is read in the voice's own way. `speed` is 0.5 to 1.5; `pitch` does nothing here. Accents, other voices, singing and sound effects are refused. The key comes from `PAXA_API_KEY` in the environment, never from a file. A new or changed line costs about 1 credit per 100 characters (feeling included); an unchanged one comes from the cache, and `--refresh` pays again. Free credits are for personal use, so a company page needs bought ones. Check the terms on Paxa's site first.

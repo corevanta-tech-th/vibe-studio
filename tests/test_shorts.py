@@ -3,6 +3,7 @@ Run from the repository root with python -m unittest discover -s tests."""
 from pathlib import Path
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -98,6 +99,23 @@ class HookScore(unittest.TestCase):
         quick = hookscore.score(self.GOOD[1], [], seconds=2.0)['properties']['FIT']
         slow = hookscore.score(self.GOOD[1], [], seconds=5.5)['properties']['FIT']
         self.assertGreater(quick, slow)
+
+    def test_a_word_inside_another_word_does_not_count(self):
+        for text, words in (('แก้วใบนี้', ['แก']), ('เกินไปแล้ว', ['กิน']), ('สายไฟขาด', ['สาย']), ('ทันทีเลย', ['ทัน'])):
+            with self.subTest(text=text):
+                self.assertEqual(hookscore.hits(text, words), 0)
+        self.assertEqual(hookscore.hits('แกมาสาย ไม่ทัน', ['แก', 'สาย', 'ทัน']), 3)
+
+    def test_two_questions_lose_the_gap(self):
+        self.assertGreater(hookscore.gap('เงินหาย แต่ใครกิน?'), hookscore.gap('ทำไมเงินหาย แต่ใครกิน?'))
+
+    def test_fiction_gets_faults_and_no_score(self):
+        good, two = 'เก้าอี้ของตาไม่มีใครนั่ง แต่มันอุ่นอยู่', 'ใครปิดไฟ แล้วทำไมมันหัวเราะ'
+        self.assertEqual(hookscore.story_check(good)['faults'], [])
+        self.assertIn('two questions', hookscore.story_check(two)['faults'][0])
+        self.assertIn('introducing', hookscore.story_check('นี่คือต้น คนที่ไม่เคยหลับ')['faults'][0])
+        out = subprocess.run([sys.executable, str(DIRECTOR / 'scripts/hookscore.py'), '--story', '--hook', good], capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+        self.assertEqual(out.returncode, 0, out.stderr); self.assertNotIn('VERDICT', out.stdout); self.assertNotIn('winner', out.stdout)
 
     def test_overlay_copy_is_flagged(self):
         line = 'เงินเดือนเพิ่งเข้าเมื่อวาน แล้วทำไมเหลือศูนย์บาท?'

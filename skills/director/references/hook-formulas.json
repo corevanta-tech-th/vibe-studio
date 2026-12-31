@@ -98,7 +98,7 @@
    "shape": "Promise one specific thing will be shown, then show it early.",
    "line": "เดี๋ยวให้ดูข้างในกล่องที่ป้าซ่อนไว้ใต้โต๊ะ",
    "frame": "The hidden thing half-visible in the first frame: a box edge, a lit phone face-down, a door ajar.",
-   "fails_when": "You must actually show it, and before the middle. A reveal held to the end is a swipe-away at 4 s.",
+   "fails_when": "You must actually show it. Give a first piece of it early (its sound, a corner, someone's face as they look) and the whole at the payoff. Held back with nothing new on the way, it is a swipe-away at 4 s.",
    "match": [
     "(จะ|เดี๋ยว)(ให้ดู|พาไปดู|โชว์)",
     "(ให้|มา)ดู(กัน)?ว่า",

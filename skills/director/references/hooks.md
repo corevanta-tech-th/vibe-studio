@@ -23,7 +23,7 @@ Stack two or three in the hook. Name them in the plan so a reviewer can check th
 | # | Lever | Its job | What it looks like in a vibe-video clip |
 |---|---|---|---|
 | 1 | Curiosity gap | Open a question and leave it open | Something specific but unexplained on screen: a phone showing ฿0, a door left open, a character frozen mid-reach |
-| 2 | Emotional mirror | Name the feeling, not the fact | The face and pose carry the feeling the viewer already knows (`face('shocked')`, a slump); the line says the feeling, not the topic |
+| 2 | Emotional mirror | Show a feeling the viewer has had | The face and pose carry the feeling the viewer already knows (`face('shocked')`, a slump). The line says what happened, not what it felt like: the narrator and the characters never name a feeling ([dialogue](dialogue.md)) |
 | 3 | Conflict engine | A goal plus what blocks it | The character wants one visible thing and one visible thing is in the way, both in the first shot |
 | 4 | Relatability | A moment the target viewer has lived | A Thai everyday situation the audience shares: payday, the BTS at 8 am, the boss's LINE at 22:00 |
 | 5 | Pattern + surprise | Set an expectation, then break it | Calm for 1 s, then the "but": a whip, an impact, an object that should not be there |
@@ -84,7 +84,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 ```
 
 - First frame: a lit MCU of a frozen, shocked face over a glowing phone; reads on mute.
-- Spoken: relatable payday (4), the stomach-drop feeling (2), an open "why" (1). "เงินเดือน" qualifies office workers.
+- Spoken: relatable payday (4), the stomach-drop, on his face and not in his words (2), an open "why" (1). "เงินเดือน" qualifies office workers.
 - Overlay: "฿0" carries the number the line only asks about; it is not a copy of the caption.
 - Change by 3 s: the cut to a high close-up that makes Ton look small, plus the pop on the number.
 - Bookend: the last shot returns to the phone ("เงินเดือนเข้าแล้ว … คราวนี้อยู่ครบ"), so the clip closes the loop it opened.
@@ -92,12 +92,25 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 ## Building the hook in the plan
 
 1. **Audience in one line.** Who should keep watching, in the user's words or inferred and stated with the other assumptions.
-2. **Write five candidate hooks**, each from a different formula in [the formula bank](hook-formulas.json), in the channel's words. See **Score the hooks** below.
-3. **Score them and show the top three**, numbered, with score, formula and levers. Recommend #1 and say in a clause which gap it opens and who it qualifies; the user may pick another by number.
+2. **Write five candidate hooks.** Fiction: five different moments or voices from the story. True stories, advice and ads: five different formulas from [the formula bank](hook-formulas.json), in the channel's words.
+3. **Choose and show the top three**, numbered: fiction by **Choose a story hook**, the rest by **Score the hooks**, both below. Recommend #1 and say in a clause which question it opens and for whom; the user may pick another by number.
 4. **Put it in the plan:** beat B1 is the hook beat (story function "open the question", 0–3 s); the shot list's first row names its first frame, spoken line and overlay; the director's book fills `Hook frame`; the edit plan has no fade-in at 0.
 5. **Pay it off.** Every gap opened in the hook is closed by the payoff. The ending the person chose comes after it ([story spine](story-spine.md)) and ideally repeats the hook's key word or number (the bookend).
 
-## Score the hooks
+## Choose a story hook (fiction)
+
+The scorer counts words about money, offices and "คุณ". A line from a story has none of those, so its score says nothing: "ลิฟต์ตึกนี้ไม่มีชั้นสี่ แต่เมื่อคืนมันจอด" gets 39, while a string of keywords that means nothing gets over 80. Don't score fiction and don't show a number for it.
+
+1. `python scripts/hookscore.py --story hooks.txt [--overlay "…"]` checks only what can be measured: said inside 3 s, no introduction, one question, doesn't answer itself, overlay not a copy. Fix or drop what it flags.
+2. For each line left, write **the question a viewer would ask out loud** after it. No question, or only "แล้วไง": drop it.
+3. Rank the rest by, in order: does the question lead to the false guess in the [story spine](story-spine.md)? Would only this character say it this way? Can the first frame be built, and does it work with the sound off?
+4. Show the top three with the question each opens, no score:
+
+   ```
+   1. เก้าอี้ของตาไม่มีใครนั่ง แต่มันอุ่นอยู่   → "แล้วใครนั่ง"
+   ```
+
+## Score the hooks (true stories, advice, ads)
 
 A hook is judged in about a second, so judge it with numbers before the clip is built around it.
 
@@ -119,6 +132,8 @@ A hook is judged in about a second, so judge it with numbers before the clip is 
 
 The scores are a structured second opinion, not a prediction of views; they are not calibrated on view data. A WEAK line the user likes is their call; say which property is weak and build it.
 
+Two questions in one line lose points: one gap per hook. The score still counts words, so a stuffed line can score well; read it aloud before you trust it.
+
 **Never invent a number, a date, a person or a source** to raise SPECIFIC. If the brief has no figure, ask for one or write the line without it. In fiction they may be made up, as long as the clip keeps to them. The tool flags every digit as "check this is real".
 
 ## Common mistakes
@@ -134,19 +149,6 @@ The scores are a structured second opinion, not a prediction of views; they are 
 | A gap the clip never closes | Close every loop; clickbait loses the next clip's viewers |
 | "นิดหน่อย", "เยอะมาก" where a number exists | "3 วัน", "฿0", "สี่ทุ่ม" |
 
-## Hook checklist
+## Check
 
-Copy into the plan and tick every line before handing it to vibe-video.
-
-- [ ] Is the first frame lit and moving at 0.0 s, with no fade-in?
-- [ ] Does it read with sound off?
-- [ ] Do the first words land by ~1 s, and is the line finished by ~3 s?
-- [ ] Does the line open one question (curiosity gap) and name a feeling, not a topic?
-- [ ] Is there a goal and an obstacle, or an expectation and its break, inside 3 s?
-- [ ] Does one word or detail qualify the viewer?
-- [ ] Is the overlay the other half of the gap, not a copy?
-- [ ] Is there a visible change and a sound by 3 s?
-- [ ] Are the levers named in the plan (two or three)?
-- [ ] Were five candidates scored with `hookscore.py`, the top three shown, and the weakest property of the chosen line fixed or accepted on purpose?
-- [ ] Is every number, date and name in the hook from the brief or the user, or, in fiction, the same all through the clip?
-- [ ] Is the gap closed before the ending, ideally with the ending bookending the hook's key word or number?
+The hook is checked with the rest of the script, once: [script check](script-check.md), items 2 to 4.
