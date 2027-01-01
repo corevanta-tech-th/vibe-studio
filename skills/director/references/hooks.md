@@ -101,7 +101,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 
 The scorer counts words about money, offices and "คุณ". A line from a story has none of those, so its score says nothing: "ลิฟต์ตึกนี้ไม่มีชั้นสี่ แต่เมื่อคืนมันจอด" gets 39, while a string of keywords that means nothing gets over 80. Don't score fiction and don't show a number for it.
 
-1. `python scripts/hookscore.py --story hooks.txt [--overlay "…"]` checks only what can be measured: said inside 3 s, no introduction, one question, doesn't answer itself, overlay not a copy. Fix or drop what it flags.
+1. `python scripts/hookscore.py --story hooks.txt [--overlay "…"]` checks only what can be measured: said inside 3 s, no introduction, one question, doesn't answer itself, overlay not a copy and at most three words or about 12 Thai characters. Fix or drop what it flags.
 2. For each line left, write **the question a viewer would ask out loud** after it. No question, or only "แล้วไง": drop it.
 3. Rank the rest by, in order: does the question lead to the false guess in the [story spine](story-spine.md)? Would only this character say it this way? Can the first frame be built, and does it work with the sound off?
 4. Show the top three with the question each opens, no score:

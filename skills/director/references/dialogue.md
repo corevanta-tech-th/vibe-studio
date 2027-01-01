@@ -64,6 +64,8 @@ If two characters could swap lines here, they have no temper yet.
 
 One line for the scene, the voices, then the script: `**name** [feeling, 1–3]**:** line`, with actions in parentheses on their own lines. The feeling is for the voice and the face and is never spoken; 1 is held in, 3 is as far as this person would go in real life, and a scene has one 3 at most, or none. Leave the tag off when it is the same as that character's line before.
 
+When the script is for a clip, open each beat with its time (`**0–3 วิ**`), write the narrator as `**เสียงเล่า:**` and words on the screen as `**บนจอ:**`. Above the script go the genre and ending, the five lines and the chosen hook's three layers; nothing else is needed unless asked for.
+
 ## Example (for a 30 s clip)
 
 The morning one of two roommates moves out. The speech is about 14 s by estimate (not recorded); the rest of the 30 s is pauses and action.
