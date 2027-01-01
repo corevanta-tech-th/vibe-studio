@@ -24,7 +24,7 @@ Everything else stays: the five lines, the 3-second hook, the rehook times, the 
 
 These eleven carry a 15 s to 2 min clip with one to three figures, and can be told by place, objects, distance and timing, which is what a clip built in code does well. War and period are settings: pick one of these inside them. Ads, explainers, music videos, trailers and documentaries are formats: their playbooks cover them.
 
-"Ends on" is the ending from the [menu](story-spine.md) that suits the genre, the first one best. With "you choose", take the first unless this story's payoff clearly needs the other, and say why.
+"Ends on" is the ending from the [menu](story-spine.md) that suits the genre, the first one best. Recommend the first unless this story's payoff clearly needs the other or the person leans to another.
 
 | Genre | The viewer is owed | Who knows what | Ends on | Look (playbook) |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ These eleven carry a 15 s to 2 min clip with one to three figures, and can be to
 
 ## When nobody named a genre
 
-Don't ask an open "which genre?" and don't quietly pick one. Offer **three** from the table above (no need to read their entries yet), in the same message as the ending menu, so it is still one round of questions.
+Don't ask an open "which genre?" and don't quietly pick one. Offer **three** from the table above (read the entry of the one you recommend; its turn is the one you have to get right), as the first of [the questions](story-questions.md), which says how the message looks and how to read the answer.
 
 1. Find what the premise already holds:
 
@@ -57,13 +57,9 @@ Don't ask an open "which genre?" and don't quietly pick one. Offer **three** fro
    | a clock and a distance | action, suspense |
 
 2. Take three whose "who knows what" differs, so the choice is real. Leave out the genre of this person's last two clips, if you know them, unless it clearly wins.
-3. Give each one line with a **letter** (ก ข ค, or A B C), since the endings have the numbers: the genre, whose story, what happens at the turn, and the ending that suits it with a possible last line. Say which you would pick and why in a clause. Put the other endings for your pick under it, as the [ending menu](story-spine.md) asks. Say that a bare letter takes that line's ending too, and that "ข2" means story ข with ending 2. Say you took it as made up, and to tell you if it really happened.
+3. Give each one numbered line: the genre, whose story, what happens at the turn. Say which you would pick and why in a clause. The ending question that follows is written for that one. Say you took it as made up, and to tell you if it really happened.
 
-   ```
-   ก. สืบสวน: คนเช่าห้องข้าง ๆ สงสัยว่าใครใช้กุญแจสำรอง … จบแบบ 3 "…"   ← แนะนำ
-   ```
-
-They said "you choose", or nobody is there to answer: take your pick. They named a genre: use it, no offer. A true story: the genre only decides the order and who tells it. Use one whose turn is already in the facts, never add an event to fit, and leave out horror and romance about real people.
+They named a genre: use it. A true story: the genre only decides the order and who tells it. Use one whose turn is already in the facts, never add an event to fit, and leave out horror and romance about real people.
 
 ## Mixing two
 
@@ -79,7 +75,7 @@ The borrowed hook still opens the **main** genre's question: horror's picture ca
 
 Every entry has the same lines, and a few have one more of their own. The quoted hooks are from unrelated stories: copy how they work, not the words. The middles are written for about a minute. Under 45 s there is one rehook: start inside the first step of the middle (the hook is the first fix, the first use, the first sighting), and let the rehook be the second.
 
-**Can someone follow it once, on a phone?** Under 45 s keep to one place and one day (warm's habit may come back on two or three days in the same place), three figures at most, and one object that carries the turn. Who they are to each other is clear in the first line they say to each other (พ่อ, พี่ชาย, ลุงข้างห้อง), not guessed. No line says the backstory for the viewer's sake; if it has to be told, show it or drop it.
+**Can someone follow it once, on a phone?** Under 45 s keep to one place and one day (warm's habit may come back on two or three days in the same place), three figures at most, and one object that carries the turn. A [story shape](story-shapes.md) may stretch the one day. Who they are to each other is clear in the first line they say to each other (พ่อ, พี่ชาย, ลุงข้างห้อง), not guessed. No line says the backstory for the viewer's sake; if it has to be told, show it or drop it.
 
 ### Comedy (ตลก)
 

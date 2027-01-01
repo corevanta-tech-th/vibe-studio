@@ -67,7 +67,7 @@ class DirectorSkill(unittest.TestCase):
                 for author in re.findall(r'[A-Z][a-z]{2,}', re.search(r'Checked against:\*\* (.+)', body)[1]):
                     self.assertIn(author, sources)
         # Every source row says how it was read, so nobody cites a work we never opened.
-        rows = [r.split('|') for r in re.findall(r'^\| (?!Genre|---).+$', sources, re.M)]
+        rows = [r.split('|') for r in re.findall(r'^\| (?!Genre|Shape|---).+$', sources, re.M)]
         self.assertTrue(rows)
         for row in rows:
             with self.subTest(source=row[2].strip()):
@@ -76,6 +76,30 @@ class DirectorSkill(unittest.TestCase):
             with self.subTest(doc=doc):
                 self.assertIn('story-genres.md', (DIRECTOR / doc).read_text(encoding='utf-8'))
         self.assertIn('story-genres.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
+
+    def test_story_shapes_are_picked_by_the_director_and_credited(self):
+        skill = (DIRECTOR / 'SKILL.md').read_text(encoding='utf-8')
+        shapes = (DIRECTOR / 'references/story-shapes.md').read_text(encoding='utf-8')
+        for heading in ('## Which one, or none', '## Strange rule, tiny move, huge result', '## Stuck in one place for years', '## Loop'):
+            self.assertIn(heading, shapes)
+        self.assertIn('**Shape test (every story', skill)
+        self.assertIn('Otherwise none', skill)
+        self.assertIn('story-shapes.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
+        for doc in (shapes, (DIRECTOR / 'references/story-genres-sources.md').read_text(encoding='utf-8'),
+                    (SKILLS.parent / 'THIRD_PARTY_NOTICES.md').read_text(encoding='utf-8')):
+            for part in ('SoovWrld', 'https://creativecommons.org/licenses/by/4.0/', 'github.com/Soovier/soovwrld-ultimate-animation-kit'):
+                self.assertIn(part, doc)
+
+    def test_questions_live_in_one_place(self):
+        guide = (DIRECTOR / 'references/story-questions.md').read_text(encoding='utf-8')
+        for heading in ('## The three', '## The message', '## Reading the answer', '## When not to ask'):
+            self.assertIn(heading, guide)
+        for doc in (DIRECTOR / 'SKILL.md', SKILLS / 'clip/SKILL.md', *(DIRECTOR / f'references/{n}.md' for n in ('story-genres', 'story-spine', 'dialogue'))):
+            with self.subTest(doc=doc.name):
+                text = doc.read_text(encoding='utf-8')
+                self.assertIn('story-questions.md', text)
+                # the older rules, each of which asked on its own
+                self.assertNotRegex(text, r'ending menu|ask which of the four|with a \*\*letter\*\*')
 
     def test_there_is_one_script_check(self):
         check = (DIRECTOR / 'references/script-check.md').read_text(encoding='utf-8')
@@ -114,7 +138,8 @@ class DirectorSkill(unittest.TestCase):
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
-                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', DIRECTOR / 'references/script-check.md', DIRECTOR / 'references/story-genres.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', DIRECTOR / 'references/script-check.md', DIRECTOR / 'references/story-genres.md',
+                    DIRECTOR / 'references/story-shapes.md', DIRECTOR / 'references/story-questions.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):
                 bases = [doc.parent, DIRECTOR, SKILLS / 'vibe-video']  # the director also names vibe-video's references
