@@ -38,6 +38,8 @@ Write one line per character: age, personality, and how they talk. Decide what s
 - what they talk about (people, things, plans, the clock)
 - what they do when pushed (talk more, change the subject, go silent, do something with their hands)
 
+The [genre](story-genres.md) sets what talk is for (in comedy nobody knows they are funny, in horror there is less and less of it); the character sets how it sounds.
+
 Then add **how their temper comes out**: what fear, anger and being pleased each sound like in this person's mouth. The same moment, three people:
 
 | The box under the bed just moved | Temper | The line |
@@ -61,6 +63,8 @@ If two characters could swap lines here, they have no temper yet.
 ## The page
 
 One line for the scene, the voices, then the script: `**name** [feeling, 1–3]**:** line`, with actions in parentheses on their own lines. The feeling is for the voice and the face and is never spoken; 1 is held in, 3 is as far as this person would go in real life, and a scene has one 3 at most, or none. Leave the tag off when it is the same as that character's line before.
+
+When the script is for a clip, open each beat with its time (`**0–3 วิ**`), write the narrator as `**เสียงเล่า:**` and words on the screen as `**บนจอ:**`. Above the script go the genre and ending, the five lines and the chosen hook's three layers, with the other two of the top three in a line; nothing else is needed unless asked for.
 
 ## Example (for a 30 s clip)
 

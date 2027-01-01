@@ -92,7 +92,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 ## Building the hook in the plan
 
 1. **Audience in one line.** Who should keep watching, in the user's words or inferred and stated with the other assumptions.
-2. **Write five candidate hooks.** Fiction: five different moments or voices from the story. True stories, advice and ads: five different formulas from [the formula bank](hook-formulas.json), in the channel's words.
+2. **Write five candidate hooks.** Fiction: five different moments or voices from the story, each opening it the way its [genre](story-genres.md) does. True stories, advice and ads: five different formulas from [the formula bank](hook-formulas.json), in the channel's words.
 3. **Choose and show the top three**, numbered: fiction by **Choose a story hook**, the rest by **Score the hooks**, both below. Recommend #1 and say in a clause which question it opens and for whom; the user may pick another by number.
 4. **Put it in the plan:** beat B1 is the hook beat (story function "open the question", 0–3 s); the shot list's first row names its first frame, spoken line and overlay; the director's book fills `Hook frame`; the edit plan has no fade-in at 0.
 5. **Pay it off.** Every gap opened in the hook is closed by the payoff. The ending the person chose comes after it ([story spine](story-spine.md)) and ideally repeats the hook's key word or number (the bookend).
@@ -101,7 +101,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 
 The scorer counts words about money, offices and "คุณ". A line from a story has none of those, so its score says nothing: "ลิฟต์ตึกนี้ไม่มีชั้นสี่ แต่เมื่อคืนมันจอด" gets 39, while a string of keywords that means nothing gets over 80. Don't score fiction and don't show a number for it.
 
-1. `python scripts/hookscore.py --story hooks.txt [--overlay "…"]` checks only what can be measured: said inside 3 s, no introduction, one question, doesn't answer itself, overlay not a copy. Fix or drop what it flags.
+1. `python scripts/hookscore.py --story hooks.txt [--overlay "…"]` checks only what can be measured: said inside 3 s, no introduction, one question, doesn't answer itself, overlay not a copy and at most three words or about 12 Thai characters. Fix or drop what it flags.
 2. For each line left, write **the question a viewer would ask out loud** after it. No question, or only "แล้วไง": drop it.
 3. Rank the rest by, in order: does the question lead to the false guess in the [story spine](story-spine.md)? Would only this character say it this way? Can the first frame be built, and does it work with the sound off?
 4. Show the top three with the question each opens, no score:

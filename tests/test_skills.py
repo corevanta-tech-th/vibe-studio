@@ -54,6 +54,29 @@ class DirectorSkill(unittest.TestCase):
             with self.subTest(no_default_ask=doc.name):
                 self.assertNotRegex(doc.read_text(encoding='utf-8'), r'(?i)\bone ask\b|\bAsk: <')
 
+    def test_story_genres_are_wired_in_and_sourced(self):
+        read = lambda p: (DIRECTOR / 'references' / p).read_text(encoding='utf-8')
+        guide, sources = read('story-genres.md'), read('story-genres-sources.md')
+        entries = re.findall(r'^### (.+?) \(.+?\)\n(.*?)(?=^##)', guide, re.M | re.S)
+        self.assertEqual(len(entries), 11)
+        for name, body in entries:
+            with self.subTest(genre=name):
+                for field in ('Drives it', 'Hook', 'Middle', 'Line 5 and the turn', 'Talk', 'Usual mistake', 'Checked against'):
+                    self.assertIn(f'- **{field}:**', body)
+                self.assertRegex(guide, rf'(?m)^\| \S+ {re.escape(name.split(" and ")[0])}')
+                for author in re.findall(r'[A-Z][a-z]{2,}', re.search(r'Checked against:\*\* (.+)', body)[1]):
+                    self.assertIn(author, sources)
+        # Every source row says how it was read, so nobody cites a work we never opened.
+        rows = [r.split('|') for r in re.findall(r'^\| (?!Genre|---).+$', sources, re.M)]
+        self.assertTrue(rows)
+        for row in rows:
+            with self.subTest(source=row[2].strip()):
+                self.assertRegex(row[3].strip(), r'^(Opened$|Through )')
+        for doc in ('SKILL.md', 'references/story-spine.md', 'references/script-check.md', 'references/genre-playbooks.md'):
+            with self.subTest(doc=doc):
+                self.assertIn('story-genres.md', (DIRECTOR / doc).read_text(encoding='utf-8'))
+        self.assertIn('story-genres.md', (SKILLS / 'clip/SKILL.md').read_text(encoding='utf-8'))
+
     def test_there_is_one_script_check(self):
         check = (DIRECTOR / 'references/script-check.md').read_text(encoding='utf-8')
         self.assertEqual(re.findall(r'^(\d+)\. \*\*', check, re.M), [str(i) for i in range(1, 11)])
@@ -91,7 +114,7 @@ class DirectorSkill(unittest.TestCase):
 
     def test_director_paths_resolve(self):
         for doc in [DIRECTOR / 'SKILL.md', DIRECTOR / 'references/hooks.md', DIRECTOR / 'references/dialogue.md',
-                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', DIRECTOR / 'references/script-check.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
+                    DIRECTOR / 'references/body-and-rehook.md', DIRECTOR / 'references/story-spine.md', DIRECTOR / 'references/script-check.md', DIRECTOR / 'references/story-genres.md', *sorted((DIRECTOR / 'assets').glob('*.md'))]:
             text = doc.read_text(encoding='utf-8')
             for target in set(local_targets(text)):
                 bases = [doc.parent, DIRECTOR, SKILLS / 'vibe-video']  # the director also names vibe-video's references
