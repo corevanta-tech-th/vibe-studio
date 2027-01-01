@@ -55,7 +55,7 @@ Past 60 s the [beat sheet](../assets/beat-sheet-template.md) splits the clip int
 
 ## Kinds of rehook
 
-Pick what the story already holds. Do not repeat the kind used just before.
+Pick what the story already holds; each [genre](story-genres.md) names the kind that fits it best. Do not repeat the kind used just before.
 
 | Kind | What the viewer gets |
 |---|---|

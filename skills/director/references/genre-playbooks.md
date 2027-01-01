@@ -1,6 +1,6 @@
 # Genre Playbooks
 
-Load this file when the clip has a genre or format but no named director lens, or to check a genre's default before you leave it. Read "How to use a playbook" and the one genre you need.
+Load this file when the clip has a genre or format but no named director lens, or to check a genre's default before you leave it. These are the looks and sounds of a genre; how its story is written (who knows what, the turn, how people talk) is in [story-genres.md](story-genres.md), loaded earlier, with the beats. Read "How to use a playbook" and the one genre you need.
 
 ## How to use a playbook
 
@@ -320,7 +320,7 @@ One row per genre. ASLs are for longer pieces; a vertical short uses the shot le
 
 ## Tone dial: change three dials, change the genre
 
-Genre is not a subject; it is a configuration. The fastest way to re-register a scene is to move exactly three of the seven craft dials — camera, movement, lighting, palette, pacing, sound, blocking — and hold the other four. Moving one is a nudge; three is a genre change; five or more is a different film.
+Genre is not a subject; it is a configuration. The fastest way to re-register a scene is to move exactly three of the seven craft dials — camera, movement, lighting, palette, pacing, sound, blocking — and hold the other four. Moving one is a nudge; three is a genre change; five or more is a different film. This re-registers a scene that is already written; to write the premise as another genre, the events change too ([story-genres.md](story-genres.md)).
 
 All four shifts below use the same control scene as the director style modules: *a person stands at a closed apartment door holding something they intend to give away, hesitates, and leaves without knocking.* Engine and contract are held in all four: craft carries the register, and the action does not change by a word. Shot lengths here are for a longer piece.
 

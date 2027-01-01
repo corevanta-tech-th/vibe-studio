@@ -92,7 +92,7 @@ kit.textPop('฿0', { follow: ton, t: 1.5, color: '#ff5a5a' });
 ## Building the hook in the plan
 
 1. **Audience in one line.** Who should keep watching, in the user's words or inferred and stated with the other assumptions.
-2. **Write five candidate hooks.** Fiction: five different moments or voices from the story. True stories, advice and ads: five different formulas from [the formula bank](hook-formulas.json), in the channel's words.
+2. **Write five candidate hooks.** Fiction: five different moments or voices from the story, each opening it the way its [genre](story-genres.md) does. True stories, advice and ads: five different formulas from [the formula bank](hook-formulas.json), in the channel's words.
 3. **Choose and show the top three**, numbered: fiction by **Choose a story hook**, the rest by **Score the hooks**, both below. Recommend #1 and say in a clause which question it opens and for whom; the user may pick another by number.
 4. **Put it in the plan:** beat B1 is the hook beat (story function "open the question", 0–3 s); the shot list's first row names its first frame, spoken line and overlay; the director's book fills `Hook frame`; the edit plan has no fade-in at 0.
 5. **Pay it off.** Every gap opened in the hook is closed by the payoff. The ending the person chose comes after it ([story spine](story-spine.md)) and ideally repeats the hook's key word or number (the bookend).

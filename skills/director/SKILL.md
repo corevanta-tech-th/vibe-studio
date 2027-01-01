@@ -1,6 +1,6 @@
 ---
 name: director
-description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates the plan into vibe-video shots, keys, lamps and styles. Also plans connected series with recurring characters and places, clues and payoffs, crossovers and a release order. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "write the dialogue", "in the style of X", "กำกับ", "วางช็อต", "แตกบท", "เขียนบทพูด", "วางซีรีส์หลายตอน", "วางจักรวาล", "เบาะแสข้ามตอน". Not for AI video or image generation prompts.
+description: Directs a vibe-video clip before it is built — subtext, beat sheet, director's book, blocking and staging, shot list with coverage, continuity, sound and edit plans — then translates it into vibe-video shots, keys, lamps and styles. Writes stories in eleven genres (comedy, satire, mystery, suspense, horror, drama, romance, warm, sci-fi, fantasy, action). Also plans connected series with recurring characters and places, clues and payoffs, crossovers and a release order. Optional lens of one named director (Spielberg, Hitchcock, Kubrick, Kurosawa, Scorsese, Fellini, Bergman, Tarkovsky, Wong Kar-wai, Nolan, Villeneuve, Fincher, Refn, Bi Gan, Zhang Yimou, Hou Hsiao-hsien, Park Chan-wook, Malick, Michael Mann, Coen Brothers). Use for "direct this", "plan the shots", "break into beats", "block this scene", "write the dialogue", "in the style of X", "กำกับ", "วางช็อต", "แตกบท", "เขียนบทพูด", "เขียนหลายแนว", "วางซีรีส์หลายตอน", "วางจักรวาล", "เบาะแสข้ามตอน". Not for AI video or image generation prompts.
 ---
 
 # Director (vibe-studio)
@@ -20,9 +20,10 @@ The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hook
 | The user asks for | Mode | Load |
 |---|---|---|
 | "What is this scene really about?" | A | — |
-| Beats, structure | B | `assets/beat-sheet-template.md`, `references/story-spine.md`, `references/hooks.md`, `references/body-and-rehook.md` |
+| Beats, structure | B | `assets/beat-sheet-template.md`, `references/story-genres.md` (its top part + the one genre), `references/story-spine.md`, `references/hooks.md`, `references/body-and-rehook.md` |
 | "My story is boring", stakes, a twist, "story loop", how it should end, "จบแบบไหนดี" | B | `references/story-spine.md` |
 | A narrated or spoken script, new or to fix, "เขียนบทคลิป" | B: script and beats, no shot list | the "Beats" row above, plus `references/dialogue.md` and `references/script-check.md` |
+| A story in a genre ("ขอแนวตลก", "make it a mystery"), the same idea in several genres, two genres mixed, "which genre fits?" | B | `references/story-genres.md`: its top part + the one genre (each one asked for), then the script row above |
 | "The middle drags", body, rehook, "keep them watching", how to lay out a 2-minute story | B | `references/body-and-rehook.md` |
 | Hook, opening, "the first 3 seconds", "why do people scroll past" | B | `references/hooks.md` |
 | "Give me hook options", "score this hook", "which opening is better" | B | `references/hooks.md` **Choose a story hook** or **Score the hooks**, `scripts/hookscore.py` |
@@ -40,7 +41,7 @@ The hook formula bank and scorer (`references/hook-formulas.json`, `scripts/hook
 | "Direct this" / full pass | A→V | run the pipeline in order |
 | "In the style of <director>" | any | exactly one `references/director_styles/NN_<slug>.md` |
 | "Which style?" / "how do X and Y differ?" | any | `references/director_styles/example_comparisons.md` |
-| Genre framing (horror, comedy, commercial, social vertical…) | any | `references/genre-playbooks.md`: "How to use a playbook" + the one genre |
+| How a genre or format looks and sounds (horror, comedy, commercial, social vertical…) | any | `references/genre-playbooks.md`: "How to use a playbook" + the one genre |
 
 Chain modes only when the user asked for the downstream deliverable. Over-production is this skill's most common failure.
 
@@ -52,7 +53,7 @@ Chain modes only when the user asked for the downstream deliverable. Over-produc
 
 ## Intake and defaults
 
-Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). The ending is asked besides that one, in the same message, before any hook or script is written, unless it is already settled (`references/story-spine.md` "Endings"). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (an exact spot that belongs to this story, never a stock set: "the back step of a noodle shop at closing time", not "a street"; when a place card exists, stage from it: its landmark things, near / middle / far, the ground, what is loose and what moves), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
+Infer what is missing and state assumptions in one line; ask at most one question, and only when a wrong guess makes the whole plan useless (aspect ratio for a vertical-only campaign, say). The ending is asked besides that one, in the same message, before any hook or script is written, unless it is already settled (`references/story-spine.md` "Endings"). A story with no genre named gets three to choose from in that message too (`references/story-genres.md` "When nobody named a genre"). Track silently: format, target viewer (who should keep watching), target duration, aspect (9:16 for social/Shorts/Reels, 16:9 for YouTube, 1:1 or 4:5 for feed), genre, director style (or none), characters, location (an exact spot that belongs to this story, never a stock set: "the back step of a noodle shop at closing time", not "a street"; when a place card exists, stage from it: its landmark things, near / middle / far, the ground, what is loose and what moves), time of day (day, golden, night, rain, snow), must-keep and must-avoid. Output language matches the user's.
 
 ## Hard rules
 
@@ -71,7 +72,8 @@ Infer what is missing and state assumptions in one line; ask at most one questio
 1. **Intake and scope** — deliverable, duration, aspect, genre, constraints. Shot budget = duration ÷ average shot length for the register (`references/editing-and-assembly.md`). Vertical social clips: 1.5-3 s a shot, about 6-10 shots in 15-20 s.
 2. **Subtext breakdown** — literal event, dramatic question, conflict, subtext, emotional movement, and a **visual thesis** you could photograph ("the boy gets smaller as the room gets more judgmental"). Non-narrative work (ads, explainers) uses the genre playbook's claim and its single visible proof instead.
 3. **Beat map** — beats are changes in pressure, not camera changes. Each: function, state in → out, visual action, likely shot family (establishing, relation, close-up, insert, reaction, transition, aftermath, POV, reveal). Ads: hook → problem → demonstration → claim → end card.
-   - **Story spine and ending (first).** Load `references/story-spine.md`: unless this clip's ending is settled, ask which of the four the person wants (open question is the default) and wait; settle true or fiction; write the five lines (who wants what, the cost, what runs out, the viewer's question, what they wrongly assume).
+   - **Genre (first, for a story).** Load the top part of `references/story-genres.md` and the one genre: it decides whose story it is, who knows what and what kind of turn it has, and so what goes into every step below. None named: offer three with the ending menu.
+   - **Story spine and ending.** Load `references/story-spine.md`: unless this clip's ending is settled, ask which of the four the person wants (open question is the default) and wait; settle true or fiction; write the five lines (who wants what, the cost, what runs out, the viewer's question, what they wrongly assume).
    - **Hook (required).** Beat B1 is the hook beat, 0–3 s, story function "open the question". Load `references/hooks.md`: name the audience in a line, pick two or three levers (curiosity gap, emotional mirror, conflict, relatability, pattern + surprise, three-act), write five candidate lines and show the top three (fiction: **Choose a story hook**; the rest: **Score the hooks**), and write the chosen one's three layers (first frame, spoken line, overlay) plus the first sound. The payoff must close the gap the hook opened.
    - **Body and rehook (from 15 s).** Load `references/body-and-rehook.md`: a short setup into Body 1, then a rehook that brings something new (about 45 % of a short clip, about every 30 s in a long one), the climax and payoff, then the chosen ending. Mark each rehook in the beat sheet and keep the largest rise at or after 60 %.
    - **Check.** One list, once, answered with proof: `references/script-check.md`.
@@ -133,6 +135,7 @@ Turn every shot-list row into a `SHOTS` entry and every blocking line into a `ki
 ## Gotchas
 
 - More cinematic adjectives is not better direction. Cut every word that doesn't change a decision.
+- A genre that changes only the light, the music and the adjectives is a costume. Change whose story it is, who knows what and the turn (`references/story-genres.md`).
 - Horror and suspense want stillness, negative space, delayed reveals and sound; comedy wants a wider frame, a longer hold and a flat register.
 - An event that nothing in the scene answers looks pasted on. An event that everything answers is noise. Two to four links.
 - A slow establishing wide or a fade from black at 0 s is where most clips lose the viewer. Establish later, or never.

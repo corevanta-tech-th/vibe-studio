@@ -38,6 +38,8 @@ Write one line per character: age, personality, and how they talk. Decide what s
 - what they talk about (people, things, plans, the clock)
 - what they do when pushed (talk more, change the subject, go silent, do something with their hands)
 
+The [genre](story-genres.md) sets what talk is for (in comedy nobody knows they are funny, in horror there is less and less of it); the character sets how it sounds.
+
 Then add **how their temper comes out**: what fear, anger and being pleased each sound like in this person's mouth. The same moment, three people:
 
 | The box under the bed just moved | Temper | The line |

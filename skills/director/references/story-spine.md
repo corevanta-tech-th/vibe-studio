@@ -1,6 +1,6 @@
 # Story spine: why the viewer cares, what they get wrong, how it ends
 
-Load this at Step 3, before [the hook](hooks.md), for every clip that tells a story. It settles two things the hook and the [body](body-and-rehook.md) are built on: the five lines below, and the ending, which the person chooses. An ad or explainer takes only the ending from here.
+Load this at Step 3, before [the hook](hooks.md), for every clip that tells a story. It settles two things the hook and the [body](body-and-rehook.md) are built on: the five lines below, and the ending, which the person chooses. The [genre](story-genres.md) comes just before it and says what kind of turn goes in line 5. An ad or explainer takes only the ending from here.
 
 The idea of working through stakes, a question, a false assumption and a new question came from the *story-loop* skill by Like Mine, which states no licence. None of its text is here.
 
@@ -18,6 +18,7 @@ Show the menu in the person's language, with one possible last line for **this**
 - **When not to ask.** The brief for this clip or this episode's entry in the series plan names the ending: use it and say so in the assumptions line. The person says it is up to you: use the one you said suits it best, never 4. Nobody is there to answer: use 1.
 - **A standing preference is not an answer for this clip.** "We end with a question" in the notes, memory or an old brief moves the default and rules out what they ruled out ("no follow" leaves 4 with save or comment); still show the menu.
 - **Never choose 4 for them**, and never add it to another ending. A follow line nobody asked for turns a story into an ad. One already in a script they want fixed is not a choice either: cut it unless they pick 4, and say so.
+- **No genre named:** the menu goes in the same message as three genre offers ([story genres](story-genres.md) "When nobody named a genre"), written for the one you recommend. A genre's "ending that suits" is a reason for your recommendation, never the choice itself.
 - Ask in one message with anything else you must know, such as the one or two missing facts a true story turns on, the most important first.
 - **The payoff comes first.** Whichever ending it is, the hook's question has been answered before it. An ending question is a new one; holding the answer back to get comments is bait. In a series it may be the next episode's question, once this episode's own is answered.
 - **Who says it.** For 1 and 2, the narrator. In a clip where only characters speak, put it on screen over the last image, or let one character ask another something the viewer has to answer too. In a narrated clip, 3 is one spoken line from a character, and the narrator stops before it.
@@ -51,6 +52,7 @@ Write these before the hook. If one won't come, the story has a hole there, and 
 - B has to fit everything already shown. Name two things on screen before the turn that were true under B all along.
 - **Plant one thing** in the first third: an object, a habit, a sound. It is in the shot for its own reason, nobody remarks on it, and it is what proves B. In a series, a clue that pays off in a later episode belongs in [the series file](series.md), not here.
 - One false guess a clip. A story without one keeps lines 1 to 4 and turns on a choice or a cost.
+- Who makes the false guess depends on the genre. In suspense the viewer knows B from the hook and the **character** thinks A; in action nobody has to guess wrong. The genre's "Line 5 and the turn" wins over this section.
 
 ## Where each line goes
 

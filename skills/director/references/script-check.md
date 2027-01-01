@@ -8,7 +8,7 @@ Run it once, at the end of Step 3. It replaces the separate lists for the hook, 
 4. **The question.** Write the one question the hook opens, as the viewer would say it. The face and the pose show the feeling; the line names neither a feeling nor the topic. Is there one word or detail that tells the right viewer it is for them?
 5. **By the end of Setup.** Where do we see who wants what, what it costs, and what runs out?
 6. **Rehooks (15 s and up).** What does each one tell us that we did not know? Is there no stretch over about 30 s without one?
-7. **The false guess.** What would someone say out loud halfway through? Name the two things on screen that already fitted the truth, the planted one and its shot. (None: skip.)
+7. **The turn.** Which genre is it, and which beat could not be in any other? ([costume test](story-genres.md)) With a false guess: what would someone say out loud halfway through? Name the two things on screen that already fitted the truth, the planted one and its shot. In suspense: when does the viewer learn it, and when does the character?
 8. **The payoff.** At what second is the hook's question answered? It is at or after 60 % of the clip, and before the ending starts.
 9. **The lines.** Cover the names: does each line still belong to one person? Does any name a feeling, or sound written when said aloud? After every `—`, does the other person speak next?
 10. **Length and truth.** Total `spoken_seconds` against the clip's length: about half at most. In a true story, every fact comes from the person or a source, and the list to check is handed over.
