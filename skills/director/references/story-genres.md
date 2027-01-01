@@ -42,7 +42,7 @@ These eleven carry a 15 s to 2 min clip with one to three figures, and can be to
 
 ## When nobody named a genre
 
-Don't ask an open "which genre?" and don't quietly pick one. Offer **three** from the table above (no need to read their entries yet), as the first of [the questions](story-questions.md), which says how the message looks and how to read the answer.
+Don't ask an open "which genre?" and don't quietly pick one. Offer **three** from the table above (read the entry of the one you recommend; its turn is the one you have to get right), as the first of [the questions](story-questions.md), which says how the message looks and how to read the answer.
 
 1. Find what the premise already holds:
 

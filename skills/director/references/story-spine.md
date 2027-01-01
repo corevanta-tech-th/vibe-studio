@@ -19,7 +19,7 @@ The ending is one of [the questions](story-questions.md) asked before a story is
 - **Never choose 4 for them**, and never add it to another ending. A follow line nobody asked for turns a story into an ad. One already in a script they want fixed is not a choice either: cut it unless they pick 4, and say so.
 - **A loop** is ending 3 worded so that the last line runs into the first. Offer it as a fifth line only when this story's end leads back to its start, and use it only when the person picks it ([story shapes](story-shapes.md) "Loop").
 - **The payoff comes first.** Whichever ending it is, the hook's question has been answered before it. An ending question is a new one; holding the answer back to get comments is bait. In a series it may be the next episode's question, once this episode's own is answered.
-- **Who says it.** For 1 and 2, the narrator. In a clip where only characters speak, put it on screen over the last image, or let one character ask another something the viewer has to answer too. In a narrated clip, 3 is one spoken line from a character, and the narrator stops before it. Where nobody speaks, 3 is that person's last act or one written line.
+- **Who says it.** For 1 and 2, the narrator. In a clip where only characters speak, put it on screen over the last image, or let one character ask another something the viewer has to answer too. In a narrated clip, 3 is one spoken line from a character, and the narrator stops before it. Where nobody speaks, 1 and 2 are words over the last image, and 3 is that person's last act or one written line.
 
 ## True or made up
 

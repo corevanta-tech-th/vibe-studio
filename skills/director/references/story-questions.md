@@ -7,7 +7,7 @@ Load this first for every **new** story: a script, a beat sheet, a storyboard or
 | | Question | Options | Already settled when |
 |---|---|---|---|
 | **เรื่อง** | Which story | Three, built from **their** idea: genre, whose story, what happens at the turn ([story genres](story-genres.md) "When nobody named a genre"). If the idea passes the shape test in [SKILL.md](../SKILL.md) Step 3, the one you recommend uses that [shape](story-shapes.md); say in plain words how it is laid out | The brief names the genre, or tells the story up to its turn. Say in one line the story you will write, turn included, so they can object. Only a genre and no idea ("ขอแนวตลก"): three stories in that genre |
-| **ใครพูด** | Who tells it | 1 a narrator, 2 the characters themselves, 3 nobody, only pictures and sound. Leave out one that can't carry this story (no narrator for drama or action; not silent when a rule or a bargain has to be heard). Recommend what this story needs: a narrator where someone looks back or a rule is told, the characters where the story is in what they say to each other | The brief gives someone lines or names a narrator, or the series has its way |
+| **ใครพูด** | Who tells it | 1 a narrator, 2 the characters themselves, 3 nobody, only pictures and sound. Always these three with these numbers. Recommend what this story needs: a narrator where someone looks back or a rule is told, the characters in drama and action and wherever the story is in what they say to each other. Silent and there is a rule to know: it is a sign in the picture | The brief gives someone lines or names a narrator, or the series has its way |
 | **ตอนจบ** | How it ends | The four in [story spine](story-spine.md) "Endings", each with a last line for the story you recommend. A loop is a fifth line, only when this story's end really leads back to its start | The brief or the episode's plan names it. Asked for a loop: that is the ending; show both halves of the sentence in the assumptions line |
 
 Mark **one** option per question `← แนะนำ`; say why, in a clause, for the story only. Never mark 4 or the loop.
@@ -47,7 +47,7 @@ The example is from an unrelated story. Don't reuse its lines.
 ## Reading the answer
 
 - **Digits in order** answer the questions shown, in order. Fewer digits than questions: the rest is as you recommended. Words are fine too.
-- **Another story than the recommended one:** keep the kind of ending they picked and rewrite its last line. Don't ask again.
+- **Another story than the recommended one:** keep the kind of ending they picked and rewrite its last line; no ending picked, take the one that suits the new story. Don't ask again.
 - **"แล้วแต่", or nobody there to answer:** take what you recommended and say what you chose in one line on top of the script: "เลือกให้: ตลก ตัวละครพูดเอง จบด้วยประโยคของเขา". The same for a single question they left to you.
 - **Ask once.** Whatever is still open after the answer is your call, stated in the assumptions line.
 
