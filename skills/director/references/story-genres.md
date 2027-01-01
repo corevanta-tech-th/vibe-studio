@@ -29,7 +29,7 @@ These eleven carry a 15 s to 2 min clip with one to three figures, and can be to
 | Genre | The viewer is owed | Who knows what | Ends on | Look (playbook) |
 |---|---|---|---|---|
 | ตลก Comedy | a plan that falls apart | Viewer more: they see it coming, the character won't | 3, a line that shows they learned nothing; 2 | Comedy |
-| เสียดสี Satire | a rule they live with, followed to its end | Viewer the same; nobody in the story finds it odd | 1, where the viewer has met this rule; 2 | Comedy or Corporate |
+| เสียดสี Satire | a rule they live with, followed to its end | Viewer the same as the one sane person; everyone else finds it normal | 1, where the viewer has met this rule; 2 | Comedy or Corporate |
 | สืบสวน Mystery | an answer they could have worked out | Viewer and seeker exactly the same | 1, what the viewer would do with the answer; 3, what the seeker does with it | Crime and noir |
 | ระทึก Suspense | waiting for what they know is coming | Viewer more: the danger is shown first | 3, from whoever still doesn't know; 1 | Psychological thriller |
 | สยองขวัญ Horror | a safe place that stops being safe | Both too little; the viewer sees what the character has their back to | 3, an ordinary sentence that is now wrong; 1 over the last picture | Horror |
@@ -73,11 +73,13 @@ One genre is the **main** one: it owns who knows what, the turn, the payoff and 
 - Romance borrowing science fiction's world: the machine has its rule, the turn is who walks over first.
 - Mystery borrowing warm's way of talking: the suspects are aunties who keep offering food.
 
-If both turns are in the clip, cut one. If you can't say which genre the peak pays off, there is no main genre yet. Mixing the **look** of two genres is in genre-playbooks.md "Hybrid and subverted genre".
+The borrowed hook still opens the **main** genre's question: horror's picture can open "how is he going to get out of this". If both turns are in the clip, cut one. If you can't say which genre the peak pays off, there is no main genre yet. Mixing the **look** of two genres is in genre-playbooks.md "Hybrid and subverted genre".
 
 ## The genres
 
 Every entry has the same lines. The quoted hooks are from unrelated stories: copy how they work, not the words. The middles are written for about a minute. Under 45 s there is one rehook: start inside the first step of the middle (the hook is the first fix, the first use, the first sighting), and let the rehook be the second.
+
+**Can someone follow it once, on a phone?** Under 45 s keep to one place and one day, three figures at most, and one object that carries the turn. Who they are to each other is clear in the first line they say to each other (พ่อ, พี่ชาย, ลุงข้างห้อง), not guessed. No line says the backstory for the viewer's sake; if it has to be told, show it or drop it.
 
 ### Comedy (ตลก)
 
@@ -101,7 +103,7 @@ Every entry has the same lines. The quoted hooks are from unrelated stories: cop
 
 - **Drives it:** one detail doesn't fit and someone can't leave it alone. It has already happened; the question is what.
 - **Hook:** the wrong detail, stated exactly. "เมื่อคืนฝนตกทั้งคืน แต่รองเท้าหน้าห้องเขาแห้ง"
-- **Middle:** clue, guess, a clue that kills the guess. That first guess is small and dead by the rehook; A is the better one that replaces it. The viewer gets each clue when the seeker does, on screen. Rehook: hidden detail.
+- **Middle:** clue, guess, a clue that kills the guess. That first guess is small and dead by the rehook; A is the better one that replaces it. Under 45 s, two clues for A and one for B is all a viewer can hold. The viewer gets each clue when the seeker does, on screen. Rehook: hidden detail.
 - **Line 5 and the turn:** this genre lives on it. A is the guess the clues seem to make, B explains every clue, the one that looked like decoration included. Peak: the moment it fits, seen in what the seeker goes and does, not in a confession.
 - **Talk:** short questions, and answers a little beside them. Whoever hides something gives more detail than was asked. A narrator is the seeker, and knows only what they know by then.
 - **Usual mistake:** an answer built on something the viewer never saw, or a last third spent explaining.
@@ -138,7 +140,7 @@ Every entry has the same lines. The quoted hooks are from unrelated stories: cop
 - **Drives it:** two people who want to be nearer and each have a real reason not to say so: a job, a friend, a date to leave, having been wrong before. Shyness alone is thin.
 - **Hook:** too much care in a small thing. "เราเคยกินข้าวด้วยกันครั้งเดียว เขาจำได้ว่าผมไม่กินผักชี"
 - **Middle:** nearer, interrupted, nearer. Give the distance a measure: seats, steps, floors. Rehook: choice, one of them does something that costs some pride.
-- **Line 5 and the turn:** A is the reason we think keeps them apart, B is the real one, or what one of them has already given up and not mentioned. The viewer gets B by the rehook, before the two of them do; the payoff is what they do with it. Peak: one takes the risk with an act, not a speech, and the other answers with one.
+- **Line 5 and the turn:** A is the reason we think keeps them apart, B is the real one. Not a kindness done in secret: that is warm's turn. Romance turns on someone taking a risk in the open. The viewer gets B at the rehook or sooner, before the two of them do; the payoff is what they do with it. Peak: one takes the risk with an act, not a speech, and the other answers with one.
 - **Talk:** about anything else. Teasing, excuses, a reason to stay a bit. In Thai the change of pronoun or ending (คุณ to a nickname, ครับ dropped) is an event: use it once.
 - **Usual mistake:** chance and music doing what a person should do. And nobody keeps pushing after a no.
 
@@ -155,7 +157,7 @@ Every entry has the same lines. The quoted hooks are from unrelated stories: cop
 
 - **Drives it:** one changed rule, used by someone for a small private reason.
 - **Hook:** the rule in use, as if everyone had it. "ตู้นี้ทอนเป็นเวลา เมื่อเช้าผมได้คืนมาสี่นาที"
-- **Middle:** the first use works, the second shows the limit, the third costs. The rule is shown, never explained; write it in one line on top of the plan for whoever builds the clip. Rehook: a new fact that follows from the same rule.
+- **Middle:** the first use works, the second shows the limit, the third costs. The rule is shown, never explained; write it in one line on top of the plan for whoever builds the clip. If that line needs an "and", the rule is too big for a short clip. What matters is what using it does to someone, not the puzzle. Rehook: a new fact that follows from the same rule.
 - **Line 5 and the turn:** A: it solves their problem. B: what the rule always meant for the person using it. The machine works perfectly; nothing breaks. Peak: they see it and use it anyway, or stop.
 - **Talk:** bored with it. They complain about the battery and the fee and have a short word for it. A narrator lives there too.
 - **Usual mistake:** a dream, a simulation or an evil machine as the answer, or a second rule invented to get out.
@@ -165,7 +167,7 @@ Every entry has the same lines. The quoted hooks are from unrelated stories: cop
 - **Drives it:** a bargain. Someone is offered what they want at a price that sounds small.
 - **Hook:** the offer, from something ordinary. "แมววัดบอกว่าขอได้ข้อหนึ่ง แลกกับเสียงที่ไม่ได้ใช้"
 - **Middle:** they get it, and the price is collected a piece at a time where we can see it. Rehook: higher cost.
-- **Line 5 and the turn:** A is how we hear the terms, B is what the words said all along. Say them once, whole, in the first third. Peak: the price comes due, or they pay it on purpose for someone else. It turns on what this person wanted, where science fiction turns on how the rule works.
+- **Line 5 and the turn:** A is how we hear the terms, B is what the words said all along. Say them once, whole, in the first third. B may be understood at the rehook; the payoff is the price being paid. Peak: the price comes due, or they pay it on purpose for someone else. It turns on what this person wanted, where science fiction turns on how the rule works.
 - **Talk:** the magic one speaks plainly and never lies. The human haggles. No old-fashioned speech.
 - **Usual mistake:** magic that gets them out, a price nobody sees, or history of the world instead of a bargain.
 
