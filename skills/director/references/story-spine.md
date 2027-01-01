@@ -6,7 +6,7 @@ The idea of working through stakes, a question, a false assumption and a new que
 
 ## Endings: the person chooses, before any line is written
 
-Show the menu in the person's language, with one possible last line for **this** story under each and a clause on which suits it best. You need a payoff to write them, so give it as one line of the assumptions; it can still change. Then stop and wait: no hook and no script yet. The examples below are from unrelated stories; don't reuse them.
+The ending is one of [the questions](story-questions.md) asked before a story is written. Give each of the four one possible last line for **this** story. You need a payoff to write them; it can still change. The examples below are from unrelated stories; don't reuse them.
 
 | # | Ending | The last thing the viewer gets | Example |
 |---|---|---|---|
@@ -15,17 +15,15 @@ Show the menu in the person's language, with one possible last line for **this**
 | 3 | ประโยคปิดของตัวละคร | The answer itself, or the line right after it, said by someone in the story. Nothing follows: no narrator, no question on screen | "หุงไว้แล้ว กินก่อนค่อยไป" |
 | 4 | ชวนทำต่อ | One of save, follow or comment, with what they get for it | "เซฟไว้ก่อนสิ้นเดือน" |
 
-- **When not to ask.** The brief for this clip or this episode's entry in the series plan names the ending: use it and say so in the assumptions line. The person says it is up to you: use the one you said suits it best, never 4. Nobody is there to answer: use 1.
-- **A standing preference is not an answer for this clip.** "We end with a question" in the notes, memory or an old brief moves the default and rules out what they ruled out ("no follow" leaves 4 with save or comment); still show the menu.
+- **Which one to recommend:** the genre's "ends on", 1 when that gives no reason, and what the person leans to if their notes say so. That is also the one you use when they leave it to you or nobody is there.
 - **Never choose 4 for them**, and never add it to another ending. A follow line nobody asked for turns a story into an ad. One already in a script they want fixed is not a choice either: cut it unless they pick 4, and say so.
-- **No genre named:** the menu goes in the same message as three genre offers ([story genres](story-genres.md) "When nobody named a genre"), written for the one you recommend. A genre's "ends on" is a reason for your recommendation, never the choice itself.
-- Ask in one message with anything else you must know, such as the one or two missing facts a true story turns on, the most important first.
+- **A loop** is ending 3 worded so that the last line runs into the first. Offer it as a fifth line only when this story's end leads back to its start, and use it only when the person picks it ([story shapes](story-shapes.md) "Loop").
 - **The payoff comes first.** Whichever ending it is, the hook's question has been answered before it. An ending question is a new one; holding the answer back to get comments is bait. In a series it may be the next episode's question, once this episode's own is answered.
-- **Who says it.** For 1 and 2, the narrator. In a clip where only characters speak, put it on screen over the last image, or let one character ask another something the viewer has to answer too. In a narrated clip, 3 is one spoken line from a character, and the narrator stops before it.
+- **Who says it.** For 1 and 2, the narrator. In a clip where only characters speak, put it on screen over the last image, or let one character ask another something the viewer has to answer too. In a narrated clip, 3 is one spoken line from a character, and the narrator stops before it. Where nobody speaks, 3 is that person's last act or one written line.
 
 ## True or made up
 
-Decide which it is and say so in the assumptions line. Unclear counts as true.
+Decide which it is and say so in the assumptions line. Unclear counts as true, except in the questions before a story: there it is taken as made up, and the message says so.
 
 | | True story, news, advice, a real product | Fiction |
 |---|---|---|
@@ -69,7 +67,7 @@ Under 15 s keep who, cost, question and one turn. Leave out the rest.
 
 ## When they bring a script
 
-Go through it line by line and mark each one: stakes, question, false guess, rehook, answer, planted, ending, or nothing. Say in one sentence which missing part hurts most. For fiction propose what is missing. For a true story ask for it with the ending menu. If the ending is already settled, don't hold the rewrite back for a fact: write it with a marked blank such as **[เมนูเดิม]** and ask. Keep the lines that already work in their words.
+Go through it line by line and mark each one: stakes, question, false guess, rehook, answer, planted, ending, or nothing. Say in one sentence which missing part hurts most. For fiction propose what is missing. For a true story ask for it together with the ending. If the ending is already settled, don't hold the rewrite back for a fact: write it with a marked blank such as **[เมนูเดิม]** and ask. Keep the lines that already work in their words.
 
 ## Check
 

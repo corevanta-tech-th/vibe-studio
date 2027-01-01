@@ -26,7 +26,7 @@ The person can fill this in, or send any part of it:
 ตัวละคร (ชื่อ อายุ นิสัย วิธีพูด): [คนที่ 1] [คนที่ 2]
 ```
 
-**Fill every blank yourself and don't ask back**: story, names, ages, personalities, ways of speaking. A script with no length given is for a 30 s clip; a clip keeps the length in its own brief. That is the length of the clip with its pauses and actions, not 30 s of talk.
+**Fill the blanks yourself**: names, ages, personalities, ways of speaking. Which story and how it ends are asked once, before this ([the questions](story-questions.md)); nothing else is asked back. A script with no length given is for a 30 s clip; a clip keeps the length in its own brief. That is the length of the clip with its pauses and actions, not 30 s of talk.
 
 ## A voice for each character, before any line
 

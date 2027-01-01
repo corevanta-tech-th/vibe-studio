@@ -27,6 +27,20 @@ For whoever changes [story-genres.md](story-genres.md); not needed for writing a
 | Action | David Bordwell, ["Anatomy of the Action Picture"](https://davidbordwell.net/essays/anatomy.php) (2007) | Opened | Goal, obstacle and deadline in each action scene, and choices that show character | Added both |
 | Action | David Bordwell, ["A glance at blows"](https://www.davidbordwell.net/blog/2008/12/28/a-glance-at-blows/trackback/) (2008) | Opened | The viewer must always know where things are | |
 
+## The story shapes
+
+[story-shapes.md](story-shapes.md) has a different kind of source. It is one clip maker's working recipe, written down for their own kit. It is not a textbook or a study, and it reports no view numbers. We read both guides and the licence whole on 1 January 2027, at commit `ad86f81`, and ran nothing from the repository.
+
+| Shape | Source | Read | Where SoovWrld says it comes from | What we changed |
+|---|---|---|---|---|
+| Strange rule, tiny move | SoovWrld, [*One-Tap Aura*, "The format"](https://github.com/Soovier/soovwrld-ultimate-animation-kit/blob/main/references/one-tap-aura.md) | Opened | The short films of @idlemerchantrng on TikTok | Added: a question that outlives the first round, rounds that cause each other, a last round that turns, and keeping the unexplained object from looking like a clue |
+| Stuck for years | SoovWrld, [*Castaway Ink*, "The story recipe"](https://github.com/Soovier/soovwrld-ultimate-animation-kit/blob/main/references/castaway-ink.md) | Opened | The story shape of Miko's "What If" films (@MikoIf on YouTube) | Added: what comes after the worst second, when it returns, and that the small thing does something at the end. Opened up to stories with no monster |
+| Loop | Step 5 of *One-Tap Aura* | Opened | As the first row | There it is part of the format. Here it is an option that replaces a closing question, with the answer given first |
+
+Both guides are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): credit SoovWrld, link the licence, say what changed. We have not watched the films they were inspired by. Which genres each shape fits is our own judgement.
+
+## What has no source
+
 **Ours, with no source found:** the three turns to cross out, the costume test, "Ends on", how to offer three genres, mixing two, the limits for clips under 45 s, and the lines on how people talk in each genre. The first two come from our own test, in which comedy, romance, warm and drama kept landing on the same few turns.
 
 **Looked for and not reached:** A. C. Bradley's lecture on Hegel, Noël Carroll on horror, William Archer on letting the audience into the secret, and S. S. Van Dine's rules. They are not used as support.
